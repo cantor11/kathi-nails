@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v10';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v11';
 
 const SERVICES = [
   'Acrílicas',
@@ -119,7 +119,9 @@ for (const vp of VIEWPORTS) {
       if (vp.isMobile) {
         await shotOffset('#historia', 160, 'mobile-sticky-deck.png');
         await shotOffset('#galeria', 60, 'mobile-filmstrip.png');
-        await shotOffset('#servicios', 240, 'mobile-nail-3d.png');
+        await shotOffset('#galeria-lookbook-heading', -90, 'mobile-lookbook-carousel.png');
+        await shotOffset('#servicios', -20, 'mobile-services-accordion.png');
+        await shotOffset('#probador-3d', 40, 'mobile-nail-3d.png');
         await shotOffset('#angie', -20, 'mobile-angie.png');
         await shotOffset('footer', -240, 'mobile-footer.png');
       } else {
@@ -128,18 +130,50 @@ for (const vp of VIEWPORTS) {
         await page.screenshot({ path: `${SHOTS}\\desktop-hero-morph.png` });
         await shotOffset('#historia', 320, 'desktop-sticky-deck.png');
         await shotOffset('#galeria', 80, 'desktop-filmstrip.png');
-        await shotOffset('#servicios', 220, 'desktop-nail-3d.png');
-        // also switch 3D hand to Coffin + Relieve Floral + Vino Terciopelo + Garras + Recta
-        const srv = page.locator('#servicios');
-        await srv.getByRole('button', { name: 'Coffin', exact: true }).click();
-        await srv.getByRole('button', { name: 'Vino Terciopelo', exact: true }).click();
-        await srv.getByRole('button', { name: 'Relieve Floral', exact: true }).click();
-        await srv.getByRole('button', { name: 'Garras', exact: true }).click();
-        await page.waitForTimeout(700);
-        await shotOffset('#servicios', 220, 'desktop-nail-3d-garras.png');
-        await srv.getByRole('button', { name: 'Recta', exact: true }).click();
-        await page.waitForTimeout(700);
-        await shotOffset('#servicios', 220, 'desktop-nail-3d-recta.png');
+        await shotOffset('#galeria-lookbook-heading', -100, 'desktop-lookbook-carousel.png');
+        await shotOffset('#servicios', -20, 'desktop-services-accordion.png');
+        await shotOffset('#probador-3d', 20, 'desktop-nail-3d.png');
+
+        // Audit ALL 3D nail modification properties visually (poses, shapes, lengths, finishes, colors, light, zoom)
+        const studio = page.locator('#probador-3d');
+        await studio.getByRole('button', { name: 'Recta', exact: true }).click();
+        await studio.getByRole('button', { name: 'Cuadrada', exact: true }).click();
+        await studio.getByRole('button', { name: 'Corto', exact: true }).click();
+        await studio.getByRole('button', { name: 'Blush Milk', exact: true }).click();
+        await studio.getByRole('button', { name: 'French', exact: true }).click();
+        await page.waitForTimeout(750);
+        await shotOffset('#probador-3d', 20, 'desktop-nail-3d-french.png');
+
+        await studio.getByRole('button', { name: 'Exhibición', exact: true }).click();
+        await studio.getByRole('button', { name: 'Coffin', exact: true }).click();
+        await studio.getByRole('button', { name: 'Largo', exact: true }).click();
+        await studio.getByRole('button', { name: 'Lavanda Pastel', exact: true }).click();
+        await studio.getByRole('button', { name: 'Chrome & Oro', exact: true }).click();
+        await studio.locator('input[type="range"]').fill('75');
+        await page.waitForTimeout(750);
+        await shotOffset('#probador-3d', 20, 'desktop-nail-3d-chrome.png');
+
+        await studio.getByRole('button', { name: 'Garras', exact: true }).click();
+        await studio.getByRole('button', { name: 'Almendrada', exact: true }).click();
+        await studio.getByRole('button', { name: 'Vino Terciopelo', exact: true }).click();
+        await studio.getByRole('button', { name: 'Relieve Floral', exact: true }).click();
+        await studio.locator('input[type="range"]').fill('0');
+        await page.waitForTimeout(750);
+        await shotOffset('#probador-3d', 20, 'desktop-nail-3d-garras.png');
+
+        await studio.getByRole('button', { name: 'Recta', exact: true }).click();
+        await studio.getByRole('button', { name: 'Ovalada', exact: true }).click();
+        await studio.getByRole('button', { name: 'Medio', exact: true }).click();
+        await studio.getByRole('button', { name: 'Negro Encaje', exact: true }).click();
+        await studio.getByRole('button', { name: 'Vino Espejo', exact: true }).click();
+        await page.waitForTimeout(750);
+        await shotOffset('#probador-3d', 20, 'desktop-nail-3d-espejo.png');
+
+        // Verify zoom & reset controls
+        await studio.getByRole('button', { name: 'Acercar', exact: true }).click();
+        await studio.getByRole('button', { name: 'Reiniciar vista', exact: true }).click();
+        await page.waitForTimeout(300);
+
         await shotOffset('#angie', -20, 'desktop-angie.png');
         await shotOffset('footer', -280, 'desktop-footer.png');
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -163,27 +197,35 @@ for (const vp of VIEWPORTS) {
       });
       const card = page.locator('#servicios');
       await card.scrollIntoViewIfNeeded();
-      const ctas = card.getByRole('button', { name: /Cotizar y agendar por WhatsApp/ });
-      expect(await ctas.count()).toBeGreaterThanOrEqual(9);
 
-      // pre-selection for every service
-      for (let i = 0; i < 9; i++) {
-        await card.scrollIntoViewIfNeeded();
-        await ctas.nth(i).scrollIntoViewIfNeeded();
-        await ctas.nth(i).click();
+      // Verify collapsible service accordion expands each of the 9 services cleanly and pre-selects BookingDrawer
+      for (const serviceName of SERVICES) {
+        const trigger = card.getByRole('button', { name: new RegExp(serviceName.replace(/[()]/g, '\\$&')) }).first();
+        await trigger.scrollIntoViewIfNeeded();
+        if ((await trigger.getAttribute('aria-expanded')) !== 'true') {
+          await trigger.click();
+        }
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        const cta = card.getByRole('button', {
+          name: `Cotizar y agendar por WhatsApp – ${serviceName}`,
+        });
+        await expect(cta).toBeVisible();
+        await cta.click();
         const dlg = page.locator('dialog[aria-labelledby="booking-drawer-title"]');
         await expect(dlg).toBeVisible();
         const selected = await dlg.locator('#booking-servicio').inputValue();
-        expect(SERVICES, `preselected ${selected}`).toContain(selected);
-        if (i === 6) {
-          // keep last for form tests; here just check, then close
-        }
+        expect(selected, `preselected ${selected}`).toBe(serviceName);
         await dlg.getByRole('button', { name: 'Cerrar ventana de reserva' }).click();
         await expect(dlg).toBeHidden();
       }
 
-      await ctas.nth(2).scrollIntoViewIfNeeded();
-      await ctas.nth(2).click();
+      // Open Builder gel accordion item for form validation + wa.me test
+      const builderTrigger = card.getByRole('button', { name: /Builder gel/ }).first();
+      await builderTrigger.scrollIntoViewIfNeeded();
+      if ((await builderTrigger.getAttribute('aria-expanded')) !== 'true') {
+        await builderTrigger.click();
+      }
+      await card.getByRole('button', { name: 'Cotizar y agendar por WhatsApp – Builder gel' }).click();
       const dlg = page.locator('dialog[aria-labelledby="booking-drawer-title"]');
       await expect(dlg).toBeVisible();
       await expect(dlg.locator('#booking-servicio')).toHaveValue('Builder gel');
@@ -355,7 +397,9 @@ for (const vp of VIEWPORTS) {
         expect(scrollY).toBeGreaterThan(400);
 
         // Verify dragging vertically on the 3D canvas locks page scroll on mobile
-        const canvas = page.locator('#servicios canvas').first();
+        await page.locator('#probador-3d').scrollIntoViewIfNeeded();
+        const canvas = page.locator('#probador-3d canvas').first();
+        await expect(canvas).toBeVisible({ timeout: 10000 });
         await canvas.scrollIntoViewIfNeeded();
         await page.waitForTimeout(500);
         const box = await canvas.boundingBox();
