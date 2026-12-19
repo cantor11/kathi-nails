@@ -1,21 +1,28 @@
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type MouseEvent,
-  type TouchEvent,
-} from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react';
-import { motion } from 'motion/react';
-import { ProgressiveBlur } from '@/components/ui/progressive-blur';
+  ThreeDPhotoCarousel,
+  type CarouselCardItem,
+} from '@/components/ui/3d-carousel';
 import {
-  ScrollVelocityContainer,
-  ScrollVelocityRow,
-} from '@/components/ui/scroll-based-velocity';
+  DraggableCardBody,
+  DraggableCardContainer,
+} from '@/components/ui/draggable-card';
+import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
+import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, PortfolioItem } from '@/types/kathi';
+
+const PHOTOS = PORTFOLIO_ITEMS.filter((item) => item.type === 'image');
+const RING_PHOTOS = PHOTOS.slice(0, 10);
+const REELS = PORTFOLIO_ITEMS.filter((item) => item.type === 'video' && item.src).slice(
+  0,
+  2,
+);
+const DECK = PHOTOS.slice(0, 4);
+const POLAROID_ANGLES = [-5, 4, -3, 6];
 
 const FILTERS = [
   { id: 'all', label: 'Todos' },
@@ -24,154 +31,128 @@ const FILTERS = [
   { id: 'coquette-arte', label: 'Coquette & Arte' },
 ] as const;
 
-type GalleryFilter = (typeof FILTERS)[number]['id'];
+type Filter = (typeof FILTERS)[number]['id'];
+type LightboxSelection = { items: readonly PortfolioItem[]; index: number };
 
-interface LightboxSelection {
-  items: readonly PortfolioItem[];
-  index: number;
+const iconButton =
+  'inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DDBFCB] bg-[#FFF8FA] text-[#482333] transition hover:bg-[#381A27] hover:text-[#FFF7FA] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] disabled:opacity-60';
+
+function photoSrcSet(item: PortfolioItem) {
+  return (
+    [item.src480 && `${item.src480} 480w`, item.src960 && `${item.src960} 960w`]
+      .filter(Boolean)
+      .join(', ') || undefined
+  );
 }
 
-const PHOTOS = PORTFOLIO_ITEMS.filter((item) => item.type === 'image');
-const STRIP_PHOTOS = PHOTOS.slice(0, 10);
-const REELS = PORTFOLIO_ITEMS.filter((item) => item.type === 'video');
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const ringItems: CarouselCardItem[] = RING_PHOTOS.map((item) => ({
+  id: item.id,
+  src: item.src960 || item.src480 || item.src || '',
+  srcSet: photoSrcSet(item),
+  alt: item.alt,
+  title: item.title,
+  styleTag: item.styleTag,
+}));
 
-const FOCUS_RING =
-  'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#6E2D40]';
-
-const LIGHTBOX_CONTROL =
-  'absolute z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/60 bg-[#18080F]/60 text-white backdrop-blur-sm hover:bg-[#6E2D40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-
-function getPhotoSrcSet(item: PortfolioItem) {
-  return item.src480 && item.src960
-    ? `${item.src480} 480w, ${item.src960} 960w`
-    : undefined;
-}
-
-function getPhotoLayout(index: number, count: number) {
-  const wideOnMobile = count % 2 === 1 && index === 0;
-  const extraTabletColumns = (3 - (count % 3)) % 3;
-  const wideOnTablet = index % 2 === 0 && index / 2 < extraTabletColumns;
-  const extraDesktopColumns = (4 - (count % 4)) % 4;
-  const wideOnDesktop = index < extraDesktopColumns;
-
-  return {
-    className: [
-      wideOnMobile
-        ? 'col-span-2 aspect-[16/10] sm:aspect-square'
-        : 'col-span-1 aspect-square',
-      wideOnTablet
-        ? 'md:col-span-2 md:aspect-[2/1]'
-        : 'md:col-span-1 md:aspect-square',
-      wideOnDesktop
-        ? 'lg:col-span-2 lg:aspect-[2/1]'
-        : 'lg:col-span-1 lg:aspect-square',
-    ].join(' '),
-    sizes: [
-      `(min-width: 80rem) ${wideOnDesktop ? '37rem' : '18rem'}`,
-      `(min-width: 64rem) ${wideOnDesktop ? '50vw' : '25vw'}`,
-      `(min-width: 48rem) ${wideOnTablet ? '67vw' : '33vw'}`,
-      wideOnMobile ? '100vw' : '50vw',
-    ].join(', '),
-  };
-}
-
-function ReelTile({
+function ReelPreview({
   item,
-  staggered,
-  prefersReducedMotion,
   lightboxOpen,
+  prefersReducedMotion,
   onOpen,
 }: {
   item: PortfolioItem;
-  staggered: boolean;
-  prefersReducedMotion: boolean;
   lightboxOpen: boolean;
+  prefersReducedMotion: boolean;
   onOpen: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const userPaused = useRef(false);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [intent, setIntent] = useState<'auto' | 'play' | 'pause'>('auto');
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.5)),
+      { threshold: 0.5 },
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    const shouldPlay =
+      !lightboxOpen &&
+      (intent === 'play' || (intent === 'auto' && inView && !prefersReducedMotion));
 
-    if (lightboxOpen || prefersReducedMotion) video.pause();
-    if (lightboxOpen || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-
-        if (entry.intersectionRatio < 0.5) {
-          video.pause();
-        } else if (!prefersReducedMotion && !userPaused.current) {
-          void video.play().catch(() => {});
-        }
-      },
-      { threshold: 0.5 },
-    );
-
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [lightboxOpen, prefersReducedMotion]);
-
-  function togglePlayback(event: MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    const video = videoRef.current;
-    if (!video) return;
-
-    userPaused.current = !video.paused;
-    if (userPaused.current) {
-      video.pause();
-    } else {
+    if (shouldPlay) {
       void video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [inView, intent, lightboxOpen, prefersReducedMotion]);
+
+  function togglePlayback() {
+    const video = videoRef.current;
+    if (!video || lightboxOpen) return;
+    playSfx('tap');
+    if (video.paused) {
+      setIntent('play');
+      void video.play().catch(() => {});
+    } else {
+      setIntent('pause');
+      video.pause();
     }
   }
 
   return (
-    <div
-      className={`relative aspect-[9/14] overflow-hidden rounded-2xl bg-[#EAD9DF] shadow-[0_24px_50px_-20px_rgba(56,26,39,0.35)] ${
-        staggered ? 'mt-8 sm:mt-14' : ''
-      }`}
-    >
-      <video
-        ref={videoRef}
-        src={item.src}
-        poster={item.poster}
-        width={item.width}
-        height={item.height}
-        muted
-        loop
-        playsInline
-        preload="none"
-        aria-hidden="true"
-        onPlaying={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onError={() => setIsPlaying(false)}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <button
-        type="button"
-        aria-label={`Ampliar video: ${item.title}`}
-        aria-haspopup="dialog"
-        onClick={onOpen}
-        className={`absolute inset-0 cursor-pointer rounded-2xl ${FOCUS_RING}`}
-      />
-      <button
-        type="button"
-        aria-label={`${isPlaying ? 'Pausar' : 'Reproducir'} video: ${item.title}`}
-        onClick={togglePlayback}
-        className="absolute top-1/2 left-1/2 z-10 inline-flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/65 bg-[#18080F]/45 text-white backdrop-blur-sm transition hover:bg-[#18080F]/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        {isPlaying ? (
-          <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
-        ) : (
-          <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
-        )}
-      </button>
-    </div>
+    <figure className="min-w-0">
+      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl border border-[#E4C8D2] bg-[#F1DFE6] shadow-[0_18px_40px_-24px_rgba(56,26,39,0.28)]">
+        <video
+          ref={videoRef}
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          src={item.src}
+          poster={item.poster}
+          width={item.width}
+          height={item.height}
+          preload="none"
+          muted
+          loop
+          playsInline
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+        />
+        <button
+          type="button"
+          aria-label={`Ampliar reel: ${item.title}`}
+          aria-haspopup="dialog"
+          onClick={onOpen}
+          className="absolute inset-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+        />
+        <button
+          type="button"
+          className={`${iconButton} absolute right-2.5 bottom-2.5 border-white/60 bg-[#381A27]/85 text-[#FFF7FA] hover:bg-[#6E2D40]`}
+          aria-label={`${playing ? 'Pausar' : 'Reproducir'}: ${item.title}`}
+          aria-pressed={playing}
+          disabled={lightboxOpen}
+          onClick={togglePlayback}
+        >
+          {playing ? (
+            <Pause size={17} aria-hidden="true" />
+          ) : (
+            <Play size={17} className="ml-0.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      <figcaption className="mt-2.5 break-words text-xs font-medium text-[#593443] sm:text-sm">
+        {item.title}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -180,30 +161,43 @@ export function PortfolioGallery({
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
-  const [filter, setFilter] = useState<GalleryFilter>('all');
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const [filter, setFilter] = useState<Filter>('all');
+  const [deckVersion, setDeckVersion] = useState(0);
   const [selection, setSelection] = useState<LightboxSelection | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia(REDUCED_MOTION_QUERY).matches,
-  );
-
+  const showcaseRef = useRef<HTMLDivElement>(null);
+  const studioRef = useRef<HTMLDivElement>(null);
+  const collectionRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const filteredPhotos =
-    filter === 'all'
-      ? PHOTOS
-      : PHOTOS.filter((item) => item.category === filter);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  const { scrollYProgress: showcaseProgress } = useScroll({
+    target: showcaseRef,
+    offset: ['start end', 'start 0.55'],
+  });
+  const showcaseY = useTransform(showcaseProgress, [0, 1], [44, 0]);
+  const showcaseOpacity = useTransform(showcaseProgress, [0, 1], [0.35, 1]);
+
+  const { scrollYProgress: studioProgress } = useScroll({
+    target: studioRef,
+    offset: ['start end', 'end start'],
+  });
+  const reelsY = useTransform(studioProgress, [0, 1], [36, -24]);
+  const deckY = useTransform(studioProgress, [0, 1], [54, -20]);
+
+  const { scrollYProgress: collectionProgress } = useScroll({
+    target: collectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const oddY = useTransform(collectionProgress, [0, 1], [-30, 30]);
+  const evenY = useTransform(collectionProgress, [0, 1], [30, -30]);
+
+  const visiblePhotos =
+    filter === 'all' ? PHOTOS : PHOTOS.filter((item) => item.category === filter);
   const activeItem = selection?.items[selection.index];
   const lightboxOpen = Boolean(activeItem);
-
-  useEffect(() => {
-    const query = window.matchMedia(REDUCED_MOTION_QUERY);
-    const update = () => setPrefersReducedMotion(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -212,359 +206,461 @@ export function PortfolioGallery({
 
   function openLightbox(items: readonly PortfolioItem[], index: number) {
     const item = items[index];
-    trackEvent('portfolio_item_open', {
-      item: item.id,
-      category: item.category,
-    });
+    if (!item) return;
+    if (!dialogRef.current?.open) {
+      triggerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     setSelection({ items, index });
+    playSfx('tap');
+    trackEvent('portfolio_open', { item_id: item.id, category: item.category });
   }
 
-  function closeLightbox() {
-    swipeStart.current = null;
-    dialogRef.current?.close();
-    setSelection(null);
-  }
-
-  function navigate(step: -1 | 1) {
+  function navigateLightbox(direction: number) {
+    playSfx('whoosh');
     setSelection((current) => {
       if (!current || current.items.length < 2) return current;
-      const length = current.items.length;
-      return { ...current, index: (current.index + step + length) % length };
+      const index =
+        (current.index + direction + current.items.length) % current.items.length;
+      return { ...current, index };
     });
   }
 
-  function handleDialogKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (event.target instanceof HTMLVideoElement) return;
-    event.preventDefault();
-    navigate(event.key === 'ArrowLeft' ? -1 : 1);
+  function clearLightbox() {
+    touchStart.current = null;
+    setSelection(null);
+    triggerRef.current?.focus({ preventScroll: true });
+    triggerRef.current = null;
   }
 
-  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    const dialog = event.currentTarget;
-    if (
-      !('closedBy' in HTMLDialogElement.prototype) &&
-      event.target === dialog
-    ) {
-      const { left, right, top, bottom } = dialog.getBoundingClientRect();
-      const { clientX, clientY } = event;
-      if (
-        clientX < left ||
-        clientX > right ||
-        clientY < top ||
-        clientY > bottom
-      ) {
-        closeLightbox();
-      }
-    }
+  function selectFilter(nextFilter: Filter) {
+    if (nextFilter === filter) return;
+    setFilter(nextFilter);
+    playSfx('tap');
+    trackEvent('portfolio_filter', { category: nextFilter });
   }
 
-  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
-    const touch = event.touches[0];
-    swipeStart.current =
-      event.touches.length === 1 && touch
-        ? { x: touch.clientX, y: touch.clientY }
-        : null;
-  }
-
-  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
-    const start = swipeStart.current;
-    const touch = event.changedTouches[0];
-    swipeStart.current = null;
-    if (!start || !touch) return;
-
-    const deltaX = touch.clientX - start.x;
-    const deltaY = touch.clientY - start.y;
-    if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
-      navigate(deltaX < 0 ? 1 : -1);
-    }
+  function bookDesign(item: PortfolioItem) {
+    dialogRef.current?.close();
+    clearLightbox();
+    playSfx('confirm');
+    trackEvent('portfolio_booking', { item_id: item.id, category: item.category });
+    onOpenBooking({
+      notes: `Me gustaría un diseño similar a «${item.title}» (${item.categoryLabel}).`,
+    });
   }
 
   return (
     <section
       id="galeria"
       aria-labelledby="galeria-heading"
-      className="scroll-mt-24 bg-[#FAF3F5] pt-8 pb-20 text-[#2A121C] sm:pt-12 sm:pb-28"
+      className="scroll-mt-20 overflow-x-clip bg-gradient-to-b from-[#FFF8FA] via-[#FAF0F4] to-[#FFF8FA] py-16 text-[#381A27] sm:py-24"
     >
-      <div className="mx-auto max-w-7xl px-5 pb-8 text-center sm:px-8 sm:pb-10">
-        <h2
-          id="galeria-heading"
-          className="font-display text-[clamp(2.35rem,7vw,4.5rem)] font-medium italic leading-[0.98] tracking-[-0.03em] text-[#2A121C]"
-        >
-          Lookbook Real
-        </h2>
-        <p className="mx-auto mt-3 max-w-md text-sm text-[#7B455B]">
-          Manos reales trabajadas en estudio y a domicilio en Cali. Desliza o
-          toca cualquier set para verlo en detalle.
-        </p>
-      </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-12">
+        <header className="mb-10 max-w-2xl sm:mb-14">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#6E2D40]">
+            Portafolio · Trabajos reales en Cali
+          </p>
+          <div id="galeria-heading">
+            <MaskedSplitText
+              as="h2"
+              text="Galería"
+              accentText="de diseños"
+              className="font-display text-4xl font-medium leading-tight text-[#381A27] sm:text-6xl"
+              accentClassName="italic text-[#6E2D40]"
+            />
+          </div>
+          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#5B293C] sm:text-base">
+            Explora acabados, texturas y detalles hechos a mano para inspirar tu próxima cita.
+          </p>
+        </header>
 
-      <ScrollVelocityContainer className="py-2">
-        <ScrollVelocityRow baseVelocity={3.2} direction={1} pauseOnHover>
-          <div className="flex shrink-0 gap-1.5 pr-1.5">
-            {STRIP_PHOTOS.map((item, index) => (
+        {/* Act 1 — Cleanly Framed 3D Interactive Showcase */}
+        <div ref={showcaseRef}>
+          <motion.div
+            style={
+              prefersReducedMotion
+                ? undefined
+                : { y: showcaseY, opacity: showcaseOpacity }
+            }
+            className="relative min-w-0 overflow-hidden rounded-[2rem] border border-[#E8D1DA] bg-[#FFFCFD] px-3 py-6 shadow-[0_20px_52px_-28px_rgba(56,26,39,0.2)] sm:px-8 sm:py-9 will-change-transform"
+          >
+            <div className="px-2 text-center sm:text-left">
+              <h3 className="font-display text-2xl italic text-[#381A27] sm:text-3xl">
+                Diseños destacados
+              </h3>
+              <p className="mt-1 text-xs text-[#6B3A4E] sm:text-sm">
+                Arrastra o usa las flechas para recorrer los sets en perspectiva.
+              </p>
+            </div>
+            <div className="mt-4 min-w-0">
+              <ThreeDPhotoCarousel
+                items={ringItems}
+                onSelectItem={(index) => openLightbox(RING_PHOTOS, index)}
+              />
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Act 2 — Studio Reels + Mesa Creativa with Opposing Scroll Parallax */}
+        <div
+          ref={studioRef}
+          className="grid min-w-0 items-start gap-x-10 gap-y-14 py-16 sm:py-24 lg:grid-cols-12"
+        >
+          <motion.div
+            className="min-w-0 lg:col-span-5 will-change-transform"
+            style={prefersReducedMotion ? undefined : { y: reelsY }}
+          >
+            <h3 className="font-display text-3xl italic text-[#381A27]">
+              Reels del estudio
+            </h3>
+            <p className="mt-1 mb-5 text-sm text-[#5B293C]">
+              Brillo espejo y relieve 3D en movimiento real.
+            </p>
+            <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
+              {REELS.map((item, index) => (
+                <div
+                  key={item.id}
+                  className={index === 1 ? 'min-w-0 pt-8 sm:pt-10' : 'min-w-0'}
+                >
+                  <ReelPreview
+                    item={item}
+                    lightboxOpen={lightboxOpen}
+                    prefersReducedMotion={prefersReducedMotion}
+                    onOpen={() => openLightbox(REELS, index)}
+                  />
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="min-w-0 lg:col-span-7 will-change-transform"
+            style={prefersReducedMotion ? undefined : { y: deckY }}
+          >
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-3xl italic text-[#381A27]">
+                  Mesa creativa
+                </h3>
+                <p className="mt-1 text-sm text-[#5B293C]">
+                  Arrastra las postales o tócalas para ver el detalle.
+                </p>
+              </div>
               <button
-                key={item.id}
                 type="button"
-                tabIndex={-1}
-                aria-label={`Ampliar diseño: ${item.title}`}
-                aria-haspopup="dialog"
-                onClick={() => openLightbox(STRIP_PHOTOS, index)}
-                className={`block shrink-0 cursor-pointer ${FOCUS_RING}`}
+                className={`${iconButton} gap-2 px-4 text-xs font-semibold sm:text-sm`}
+                onClick={() => {
+                  setDeckVersion((version) => version + 1);
+                  playSfx('tap');
+                }}
               >
-                <img
-                  src={item.src480 ?? item.src960}
-                  srcSet={getPhotoSrcSet(item)}
-                  sizes="(min-width: 40rem) 224px, 176px"
-                  alt={item.alt}
-                  width={item.width}
-                  height={item.height}
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  className="block h-56 w-44 object-cover sm:h-72 sm:w-56"
-                />
+                <RotateCcw size={15} aria-hidden="true" />
+                Reordenar fotos
               </button>
+            </div>
+            <div className="overflow-hidden rounded-[2rem] border border-[#E4CAD5] bg-[#F5E6EC]/85 p-4 sm:p-6">
+              <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-3.5 sm:gap-5">
+                {DECK.map((item, index) => (
+                  <DraggableCardBody
+                    key={item.id}
+                    resetSignal={deckVersion}
+                    initialRotate={POLAROID_ANGLES[index]}
+                    onCardClick={() => openLightbox(DECK, index)}
+                    className="relative flex !min-h-0 !w-full min-w-0 flex-col !rounded-xl !bg-[#FFFCFD] !p-2 shadow-md sm:!p-2.5"
+                  >
+                    <button
+                      type="button"
+                      aria-label={`Ampliar diseño: ${item.title}`}
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        if (event.detail === 0) openLightbox(DECK, index);
+                      }}
+                      className="block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                    >
+                      <img
+                        src={item.src480 || item.src960 || item.src}
+                        srcSet={photoSrcSet(item)}
+                        sizes="(min-width: 640px) 240px, 42vw"
+                        alt={item.alt}
+                        width={item.width}
+                        height={item.height}
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="pointer-events-none aspect-square w-full rounded-lg object-cover"
+                      />
+                      <span className="mt-2 block line-clamp-1 px-1 text-center font-display text-sm italic text-[#381A27]">
+                        {item.title}
+                      </span>
+                    </button>
+                  </DraggableCardBody>
+                ))}
+              </DraggableCardContainer>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Act 3 — Complete Portfolio Lookbook with Opposing Scroll Parallax */}
+        <div ref={collectionRef}>
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4C8D2] pb-2">
+            <h3 className="font-display text-3xl italic text-[#381A27] sm:text-4xl">
+              Colección completa
+            </h3>
+            <div
+              role="tablist"
+              aria-label="Filtrar diseños"
+              className="flex flex-wrap gap-x-3 gap-y-1 sm:gap-x-5"
+            >
+              {FILTERS.map((tab, index) => (
+                <button
+                  key={tab.id}
+                  ref={(node) => {
+                    tabRefs.current[index] = node;
+                  }}
+                  id={`lookbook-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === tab.id}
+                  aria-controls="galeria-lookbook"
+                  tabIndex={filter === tab.id ? 0 : -1}
+                  className={`relative min-h-11 cursor-pointer px-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-2 focus-visible:outline-[#6E2D40] ${
+                    filter === tab.id
+                      ? 'text-[#381A27]'
+                      : 'text-[#6E2D40]/75 hover:text-[#381A27]'
+                  }`}
+                  onClick={() => selectFilter(tab.id)}
+                  onKeyDown={(event) => {
+                    const last = FILTERS.length - 1;
+                    let next = index;
+                    switch (event.key) {
+                      case 'ArrowLeft':
+                        next = (index + last) % FILTERS.length;
+                        break;
+                      case 'ArrowRight':
+                        next = (index + 1) % FILTERS.length;
+                        break;
+                      case 'Home':
+                        next = 0;
+                        break;
+                      case 'End':
+                        next = last;
+                        break;
+                      default:
+                        return;
+                    }
+                    event.preventDefault();
+                    selectFilter(FILTERS[next].id);
+                    tabRefs.current[next]?.focus();
+                  }}
+                >
+                  {tab.label}
+                  {filter === tab.id && (
+                    <motion.span
+                      layoutId="lookbook-tab-underline"
+                      className="absolute inset-x-1 -bottom-[9px] h-[2.5px] rounded-full bg-[#6E2D40]"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 450, damping: 32 }
+                      }
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            id="galeria-lookbook"
+            data-testid="lookbook-grid"
+            role="tabpanel"
+            aria-labelledby={`lookbook-tab-${filter}`}
+            className="grid min-w-0 grid-cols-2 items-start gap-3 py-10 sm:gap-5 md:grid-cols-4"
+          >
+            {visiblePhotos.length === 0 && (
+              <p className="col-span-full text-[#654051]">
+                Todavía no hay diseños en esta categoría.
+              </p>
+            )}
+            {visiblePhotos.map((item, index) => (
+              <motion.div
+                key={`${filter}-${item.id}`}
+                className="min-w-0 will-change-transform"
+                style={
+                  prefersReducedMotion
+                    ? undefined
+                    : { y: index % 2 === 0 ? oddY : evenY }
+                }
+              >
+                <motion.button
+                  type="button"
+                  aria-label={`Ampliar diseño: ${item.title}`}
+                  onClick={() => openLightbox(visiblePhotos, index)}
+                  initial={
+                    prefersReducedMotion
+                      ? false
+                      : { opacity: 0, y: 32, scale: 0.96 }
+                  }
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.42,
+                    delay: prefersReducedMotion ? 0 : (index % 4) * 0.05,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="group block min-h-11 w-full cursor-pointer overflow-hidden rounded-2xl border border-[#E8D1DA] bg-[#FFFCFD] text-left shadow-[0_14px_34px_-22px_rgba(56,26,39,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                >
+                  <div className="aspect-square overflow-hidden bg-[#F1DFE6]">
+                    <img
+                      src={item.src480 || item.src960 || item.src}
+                      srcSet={photoSrcSet(item)}
+                      sizes="(min-width: 768px) 24vw, 48vw"
+                      alt={item.alt}
+                      width={item.width}
+                      height={item.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="space-y-0.5 px-3 py-2.5 sm:px-3.5 sm:py-3">
+                    <p className="break-words text-[11px] font-semibold tracking-wide text-[#794057] uppercase">
+                      {item.categoryLabel}
+                    </p>
+                    <h4 className="break-words text-xs font-medium text-[#381A27] sm:text-sm">
+                      {item.title}
+                    </h4>
+                  </div>
+                </motion.button>
+              </motion.div>
             ))}
           </div>
-        </ScrollVelocityRow>
-        <ProgressiveBlur
-          direction="left"
-          blurLayers={4}
-          blurIntensity={0.3}
-          className="absolute inset-y-0 left-0 w-4 sm:w-8"
-        />
-        <ProgressiveBlur
-          direction="right"
-          blurLayers={4}
-          blurIntensity={0.3}
-          className="absolute inset-y-0 right-0 w-4 sm:w-8"
-        />
-      </ScrollVelocityContainer>
-
-      <div
-        role="group"
-        aria-label="Videos de manicura"
-        className="mx-auto grid max-w-2xl grid-cols-2 items-start gap-4 px-5 py-14 sm:gap-8 sm:px-10 sm:py-20"
-      >
-        {REELS.map((item, index) => (
-          <ReelTile
-            key={item.id}
-            item={item}
-            staggered={index === 1}
-            prefersReducedMotion={prefersReducedMotion}
-            lightboxOpen={lightboxOpen}
-            onOpen={() => openLightbox(REELS, index)}
-          />
-        ))}
-      </div>
-
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-        <div
-          role="group"
-          aria-label="Filtrar fotografías por estilo"
-          className="mb-5 flex flex-wrap justify-center gap-x-5 border-b border-[#C27C92]/35 sm:mb-7 sm:gap-x-9"
-        >
-          {FILTERS.map(({ id, label }) => {
-            const isActive = filter === id;
-
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => {
-                  if (isActive) return;
-                  setFilter(id);
-                  trackEvent('portfolio_filter_change', { category: id });
-                }}
-                className={`relative min-h-11 cursor-pointer px-0.5 text-xs font-medium whitespace-nowrap transition-colors hover:text-[#6E2D40] sm:text-sm ${FOCUS_RING} ${
-                  isActive ? 'text-[#381A27]' : 'text-[#7B455B]'
-                }`}
-              >
-                {label}
-                {isActive && (
-                  <motion.span
-                    aria-hidden="true"
-                    layoutId="lookbook-tab-underline"
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0 }
-                        : { type: 'spring', stiffness: 420, damping: 34 }
-                    }
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[#381A27]"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          data-testid="lookbook-grid"
-          className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 [@media(hover:hover)_and_(min-width:48rem)]:[&:has(>button:hover)>button:not(:hover):not(:focus-visible)]:opacity-70"
-        >
-          {filteredPhotos.map((item, index) => {
-            const { className, sizes } = getPhotoLayout(
-              index,
-              filteredPhotos.length,
-            );
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={`Ampliar diseño: ${item.title}`}
-                aria-haspopup="dialog"
-                onClick={() => openLightbox(filteredPhotos, index)}
-                className={`group relative block min-w-0 cursor-pointer overflow-hidden bg-[#EAD9DF] text-left motion-safe:transition-all motion-safe:duration-300 md:hover:scale-[1.015] ${FOCUS_RING} ${className}`}
-              >
-                <img
-                  src={item.src480 ?? item.src960}
-                  srcSet={getPhotoSrcSet(item)}
-                  sizes={sizes}
-                  alt={item.alt}
-                  width={item.width}
-                  height={item.height}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#18080F]/80 to-transparent px-3 pt-10 pb-3 text-sm leading-snug text-[#F7E4E9] opacity-0 group-focus-visible:opacity-100 motion-safe:transition-opacity md:group-hover:opacity-100 sm:px-4 sm:pb-4"
-                >
-                  {item.title}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </div>
 
+      {/* Native <dialog closedby="any"> Lightbox */}
       <dialog
         ref={dialogRef}
-        aria-label={
-          activeItem
-            ? `Detalle del diseño: ${activeItem.title}`
-            : 'Vista ampliada del portafolio'
-        }
         {...({ closedby: 'any' } as Record<string, unknown>)}
-        onClick={handleBackdropClick}
-        onKeyDown={handleDialogKeyDown}
-        onCancel={(event) => {
-          event.preventDefault();
-          closeLightbox();
+        aria-labelledby="portfolio-lightbox-title"
+        onClose={() => {
+          if (selection) clearLightbox();
         }}
-        onClose={(event) => {
-          if (!event.currentTarget.open) {
-            swipeStart.current = null;
-            setSelection(null);
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+        onKeyDown={(event) => {
+          if (event.target instanceof HTMLVideoElement) return;
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            navigateLightbox(event.key === 'ArrowLeft' ? -1 : 1);
           }
         }}
-        className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto rounded-2xl bg-[#FAF3F5] p-0 text-[#2A121C] shadow-2xl backdrop:bg-[#18080F]/78 backdrop:backdrop-blur-md"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-[#E8D1DA] bg-[#FFFCFD] p-0 text-[#381A27] shadow-2xl backdrop:bg-[#240D18]/80 backdrop:backdrop-blur-md"
       >
         {activeItem && selection && (
-          <div className="relative grid md:grid-cols-[3fr_2fr]">
-            <button
-              type="button"
-              aria-label="Cerrar vista ampliada"
-              onClick={closeLightbox}
-              className={`${LIGHTBOX_CONTROL} top-3 right-3`}
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-
+          <div className="min-w-0 p-4 sm:p-6">
+            <header className="mb-4 flex items-start justify-between gap-3">
+              <div className="min-w-0" aria-live="polite">
+                <p className="text-xs font-semibold text-[#794057]">
+                  {activeItem.categoryLabel} · {selection.index + 1} de{' '}
+                  {selection.items.length}
+                </p>
+                <h3
+                  id="portfolio-lightbox-title"
+                  className="mt-1 break-words font-display text-2xl italic leading-tight sm:text-3xl"
+                >
+                  {activeItem.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                autoFocus
+                className={iconButton}
+                aria-label="Cerrar vista ampliada"
+                onClick={() => dialogRef.current?.close()}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </header>
             <div
-              onTouchStart={handleTouchStart}
-              onTouchEnd={handleTouchEnd}
-              onTouchCancel={() => {
-                swipeStart.current = null;
+              className="flex touch-pan-y justify-center overflow-hidden rounded-xl bg-[#1E0A14]"
+              onTouchStart={(event) => {
+                const touch = event.touches[0];
+                touchStart.current =
+                  event.touches.length === 1 && touch
+                    ? { x: touch.clientX, y: touch.clientY }
+                    : null;
               }}
-              className="relative grid touch-pan-y place-items-center bg-[#18080F]"
+              onTouchCancel={() => {
+                touchStart.current = null;
+              }}
+              onTouchEnd={(event) => {
+                const start = touchStart.current;
+                touchStart.current = null;
+                const touch = event.changedTouches[0];
+                if (!start || !touch) return;
+                const dx = touch.clientX - start.x;
+                const dy = touch.clientY - start.y;
+                if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                  navigateLightbox(dx < 0 ? 1 : -1);
+                }
+              }}
             >
               {activeItem.type === 'video' ? (
                 <video
                   key={activeItem.id}
                   src={activeItem.src}
                   poster={activeItem.poster}
-                  width={activeItem.width}
-                  height={activeItem.height}
-                  aria-label={activeItem.alt}
+                  aria-label={activeItem.alt || activeItem.title}
                   controls
-                  muted
-                  loop
                   playsInline
-                  autoPlay={!prefersReducedMotion}
-                  className="max-h-[58dvh] w-full object-contain md:max-h-[82dvh]"
+                  preload="metadata"
+                  className="max-h-[55dvh] max-w-full object-contain"
                 />
               ) : (
                 <img
                   key={activeItem.id}
-                  src={activeItem.src960 ?? activeItem.src480}
-                  srcSet={getPhotoSrcSet(activeItem)}
-                  sizes="(min-width: 56rem) 34rem, (min-width: 48rem) 60vw, 100vw"
+                  src={activeItem.src960 || activeItem.src || activeItem.src480}
+                  srcSet={photoSrcSet(activeItem)}
+                  sizes="(min-width: 800px) 728px, 90vw"
                   alt={activeItem.alt}
                   width={activeItem.width}
                   height={activeItem.height}
-                  className="max-h-[58dvh] w-full object-contain md:max-h-[82dvh]"
+                  className="h-auto max-h-[55dvh] w-full object-contain"
                 />
               )}
-
-              {selection.items.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Diseño anterior"
-                    onClick={() => navigate(-1)}
-                    className={`${LIGHTBOX_CONTROL} top-1/2 left-3 -translate-y-1/2`}
-                  >
-                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Siguiente diseño"
-                    onClick={() => navigate(1)}
-                    className={`${LIGHTBOX_CONTROL} top-1/2 right-3 -translate-y-1/2`}
-                  >
-                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </>
-              )}
             </div>
-
-            <div className="flex flex-col justify-center gap-5 p-5 sm:p-7 md:pt-16">
-              <div aria-live="polite" aria-atomic="true">
-                <p className="text-xs font-medium text-[#6E2D40]">
-                  {activeItem.categoryLabel}
-                </p>
-                <h3 className="mt-2 font-display text-2xl leading-tight text-balance sm:text-3xl">
-                  {activeItem.title}
-                </h3>
-                <p className="mt-2 text-sm text-[#2A121C]/80">
-                  {activeItem.styleTag}
-                </p>
-                <p className="mt-3 text-xs tabular-nums text-[#6E2D40]">
-                  {selection.index + 1} de {selection.items.length}
-                </p>
+            <footer className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label="Diseño anterior"
+                  disabled={selection.items.length < 2}
+                  onClick={() => navigateLightbox(-1)}
+                >
+                  <ChevronLeft size={20} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className={iconButton}
+                  aria-label="Siguiente diseño"
+                  disabled={selection.items.length < 2}
+                  onClick={() => navigateLightbox(1)}
+                >
+                  <ChevronRight size={20} aria-hidden="true" />
+                </button>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  trackEvent('portfolio_whatsapp_cta', {
-                    item: activeItem.id,
-                    title: activeItem.title,
-                  });
-                  closeLightbox();
-                  onOpenBooking({
-                    notes: `Me encantó el diseño: ${activeItem.title}`,
-                  });
-                }}
-                className="min-h-12 cursor-pointer rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-medium text-[#F7E4E9] transition hover:bg-[#2A121C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                className="min-h-11 max-w-full cursor-pointer rounded-full bg-[#6E2D40] px-5 py-2.5 text-sm font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                onClick={() => bookDesign(activeItem)}
               >
                 Quiero un diseño similar por WhatsApp
               </button>
-            </div>
+            </footer>
           </div>
         )}
       </dialog>

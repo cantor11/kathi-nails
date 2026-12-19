@@ -1,56 +1,81 @@
-import { Images, MessageCircle, Sparkles, User } from 'lucide-react';
-import { trackEvent } from '../lib/analytics';
-import type { BookingPreset } from '../types/kathi';
+import { Calendar, Image as ImageIcon, MessageCircle, Palette } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { trackEvent } from '@/lib/analytics';
+import {
+  isPlainAnchorClick,
+  smoothScrollToHash,
+  useActiveSection,
+} from '@/lib/smoothScroll';
+import { playSfx } from '@/lib/soundFx';
+import type { BookingPreset } from '@/types/kathi';
+
+const DOCK_LINKS = [
+  { href: '#servicios', label: 'Servicios', Icon: Palette },
+  { href: '#galeria', label: 'Galería', Icon: ImageIcon },
+  { href: '#angie', label: 'Angie', Icon: Calendar },
+] as const;
+
+const SECTION_HREFS = ['#inicio', '#historia', ...DOCK_LINKS.map(({ href }) => href)];
+const ITEM_CLASS =
+  'relative isolate flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[0.6875rem] font-semibold leading-tight focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6E2D40]';
 
 export function MobileStickyDock({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
+  const activeHref = useActiveSection(SECTION_HREFS);
+  const reduceMotion = useReducedMotion();
+
   return (
     <nav
       aria-label="Accesos rápidos móviles"
-      style={{
-        bottom: 'max(0.75rem, env(safe-area-inset-bottom))',
-      }}
-      className="fixed inset-x-3.5 z-30 mx-auto max-w-md rounded-full border border-[#E7A9BA]/25 bg-[#1B0A12]/90 px-2 py-1.5 text-[#F7E4E9] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.75)] backdrop-blur-xl md:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 px-2.5 md:hidden"
     >
-      <div className="grid grid-cols-[1fr_1fr_1fr_1.45fr] items-center gap-1">
-        <a
-          href="#servicios"
-          className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-[#DFB9C5] transition hover:text-[#F7E4E9]"
-        >
-          <Sparkles className="h-4 w-4 text-[#E7A9BA]" aria-hidden="true" />
-          <span>Servicios</span>
-        </a>
+      <div className="pointer-events-auto mx-auto grid w-full max-w-sm grid-cols-4 gap-1 rounded-2xl border border-[#C27C92]/28 bg-[#FFF9FB]/90 p-1.5 text-[#381A27] shadow-[0_12px_32px_-12px_rgba(56,26,39,0.28)] backdrop-blur-xl">
+        {DOCK_LINKS.map(({ href, label, Icon }) => {
+          const active = activeHref === href;
+          return (
+            <motion.a
+              key={href}
+              href={href}
+              aria-current={active ? 'location' : undefined}
+              className={`${ITEM_CLASS} hover:bg-[#F7E4E9]/60`}
+              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+              onClick={(event) => {
+                if (!isPlainAnchorClick(event)) return;
+                event.preventDefault();
+                playSfx('tap');
+                smoothScrollToHash(href);
+              }}
+            >
+              {active && (
+                <motion.span
+                  aria-hidden="true"
+                  layoutId={reduceMotion ? undefined : 'dock-active-pill'}
+                  className="absolute inset-0 -z-10 rounded-xl bg-[#F7E4E9]"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
+              <Icon size={18} strokeWidth={1.75} className="text-[#6E2D40]" aria-hidden="true" />
+              <span>{label}</span>
+            </motion.a>
+          );
+        })}
 
-        <a
-          href="#galeria"
-          className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-[#DFB9C5] transition hover:text-[#F7E4E9]"
-        >
-          <Images className="h-4 w-4 text-[#E7A9BA]" aria-hidden="true" />
-          <span>Galería</span>
-        </a>
-
-        <a
-          href="#angie"
-          className="inline-flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-[#DFB9C5] transition hover:text-[#F7E4E9]"
-        >
-          <User className="h-4 w-4 text-[#E7A9BA]" aria-hidden="true" />
-          <span>Angie</span>
-        </a>
-
-        <button
+        <motion.button
           type="button"
+          className={`${ITEM_CLASS} cursor-pointer bg-[#6E2D40] text-[#FFF7FA] hover:bg-[#381A27]`}
+          whileTap={reduceMotion ? undefined : { scale: 0.96 }}
           onClick={() => {
+            playSfx('confirm');
             trackEvent('cta_click', { location: 'mobile_dock' });
             onOpenBooking();
           }}
-          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#6E2D40] px-3.5 text-xs font-semibold text-[#F7E4E9] transition hover:bg-[#98546D]"
         >
-          <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
           <span>WhatsApp</span>
-        </button>
+        </motion.button>
       </div>
     </nav>
   );

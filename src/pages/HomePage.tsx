@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
 import { getConsent } from '../lib/analytics';
+import { useSmoothScroll } from '../lib/smoothScroll';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
+import { IntroCurtain } from '../components/IntroCurtain';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
-import { ScrollytellingCraft } from '../components/ScrollytellingCraft';
-import { ServicesShowcase } from '../components/ServicesShowcase';
+import { HorizontalAtelierTrack } from '../components/HorizontalAtelierTrack';
 import { PortfolioGallery } from '../components/PortfolioGallery';
+import { ServicesShowcase } from '../components/ServicesShowcase';
 import { StudioAndDomicilio } from '../components/StudioAndDomicilio';
 import { FinalCtaFooter } from '../components/FinalCtaFooter';
 import { MobileStickyDock } from '../components/MobileStickyDock';
@@ -14,10 +16,12 @@ import { BookingDrawer } from '../components/BookingDrawer';
 import { CookieBanner } from '../components/CookieBanner';
 
 export function HomePage() {
+  useSmoothScroll();
+
   useDocumentMeta({
-    title: 'Kathi Nails | Estudio de Uñas y Belleza en Cali, Colombia',
+    title: 'Kathi Nails | Estudio de Uñas y Portafolio en Cali, Colombia',
     description:
-      'Kathi Nails por Angie Diaz en Cali, Colombia. Uñas acrílicas, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.',
+      'Kathi Nails por Angie Diaz en Cali, Colombia. Portafolio de uñas acrílicas, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.',
     path: '/',
   });
 
@@ -31,13 +35,14 @@ export function HomePage() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7E4E9] text-[#381A27]">
+    <div className="min-h-dvh bg-[#FFF8FA] text-[#381A27]">
+      <IntroCurtain />
       <Navbar onOpenBooking={openBooking} />
       <main>
         <HeroSection onOpenBooking={openBooking} />
-        <ScrollytellingCraft onOpenBooking={openBooking} />
-        <ServicesShowcase onOpenBooking={openBooking} />
+        <HorizontalAtelierTrack onOpenBooking={openBooking} />
         <PortfolioGallery onOpenBooking={openBooking} />
+        <ServicesShowcase onOpenBooking={openBooking} />
         <StudioAndDomicilio onOpenBooking={openBooking} />
       </main>
       <FinalCtaFooter

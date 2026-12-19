@@ -1,169 +1,39 @@
-import { useState, useSyncExternalStore } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Clock3 } from 'lucide-react';
-import { Lens } from '@/components/ui/lens';
-import { SlidingNumber } from '@/components/ui/sliding-number';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { ArrowRight, Check, Clock3 } from 'lucide-react';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { MaskedSplitText } from '@/components/ui/kinetic-text';
+import { BRAND } from '@/config/brand';
 import { SERVICES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
-import type {
-  BookingPreset,
-  ServiceCategory,
-  ServiceItem,
-} from '@/types/kathi';
-
-type CategoryFilter = 'all' | ServiceCategory;
+import { playSfx } from '@/lib/soundFx';
+import type { BookingPreset } from '@/types/kathi';
 
 const FILTERS = [
-  { id: 'all', label: 'Todas' },
-  { id: 'esculpidas-gel', label: 'Uñas Esculpidas & Gel' },
-  { id: 'esmaltado', label: 'Esmaltado' },
-  { id: 'mirada-belleza', label: 'Mirada & Belleza' },
-] as const satisfies readonly {
-  id: CategoryFilter;
-  label: string;
-}[];
+  { value: 'all', label: 'Todas' },
+  { value: 'esculpidas-gel', label: 'Uñas Esculpidas & Gel' },
+  { value: 'esmaltado', label: 'Esmaltado' },
+  { value: 'mirada-belleza', label: 'Mirada & Belleza' },
+] as const;
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-const DESKTOP_QUERY = '(min-width: 64rem)';
-const BOOKING_LABEL = 'Cotizar y agendar por WhatsApp';
+const VIBES = [
+  'Relieve 3D Floral',
+  'Chrome & Oro',
+  'Coquette & Lazos',
+  'Brillo Espejo Clásico',
+] as const;
 
-const FOCUS_RING =
-  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2D40]';
+const SERVICE_INDEX = SERVICES.map((service, index) => ({ service, index }));
+const formatNumber = (value: number) => String(value).padStart(2, '0');
 
-function subscribeToDesktop(onChange: () => void) {
-  const media = window.matchMedia(DESKTOP_QUERY);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
-}
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]';
 
-function getDesktopSnapshot() {
-  return window.matchMedia(DESKTOP_QUERY).matches;
-}
-
-function getServerSnapshot() {
-  return false;
-}
-
-function formatNumber(value: number) {
-  return String(value).padStart(2, '0');
-}
-
-interface ServiceDetailsProps {
-  service: ServiceItem;
-  onBook: (service: ServiceItem) => void;
-}
-
-function ServiceDetails({ service, onBook }: ServiceDetailsProps) {
-  return (
-    <div className="pt-5 lg:pt-6">
-      <p className="max-w-[36ch] text-balance font-display text-[1.5rem] font-medium italic leading-[1.15] tracking-[-0.025em] text-[#381A27] lg:text-[clamp(1.6rem,2.15vw,2.15rem)]">
-        {service.tagline}
-      </p>
-
-      <ul className="mt-5 space-y-2.5 lg:mt-6">
-        {service.benefits.slice(0, 3).map((benefit) => (
-          <li
-            key={benefit}
-            className="flex items-start gap-3 text-[0.8125rem] leading-[1.55] text-[#4C2B39] lg:text-sm"
-          >
-            <span
-              aria-hidden="true"
-              className="mt-[0.75em] h-px w-3.5 shrink-0 bg-[#98546D]"
-            />
-            <span>{benefit}</span>
-          </li>
-        ))}
-      </ul>
-
-      <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-[#7B475C] lg:mt-6 lg:text-[0.8125rem]">
-        <Clock3
-          aria-hidden="true"
-          size={15}
-          strokeWidth={1.4}
-          className="mt-0.5 shrink-0"
-        />
-        <span>{service.durationHint}</span>
-      </p>
-
-      <button
-        type="button"
-        onClick={() => onBook(service)}
-        aria-label={`${BOOKING_LABEL} – ${service.name}`}
-        className={`group/booking mt-6 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-4 rounded-none bg-[#6E2D40] px-5 py-3.5 text-left text-[0.8125rem] font-medium leading-tight tracking-[0.01em] text-[#F7E4E9] transition-colors duration-300 hover:bg-[#381A27] motion-reduce:transition-none lg:mt-7 lg:w-auto lg:gap-8 lg:px-6 lg:text-sm ${FOCUS_RING}`}
-      >
-        <span>{BOOKING_LABEL}</span>
-        <ArrowRight
-          aria-hidden="true"
-          size={19}
-          strokeWidth={1.4}
-          className="shrink-0 transition-transform duration-300 group-hover/booking:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover/booking:translate-x-0"
-        />
-      </button>
-    </div>
-  );
-}
-
-function ServicePhoto({ service }: { service: ServiceItem }) {
-  return (
-    <img
-      src={service.image}
-      alt={service.imageAlt}
-      width={service.imageWidth}
-      height={service.imageHeight}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      className="block aspect-[4/3] h-auto w-full rounded-none object-cover object-center"
-    />
-  );
-}
-
-function DesktopPreview({ service, onBook }: ServiceDetailsProps) {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <div
-      id="carta-preview"
-      aria-label={`Detalles de ${service.name}`}
-      className="lg:sticky lg:top-28 lg:col-span-6 lg:self-start"
-    >
-      <Lens
-        zoomFactor={1.55}
-        lensSize={170}
-        ariaLabel={`Acercar detalle de ${service.name}`}
-      >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EED8DF]">
-          <AnimatePresence initial={false} mode="wait">
-            <motion.div
-              key={service.id}
-              initial={reducedMotion ? false : { opacity: 0, scale: 1.025 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: reducedMotion ? 0 : 0.28,
-                ease: EASE,
-              }}
-              className="absolute inset-0"
-            >
-              <ServicePhoto service={service} />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </Lens>
-
-      <motion.div
-        key={service.id}
-        initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          duration: reducedMotion ? 0 : 0.36,
-          ease: EASE,
-        }}
-      >
-        <ServiceDetails service={service} onBook={onBook} />
-      </motion.div>
-    </div>
-  );
+function preferenceClass(selected: boolean) {
+  return `min-h-11 min-w-11 max-w-full cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${focusRing} ${
+    selected
+      ? 'border-[#6E2D40] bg-[#6E2D40] text-[#FFF7FA]'
+      : 'border-[#E4C8D2] bg-white text-[#5B293C] hover:border-[#6E2D40] hover:bg-[#FAF0F4]'
+  }`;
 }
 
 export function ServicesShowcase({
@@ -171,273 +41,342 @@ export function ServicesShowcase({
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
-  const reducedMotion = useReducedMotion();
-  const isDesktop = useSyncExternalStore(
-    subscribeToDesktop,
-    getDesktopSnapshot,
-    getServerSnapshot,
+  const instanceId = useId();
+  const panelId = `${instanceId}-services`;
+  const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const reduceMotion = useReducedMotion();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('all');
+  const [selectedId, setSelectedId] = useState(SERVICES[0]?.id);
+  const [selectedVibe, setSelectedVibe] = useState<(typeof VIBES)[number]>(VIBES[0]);
+  const [modality, setModality] = useState<(typeof BRAND.modalities)[number]>(
+    BRAND.modalities[0],
   );
 
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [mobileExpanded, setMobileExpanded] = useState(true);
+  const visibleServices = SERVICE_INDEX.filter(
+    ({ service }) => filter === 'all' || service.category === filter,
+  );
+  const activeEntry =
+    visibleServices.find(({ service }) => service.id === selectedId) ??
+    visibleServices[0];
+  const activeService = activeEntry?.service;
 
-  const filtered =
-    category === 'all'
-      ? SERVICES
-      : SERVICES.filter((service) => service.category === category);
-
-  const active = filtered[activeIndex] ?? filtered[0];
-
-  const layoutTransition = reducedMotion
-    ? { duration: 0 }
-    : { duration: 0.42, ease: EASE };
-
-  function selectCategory(nextCategory: CategoryFilter) {
-    if (nextCategory === category) return;
-    setCategory(nextCategory);
-    setActiveIndex(0);
-    setMobileExpanded(true);
+  function selectService(id: string) {
+    if (id === activeService?.id) return;
+    setSelectedId(id);
+    playSfx('chime');
   }
 
-  function selectService(index: number) {
-    if (!isDesktop) {
-      setMobileExpanded(index === activeIndex ? !mobileExpanded : true);
+  function moveFilterFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextIndex = (index + FILTERS.length - 1) % FILTERS.length;
+        break;
+      case 'ArrowRight':
+        nextIndex = (index + 1) % FILTERS.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = FILTERS.length - 1;
+        break;
+      default:
+        return;
     }
-    setActiveIndex(index);
+    event.preventDefault();
+    playSfx('tap');
+    setFilter(FILTERS[nextIndex].value);
+    tabsRef.current[nextIndex]?.focus();
   }
-
-  function bookService(service: ServiceItem) {
-    trackEvent('service_select', { service: service.name });
-    onOpenBooking({ service: service.name });
-  }
-
-  if (!active) return null;
 
   return (
     <section
       id="servicios"
       aria-labelledby="carta-heading"
-      className="relative isolate scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#FAF3F5] to-[#F7E4E9] py-16 text-[#2A121C] sm:py-20 lg:py-28 xl:py-32"
+      className="relative scroll-mt-20 overflow-x-clip bg-gradient-to-b from-[#FAF0F4] to-[#FFF8FA] py-16 text-[#381A27] sm:py-24"
     >
-      <div className="mx-auto w-full max-w-[1536px] px-5 sm:px-8 lg:px-[5.2vw] 2xl:px-20">
-        <div className="flex items-end justify-between gap-3">
-          <h2
-            id="carta-heading"
-            className="text-balance font-display text-[clamp(2.35rem,10.3vw,4rem)] font-medium italic leading-[0.98] tracking-[-0.045em] text-[#2A121C] lg:text-[clamp(3.5rem,5.2vw,5.5rem)]"
-          >
-            La Carta de Kathi
-          </h2>
+      <LayoutGroup id={instanceId}>
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[#E4C8D2] pb-5">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#6E2D40]">
+                Carta del estudio · Cali
+              </p>
+              <div id="carta-heading" className="mt-3">
+                <MaskedSplitText
+                  as="h2"
+                  text="Servicios"
+                  accentText="a tu medida"
+                  className="text-balance font-display text-4xl leading-tight text-[#381A27] sm:text-6xl"
+                  accentClassName="italic text-[#6E2D40]"
+                />
+              </div>
+            </div>
+            {activeEntry && (
+              <p
+                aria-hidden="true"
+                className="font-display text-2xl font-medium tabular-nums tracking-wider text-[#6E2D40]"
+              >
+                {formatNumber(activeEntry.index + 1)} / {formatNumber(SERVICES.length)}
+              </p>
+            )}
+          </header>
 
           <div
-            aria-label={`Servicio ${activeIndex + 1} de ${filtered.length}`}
-            className="mb-1 flex shrink-0 items-baseline gap-1.5 text-[0.8125rem] font-normal leading-tight tabular-nums sm:gap-2 sm:text-sm lg:mb-2 lg:text-base"
+            role="tablist"
+            aria-label="Categorías de servicios"
+            className="my-5 flex flex-wrap gap-2 sm:my-7"
           >
-            <span aria-hidden="true" className="text-[#381A27]">
-              <SlidingNumber value={activeIndex + 1} padStart />
-            </span>
-            <span aria-hidden="true" className="text-[#98546D]">
-              /
-            </span>
-            <span aria-hidden="true" className="text-[#7D4359]">
-              <SlidingNumber value={filtered.length} padStart />
-            </span>
-          </div>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Filtrar servicios por categoría"
-          className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-0 border-b border-[#C27C92]/35 sm:mt-9 sm:gap-x-8 lg:mt-10 lg:gap-x-11"
-        >
-          {FILTERS.map((filter) => {
-            const selected = category === filter.id;
-
-            return (
-              <button
-                key={filter.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => selectCategory(filter.id)}
-                className={`relative min-h-11 cursor-pointer whitespace-nowrap rounded-none py-3 text-[0.75rem] leading-tight tracking-[0.005em] transition-colors duration-300 motion-reduce:transition-none sm:text-[0.8125rem] lg:pb-4 lg:text-sm ${FOCUS_RING} ${
-                  selected
-                    ? 'font-medium text-[#381A27]'
-                    : 'font-normal text-[#7B455B] hover:text-[#381A27]'
-                }`}
-              >
-                {filter.label}
-
-                {selected && (
-                  <motion.span
-                    aria-hidden="true"
-                    layoutId="carta-tab-underline"
-                    initial={false}
-                    transition={layoutTransition}
-                    className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] bg-[#381A27]"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-7 grid grid-cols-1 items-start gap-y-8 sm:mt-9 lg:mt-12 lg:grid-cols-12 lg:gap-x-[4.2vw] xl:mt-14">
-          <ol
-            aria-label="Carta de servicios"
-            className="min-w-0 border-t border-[#C27C92]/35 lg:col-span-6"
-          >
-            {filtered.map((service, index) => {
-              const selected = index === activeIndex;
-              const expanded = !isDesktop && selected && mobileExpanded;
-              const highlighted = isDesktop ? selected : expanded;
-              const triggerId = `carta-trigger-${service.id}`;
-              const panelId = `carta-panel-${service.id}`;
-
+            {FILTERS.map(({ value, label }, index) => {
+              const selected = filter === value;
               return (
-                <li
-                  key={service.id}
-                  className="relative border-b border-[#C27C92]/35"
+                <button
+                  key={value}
+                  ref={(node) => {
+                    tabsRef.current[index] = node;
+                  }}
+                  id={`${instanceId}-tab-${value}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={panelId}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => {
+                    playSfx('tap');
+                    setFilter(value);
+                  }}
+                  onKeyDown={(event) => moveFilterFocus(event, index)}
+                  className={`relative isolate min-h-11 min-w-11 max-w-full cursor-pointer rounded-full border border-transparent px-4 py-2 text-xs font-semibold text-[#5B293C] transition hover:border-[#E4C8D2] sm:text-sm ${focusRing}`}
                 >
-                  <div
-                    onPointerEnter={(event) => {
-                      if (isDesktop && event.pointerType === 'mouse') {
-                        setActiveIndex(index);
-                      }
-                    }}
-                    className="relative isolate flex min-h-[70px] items-stretch sm:min-h-[78px] lg:min-h-[clamp(5rem,6.3vw,6.75rem)]"
+                  {selected && (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={reduceMotion ? undefined : 'studio-filter-pill'}
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full border border-[#E4C8D2] bg-white shadow-xs"
+                    />
+                  )}
+                  <span className="relative">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={`${instanceId}-tab-${filter}`}
+            className="grid gap-8 lg:grid-cols-12 lg:gap-12"
+          >
+            <ul className="min-w-0 divide-y divide-[#E4C8D2] border-y border-[#E4C8D2] lg:col-span-7">
+              {visibleServices.map(({ service, index }) => {
+                const selected = service.id === activeService?.id;
+                return (
+                  <motion.li
+                    key={service.id}
+                    initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : {
+                            duration: 0.45,
+                            delay: Math.min(index * 0.04, 0.24),
+                            ease: [0.16, 1, 0.3, 1],
+                          }
+                    }
+                    className={`relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 pr-2 transition-colors sm:gap-4 sm:pr-3 ${
+                      selected ? 'bg-white/80' : 'hover:bg-white/45'
+                    }`}
                   >
-                    {highlighted && (
-                      <motion.div
+                    {selected && (
+                      <motion.span
                         aria-hidden="true"
-                        layoutId="carta-active-row"
-                        initial={false}
-                        transition={layoutTransition}
-                        className="pointer-events-none absolute -inset-y-px right-0 -left-[100vw] -z-10 bg-[#381A27]"
+                        layoutId={reduceMotion ? undefined : 'service-active-bar'}
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="pointer-events-none absolute inset-y-2 left-0 w-0.5 rounded-full bg-[#6E2D40]"
                       />
                     )}
 
                     <button
-                      id={triggerId}
                       type="button"
-                      aria-expanded={isDesktop ? undefined : expanded}
-                      aria-pressed={isDesktop ? selected : undefined}
-                      aria-controls={
-                        isDesktop
-                          ? 'carta-preview'
-                          : expanded
-                            ? panelId
-                            : undefined
-                      }
-                      onClick={() => selectService(index)}
-                      onFocus={(event) => {
-                        if (
-                          isDesktop &&
-                          event.currentTarget.matches(':focus-visible')
-                        ) {
-                          setActiveIndex(index);
-                        }
-                      }}
-                      className={`group/row relative flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-none py-4 text-left transition-colors duration-300 motion-reduce:transition-none sm:gap-5 lg:gap-6 lg:py-5 ${
-                        highlighted
-                          ? 'text-[#F7E4E9] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#F7E4E9]'
-                          : `text-[#2A121C] ${FOCUS_RING}`
-                      }`}
+                      aria-pressed={selected}
+                      onFocus={() => selectService(service.id)}
+                      onClick={() => selectService(service.id)}
+                      className={`grid min-h-11 min-w-11 cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-2 rounded-md py-3 pl-3 text-left sm:gap-4 sm:pl-4 ${focusRing}`}
                     >
                       <span
                         aria-hidden="true"
-                        className={`shrink-0 text-xs font-normal tabular-nums transition-colors duration-300 motion-reduce:transition-none lg:text-sm ${
-                          highlighted ? 'text-[#E7A9BA]' : 'text-[#8B4A62]'
-                        }`}
+                        className="text-xs font-semibold tabular-nums text-[#6E2D40]"
                       >
                         {formatNumber(index + 1)}
                       </span>
-
-                      <span className="min-w-0 text-pretty font-display text-[clamp(1.4rem,6.1vw,1.9rem)] font-medium leading-[1.08] tracking-[-0.025em] lg:text-[clamp(1.65rem,2.35vw,2.6rem)]">
-                        {service.name}
+                      <span className="min-w-0">
+                        <span className="block break-words font-display text-xl leading-tight text-[#381A27] sm:text-2xl">
+                          {service.name}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-[#71374D]">
+                          {service.categoryLabel}
+                        </span>
                       </span>
-
-                      {!isDesktop && expanded && (
-                        <ArrowRight
-                          aria-hidden="true"
-                          size={20}
-                          strokeWidth={1.35}
-                          className="mr-3 ml-auto shrink-0 rotate-90 text-[#E7A9BA]"
-                        />
-                      )}
                     </button>
 
-                    {(isDesktop || !expanded) && (
-                      <button
-                        type="button"
-                        aria-label={`${BOOKING_LABEL} – ${service.name}`}
-                        title={`${BOOKING_LABEL} – ${service.name}`}
-                        onClick={() => bookService(service)}
-                        className={`group/quick relative flex min-h-[48px] min-w-[48px] shrink-0 cursor-pointer items-center justify-end gap-1.5 rounded-none pl-2 text-[0.6875rem] font-medium tracking-[0.015em] transition-colors duration-300 motion-reduce:transition-none sm:text-xs lg:justify-center lg:px-4 ${
-                          highlighted
-                            ? 'text-[#E7A9BA] hover:text-[#F7E4E9] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#F7E4E9]'
-                            : `text-[#7A3A50] hover:text-[#381A27] ${FOCUS_RING}`
-                        }`}
-                      >
-                        {!isDesktop && <span>Agendar</span>}
+                    <button
+                      type="button"
+                      aria-label={`Cotizar y agendar por WhatsApp – ${service.name}`}
+                      onClick={() => {
+                        playSfx('confirm');
+                        trackEvent('service_select', { service: service.name });
+                        onOpenBooking({ service: service.name });
+                      }}
+                      className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4C8D2] bg-white px-3.5 text-xs font-semibold text-[#6E2D40] transition hover:border-[#6E2D40] hover:bg-[#381A27] hover:text-[#FFF7FA] active:scale-95 sm:text-sm ${focusRing}`}
+                    >
+                      <span className="hidden sm:inline">Cotizar</span>
+                      <ArrowRight aria-hidden="true" size={16} />
+                    </button>
+                  </motion.li>
+                );
+              })}
+            </ul>
 
-                        <ArrowRight
-                          aria-hidden="true"
-                          size={21}
-                          strokeWidth={1.3}
-                          className="size-4 shrink-0 transition-transform duration-300 group-hover/quick:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover/quick:translate-x-0 lg:size-6"
-                        />
-                      </button>
-                    )}
+            {activeService && (
+              <article
+                aria-labelledby={`${instanceId}-detail-title`}
+                className="min-w-0 self-start rounded-[1.75rem] border border-[#E4C8D2] bg-white/95 p-5 shadow-[0_24px_56px_-30px_rgba(56,26,39,0.2)] sm:p-6 lg:sticky lg:top-24 lg:col-span-5"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#FAF0F4]">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.img
+                      key={activeService.image}
+                      src={activeService.image}
+                      alt={activeService.imageAlt}
+                      width={activeService.imageWidth}
+                      height={activeService.imageHeight}
+                      decoding="async"
+                      initial={reduceMotion ? false : { opacity: 0, scale: 1.05 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={reduceMotion ? undefined : { opacity: 0 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </AnimatePresence>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-[#6E2D40] sm:text-sm">
+                  <span className="rounded-full border border-[#E4C8D2] bg-[#FAF0F4] px-3 py-1">
+                    {activeService.categoryLabel}
+                  </span>
+                  <span className="inline-flex max-w-full items-center gap-1.5">
+                    <Clock3 aria-hidden="true" size={15} className="shrink-0" />
+                    {activeService.durationHint}
+                  </span>
+                </div>
+
+                <h3
+                  id={`${instanceId}-detail-title`}
+                  className="mt-3 break-words font-display text-3xl italic leading-tight text-[#381A27] sm:text-4xl"
+                >
+                  {activeService.name}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#5B293C] sm:text-base">
+                  {activeService.tagline}
+                </p>
+
+                <ul className="mt-4 grid gap-2">
+                  {activeService.benefits.slice(0, 3).map((benefit, index) => (
+                    <li
+                      key={`${index}-${benefit}`}
+                      className="flex gap-2 text-sm leading-relaxed text-[#4B2133]"
+                    >
+                      <Check
+                        aria-hidden="true"
+                        size={16}
+                        className="mt-0.5 shrink-0 text-[#6E2D40]"
+                      />
+                      <span className="min-w-0 break-words">{benefit}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-5 space-y-4 border-t border-[#E4C8D2] pt-4">
+                  <div role="group" aria-labelledby={`${instanceId}-vibe-label`}>
+                    <p
+                      id={`${instanceId}-vibe-label`}
+                      className="mb-2 text-xs font-semibold tracking-wider text-[#6E2D40] uppercase"
+                    >
+                      Acabado sugerido
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {VIBES.map((vibe) => (
+                        <button
+                          key={vibe}
+                          type="button"
+                          aria-pressed={selectedVibe === vibe}
+                          className={preferenceClass(selectedVibe === vibe)}
+                          onClick={() => {
+                            setSelectedVibe(vibe);
+                            playSfx('tap');
+                          }}
+                        >
+                          {vibe}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  {!isDesktop && (
-                    <AnimatePresence initial={false}>
-                      {expanded && (
-                        <motion.div
-                          key={service.id}
-                          id={panelId}
-                          role="region"
-                          aria-labelledby={triggerId}
-                          initial={
-                            reducedMotion
-                              ? false
-                              : { height: 0, opacity: 0 }
-                          }
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{
-                            height: {
-                              duration: reducedMotion ? 0 : 0.44,
-                              ease: EASE,
-                            },
-                            opacity: {
-                              duration: reducedMotion ? 0 : 0.24,
-                              ease: EASE,
-                            },
+                  <div role="group" aria-labelledby={`${instanceId}-modality-label`}>
+                    <p
+                      id={`${instanceId}-modality-label`}
+                      className="mb-2 text-xs font-semibold tracking-wider text-[#6E2D40] uppercase"
+                    >
+                      Modalidad
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {BRAND.modalities.map((option) => (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={modality === option}
+                          className={preferenceClass(modality === option)}
+                          onClick={() => {
+                            setModality(option);
+                            playSfx('tap');
                           }}
-                          className="overflow-hidden"
                         >
-                          <div className="pt-5 pb-8 sm:pt-6 sm:pb-10">
-                            <ServicePhoto service={service} />
-                            <ServiceDetails
-                              service={service}
-                              onBook={bookService}
-                            />
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-          {isDesktop && (
-            <DesktopPreview service={active} onBook={bookService} />
-          )}
+                  <button
+                    type="button"
+                    className={`inline-flex min-h-12 min-w-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-5 py-3 text-center text-sm font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] active:scale-[0.98] ${focusRing}`}
+                    onClick={() => {
+                      playSfx('confirm');
+                      trackEvent('service_select', {
+                        service: activeService.name,
+                        modality,
+                        vibe: selectedVibe,
+                      });
+                      onOpenBooking({
+                        service: activeService.name,
+                        modality,
+                        notes: `Estilo deseado: ${selectedVibe}`,
+                      });
+                    }}
+                  >
+                    <span className="min-w-0">Reservar esta combinación por WhatsApp</span>
+                    <ArrowRight aria-hidden="true" size={17} className="shrink-0" />
+                  </button>
+                </div>
+              </article>
+            )}
+          </div>
         </div>
-      </div>
+      </LayoutGroup>
     </section>
   );
 }

@@ -9,6 +9,7 @@ import {
   markSubmitCooldown,
 } from '../lib/whatsapp';
 import { trackEvent } from '../lib/analytics';
+import { playSfx } from '../lib/soundFx';
 
 export interface BookingDrawerProps {
   open: boolean;
@@ -120,6 +121,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
     }
 
     markSubmitCooldown();
+    playSfx('confirm');
     trackEvent('whatsapp_booking_submit', {
       servicio: parsed.data.servicio,
       modalidad: parsed.data.modalidad,

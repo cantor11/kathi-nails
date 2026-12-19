@@ -1,20 +1,67 @@
-import { useEffect, useRef } from 'react';
-import { animate, createDrawable, createScope } from 'animejs';
-import { ArrowDownRight } from 'lucide-react';
+import { useRef } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { CardBody, CardContainer, CardItem } from '@/components/ui/3d-card';
-import { BorderBeam } from '@/components/ui/border-beam';
-import { Lens } from '@/components/ui/lens';
-import { Magnetic } from '@/components/ui/magnetic';
-import { ShimmerButton } from '@/components/ui/shimmer-button';
-import { Spotlight } from '@/components/ui/spotlight';
+import { MaskedSplitText } from '@/components/ui/kinetic-text';
+import {
+  ScrollVelocityContainer,
+  ScrollVelocityRow,
+} from '@/components/ui/scroll-based-velocity';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
+import { isPlainAnchorClick, smoothScrollToHash } from '@/lib/smoothScroll';
+import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
-const HERO_PRIMARY =
-  PORTFOLIO_ITEMS.find((item) => item.id === 'orquideas-3d-french-rosa') ??
-  PORTFOLIO_ITEMS[0];
+const COVER_PHOTOS = [
+  'orquideas-3d-french-rosa',
+  'vino-cromo-dorado-lazos',
+  'ojo-de-gato-perla-oro-3d',
+].map((id) => PORTFOLIO_ITEMS.find((item) => item.id === id && item.type === 'image'));
+
+const [coverPhoto, upperPhoto, lowerPhoto] = COVER_PHOTOS;
+const EDITORIAL_STRIP =
+  'Acrílicas · Press On · Builder Gel · Base Ruber · Semipermanente · Cejas · Pestañas · Cali, Colombia';
+
+const CTA_CLASS =
+  'inline-flex min-h-12 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-center text-sm font-semibold transition-all duration-300 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF7FA]';
+
+function EditorialPhoto({
+  photo,
+  sizes,
+  priority = false,
+  className,
+}: {
+  photo: (typeof COVER_PHOTOS)[number];
+  sizes: string;
+  priority?: boolean;
+  className: string;
+}) {
+  const src = photo?.src960 ?? photo?.src ?? photo?.src480;
+  if (!photo || !src) return null;
+
+  const srcSet =
+    [
+      photo.src480 && `${photo.src480} 480w`,
+      photo.src960 && `${photo.src960} 960w`,
+    ]
+      .filter(Boolean)
+      .join(', ') || undefined;
+
+  return (
+    <img
+      src={src}
+      srcSet={srcSet}
+      sizes={sizes}
+      width={photo.width}
+      height={photo.height}
+      alt={photo.alt}
+      fetchPriority={priority ? 'high' : undefined}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      className={`h-full w-full object-cover ${className}`}
+    />
+  );
+}
 
 export function HeroSection({
   onOpenBooking,
@@ -22,155 +69,157 @@ export function HeroSection({
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const brushRootRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
-
+  const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end start'],
   });
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, -34]);
-  const auraScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
 
-  useEffect(() => {
-    if (prefersReducedMotion || !brushRootRef.current) return;
-    const scope = createScope({ root: brushRootRef.current }).add(() => {
-      const paths = createDrawable('.kathi-brush-stroke');
-      animate(paths, {
-        draw: ['0 0', '0 1'],
-        ease: 'outQuart',
-        duration: 680,
-        delay: 60,
-      });
-    });
-    return () => scope.revert();
-  }, [prefersReducedMotion]);
-
-  const primarySrcSet =
-    HERO_PRIMARY.src480 && HERO_PRIMARY.src960
-      ? `${HERO_PRIMARY.src480} 480w, ${HERO_PRIMARY.src960} 960w`
-      : undefined;
+  const coverScale = useTransform(scrollYProgress, [0, 1], [1, 1.14]);
+  const coverY = useTransform(scrollYProgress, [0, 1], [0, 90]);
+  const upperY = useTransform(scrollYProgress, [0, 1], [0, -55]);
+  const lowerY = useTransform(scrollYProgress, [0, 1], [0, 45]);
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -56]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.2]);
 
   return (
-    <section
-      id="inicio"
-      ref={sectionRef}
-      className="velvet-aura relative flex min-h-dvh items-center overflow-hidden pt-[4.25rem] pb-24 text-[#F7E4E9] sm:pt-24 sm:pb-16 lg:pt-24 lg:pb-14"
-    >
-      <Spotlight size={480} />
-      <div aria-hidden="true" className="velvet-grain absolute inset-0" />
-      <motion.div
-        aria-hidden="true"
-        style={prefersReducedMotion ? undefined : { scale: auraScale }}
-        className="pointer-events-none absolute top-1/4 left-1/2 h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(194,124,146,0.22)_0%,rgba(110,45,64,0.1)_48%,transparent_72%)] blur-3xl lg:left-[68%]"
-      />
-
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-4 px-5 sm:gap-8 sm:px-8 lg:grid-cols-12 lg:gap-12">
-        {/* Visual focal stage: first on mobile (matching comp_mobile_hero), right column on desktop (matching comp_desktop_hero) */}
-        <motion.div
-          style={prefersReducedMotion ? undefined : { y: imageY }}
-          className="order-1 flex justify-center lg:order-2 lg:col-span-6 lg:justify-end"
-        >
-          <CardContainer containerClassName="w-full max-w-[238px] sm:max-w-[390px] lg:max-w-[465px] lg:-rotate-[1.5deg] lg:transition-transform lg:duration-500 lg:hover:rotate-0">
-            <CardBody className="relative w-full">
-              <CardItem
-                translateZ={36}
-                rotateZ={-1.5}
-                className="relative w-full overflow-hidden rounded-[1.75rem] border border-[#E7A9BA]/22 bg-[#230D17] shadow-[0_36px_90px_-24px_rgba(0,0,0,0.85)]"
-              >
-                <Lens
-                  zoomFactor={1.55}
-                  lensSize={175}
-                  ariaLabel="Acercar detalle del set esculpido en 3D"
-                  className="rounded-[1.75rem]"
-                >
-                  <img
-                    src={HERO_PRIMARY.src960 ?? HERO_PRIMARY.src480}
-                    srcSet={primarySrcSet}
-                    sizes="(min-width: 64rem) 465px, (min-width: 40rem) 400px, 330px"
-                    alt={HERO_PRIMARY.alt}
-                    width={HERO_PRIMARY.width}
-                    height={HERO_PRIMARY.height}
-                    fetchPriority="high"
-                    decoding="async"
-                    className="block aspect-[4/3.65] w-full object-cover object-center sm:aspect-[4/4.6]"
-                  />
-                </Lens>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(128deg,rgba(247,228,233,0.16)_0%,transparent_34%,transparent_66%,rgba(24,8,15,0.42)_100%)]"
-                />
-                <BorderBeam
-                  size={120}
-                  duration={9}
-                  colorFrom="#E7A9BA"
-                  colorTo="#6E2D40"
-                  borderWidth={1.25}
-                />
-              </CardItem>
-            </CardBody>
-          </CardContainer>
-        </motion.div>
-
-        {/* Editorial display & single primary CTA */}
-        <div className="order-2 flex flex-col items-center text-center lg:order-1 lg:col-span-6 lg:items-start lg:text-left">
-          <h1 className="max-w-[12.5ch] text-balance font-display text-[clamp(2.35rem,9.5vw,5.4rem)] font-normal leading-[0.95] tracking-[-0.025em] text-[#F7E4E9]">
-            Arte que te hace decir:{' '}
-            <span className="italic text-[#E7A9BA]">este es el lugar.</span>
-          </h1>
-
-          <div
-            ref={brushRootRef}
-            aria-hidden="true"
-            className="mt-2.5 w-36 sm:mt-4 sm:w-52 lg:mt-5"
-          >
-            <svg
-              viewBox="0 0 220 18"
-              fill="none"
-              className="h-auto w-full overflow-visible"
+    <>
+      <section
+        ref={sectionRef}
+        id="inicio"
+        aria-labelledby="hero-heading"
+        className="relative isolate min-h-svh w-full overflow-hidden bg-[#1D0B14] text-[#FFF7FA]"
+      >
+        {/* Full-bleed edge-to-edge nail photography stage */}
+        <div className="absolute inset-0 lg:grid lg:grid-cols-[minmax(0,6.6fr)_minmax(0,3.4fr)] lg:gap-1.5">
+          <div className="relative h-full min-w-0 overflow-hidden">
+            <motion.div
+              className="absolute inset-x-0 -top-[90px] bottom-0 origin-bottom will-change-transform"
+              style={reduceMotion ? undefined : { scale: coverScale, y: coverY }}
             >
-              <path
-                className="kathi-brush-stroke"
-                d="M4 13 C 54 3, 126 16, 214 6"
-                stroke="#E7A9BA"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                opacity="0.82"
+              <EditorialPhoto
+                photo={coverPhoto}
+                sizes="(min-width: 1024px) 66vw, 100vw"
+                priority
+                className="object-[52%_48%]"
               />
-            </svg>
+            </motion.div>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(24,8,15,0.22)_0%,rgba(24,8,15,0.14)_42%,rgba(24,8,15,0.88)_100%)] lg:bg-[linear-gradient(20deg,rgba(24,8,15,0.92)_0%,rgba(24,8,15,0.58)_36%,rgba(24,8,15,0.08)_75%)]"
+            />
           </div>
 
-          <p className="mt-2.5 max-w-[40ch] text-[0.8125rem] leading-relaxed text-[#DFB9C5] sm:mt-5 sm:text-base">
-            Manicura escultórica y arte personalizado en Cali por Angie Diaz.
-            Estudio privado o a domicilio con duración de hasta 3 semanas.
-          </p>
+          <div className="hidden min-h-0 min-w-0 grid-rows-2 gap-1.5 lg:grid">
+            <div className="relative overflow-hidden">
+              <motion.div
+                className="absolute inset-x-0 top-0 -bottom-[55px] will-change-transform"
+                style={reduceMotion ? undefined : { y: upperY }}
+              >
+                <EditorialPhoto
+                  photo={upperPhoto}
+                  sizes="34vw"
+                  className="object-center"
+                />
+              </motion.div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D0B14]/35 via-transparent to-transparent"
+              />
+            </div>
 
-          <div className="mt-4 flex flex-col items-center gap-1.5 sm:mt-8 sm:flex-row sm:gap-4 lg:items-center">
-            <Magnetic>
-              <ShimmerButton
+            <div className="relative overflow-hidden">
+              <motion.div
+                className="absolute inset-x-0 -top-[45px] bottom-0 will-change-transform"
+                style={reduceMotion ? undefined : { y: lowerY }}
+              >
+                <EditorialPhoto
+                  photo={lowerPhoto}
+                  sizes="34vw"
+                  className="object-center"
+                />
+              </motion.div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D0B14]/40 via-transparent to-transparent"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom-left editorial portfolio cover typography */}
+        <div className="relative flex min-h-svh w-full items-end px-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-24 sm:px-8 sm:pb-12 lg:w-[66%] lg:px-[clamp(2.5rem,5.5vw,5.5rem)] lg:pb-14">
+          <motion.div
+            className="relative w-full min-w-0 max-w-[40rem] focus-within:!opacity-100"
+            style={reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }}
+          >
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F7E4E9] sm:mb-4">
+              Kathi Nails · Estudio en Cali
+            </p>
+            <div id="hero-heading">
+              <MaskedSplitText
+                as="h1"
+                text="Arte en tus manos,"
+                accentText="hecho a tu medida."
+                className="font-display text-[clamp(2.5rem,9vw,5.4rem)] font-medium leading-[0.96] tracking-[-0.03em] text-[#FFF7FA]"
+                accentClassName="italic text-[#F7D5DF]"
+                delay={0.05}
+              />
+            </div>
+            <p className="mt-4 max-w-[44ch] text-sm leading-relaxed text-[#FFF7FA]/92 sm:text-base">
+              Manicura de autor, relieve 3D y cuidado profesional en estudio privado o a domicilio en Cali.
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
                 type="button"
-                background="#6E2D40"
-                shimmerColor="#F7E4E9"
-                className="min-h-[52px] px-8 text-sm font-medium tracking-wide"
+                className={`${CTA_CLASS} bg-[#FFF7FA] text-[#381A27] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)] hover:bg-[#F7E4E9]`}
                 onClick={() => {
+                  playSfx('confirm');
                   trackEvent('cta_click', { location: 'hero' });
                   onOpenBooking();
                 }}
               >
                 Agendar mi cita por WhatsApp
-              </ShimmerButton>
-            </Magnetic>
+              </button>
+              <a
+                href="#galeria"
+                className={`${CTA_CLASS} border border-[#FFF7FA]/55 bg-[#240E18]/70 text-[#FFF7FA] backdrop-blur-md hover:bg-[#381A27]`}
+                onClick={(event) => {
+                  if (!isPlainAnchorClick(event)) return;
+                  event.preventDefault();
+                  playSfx('tap');
+                  smoothScrollToHash('#galeria');
+                }}
+              >
+                Ver portafolio
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          </motion.div>
+        </div>
+      </section>
 
-            <a
-              href="#galeria"
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-sm text-[#E5C6D0] transition-colors hover:text-[#F7E4E9]"
-            >
-              <span>Ver trabajos reales</span>
-              <ArrowDownRight className="h-4 w-4 text-[#E7A9BA]" aria-hidden="true" />
-            </a>
-          </div>
+      <div className="w-full overflow-hidden border-y border-[#E7A9BA]/20 bg-[#240E18] py-3.5 text-[#F7E4E9]">
+        <p className="sr-only">{EDITORIAL_STRIP}</p>
+        <div aria-hidden="true">
+          {reduceMotion ? (
+            <p className="px-5 text-center text-xs font-medium leading-relaxed tracking-[0.12em] uppercase">
+              {EDITORIAL_STRIP}
+            </p>
+          ) : (
+            <ScrollVelocityContainer>
+              <ScrollVelocityRow
+                baseVelocity={2}
+                direction={1}
+                className="whitespace-nowrap text-xs font-medium tracking-[0.18em] uppercase sm:text-sm"
+              >
+                <span className="inline-block pr-8">{EDITORIAL_STRIP}</span>
+              </ScrollVelocityRow>
+            </ScrollVelocityContainer>
+          )}
         </div>
       </div>
-    </section>
+    </>
   );
 }
