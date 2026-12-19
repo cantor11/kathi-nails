@@ -194,7 +194,7 @@ export function Navbar({
     <>
       <ScrollProgressBar />
       <header className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 px-3 sm:px-6">
-        <div className="pointer-events-auto mx-auto flex w-full max-w-6xl items-center justify-between gap-2 rounded-full border border-[#C27C92]/30 bg-[#FFF9FB]/92 px-3 py-1.5 text-[#381A27] shadow-[0_12px_36px_-16px_rgba(56,26,39,0.26)] backdrop-blur-xl sm:px-4">
+        <div className="liquid-glass-pill pointer-events-auto mx-auto flex w-full max-w-6xl items-center justify-between gap-2 border border-white/70 px-3 py-1.5 text-[#381A27] sm:px-4">
           <a
             href="#inicio"
             aria-label={`${BRAND.name} inicio`}
@@ -347,7 +347,7 @@ export function Navbar({
                   aria-modal="true"
                   aria-label="Menú de navegación"
                   variants={drawerVariants}
-                  className="relative flex h-full w-full max-w-[22rem] flex-col overflow-y-auto overscroll-contain border-l border-[#C27C92]/25 bg-[#FFF8FA] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-[#381A27] shadow-2xl"
+                  className="liquid-glass relative flex h-full w-full max-w-[22rem] flex-col overflow-y-auto overscroll-contain border-l border-white/65 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-[#381A27]"
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-[#C27C92]/25 pb-4">
                     <img

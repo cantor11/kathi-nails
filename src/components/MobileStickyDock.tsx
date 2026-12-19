@@ -33,7 +33,7 @@ export function MobileStickyDock({
       aria-label="Accesos rápidos móviles"
       className="pointer-events-none fixed inset-x-0 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 px-2.5 md:hidden"
     >
-      <div className="pointer-events-auto mx-auto grid w-full max-w-sm grid-cols-4 gap-1 rounded-2xl border border-[#C27C92]/28 bg-[#FFF9FB]/90 p-1.5 text-[#381A27] shadow-[0_12px_32px_-12px_rgba(56,26,39,0.28)] backdrop-blur-xl">
+      <div className="liquid-glass pointer-events-auto mx-auto grid w-full max-w-sm grid-cols-4 gap-1 rounded-2xl border border-white/75 p-1.5 text-[#381A27]">
         {DOCK_LINKS.map(({ href, label, Icon }) => {
           const active = activeHref === href;
           return (

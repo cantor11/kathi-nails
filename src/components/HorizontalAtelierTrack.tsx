@@ -365,7 +365,7 @@ export function HorizontalAtelierTrack({
         </header>
 
         <div
-          className={`relative z-20 mb-5 flex min-w-0 items-center gap-3 rounded-full border border-[#6E2D40]/30 bg-[#FFF4F7]/92 px-2.5 py-1.5 shadow-[0_8px_24px_-10px_rgba(86,32,52,0.28)] backdrop-blur-md sm:gap-5 sm:px-3.5 ${
+          className={`liquid-glass-pill relative z-20 mb-5 flex min-w-0 items-center gap-3 border border-white/75 px-2.5 py-1.5 sm:gap-5 sm:px-3.5 ${
             reducedMotion
               ? ''
               : 'sticky top-[4.5rem] sm:top-[4.85rem] [@media(max-height:680px)]:static'

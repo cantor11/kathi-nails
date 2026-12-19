@@ -264,7 +264,7 @@ export function ServicesShowcase({
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               </AnimatePresence>
-              <figcaption className="absolute bottom-3 left-3 rounded-full bg-[#381A27]/90 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+              <figcaption className="liquid-glass-dark absolute bottom-3 left-3 rounded-full border border-white/25 px-3 py-1 text-xs font-semibold text-white">
                 Vista real · {activeService.name}
               </figcaption>
             </figure>

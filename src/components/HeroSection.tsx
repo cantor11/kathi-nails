@@ -326,7 +326,7 @@ export function HeroSection({
                   />
                   <motion.span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-8 top-[max(5.5rem,13%)] z-10 hidden items-center gap-2 rounded-full border border-[#F8DDC9]/45 bg-[#381A27]/82 px-3.5 py-2 text-xs font-medium text-[#FFF0E9] backdrop-blur-md lg:[@media(any-hover:hover)]:inline-flex xl:left-12"
+                    className="liquid-glass-dark pointer-events-none absolute left-8 top-[max(5.5rem,13%)] z-10 hidden items-center gap-2 rounded-full border border-[#F8DDC9]/40 px-3.5 py-2 text-xs font-medium text-[#FFF0E9] lg:[@media(any-hover:hover)]:inline-flex xl:left-12"
                     style={{ opacity: foregroundOpacity }}
                   >
                     <ZoomIn size={15} strokeWidth={1.6} />
@@ -432,7 +432,7 @@ export function HeroSection({
                 <a
                   href="#galeria"
                   onClick={handlePortfolioClick}
-                  className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFF1EB]/40 bg-[#29121D]/65 px-5 py-2.5 text-sm font-semibold text-[#FFF1EB] backdrop-blur-md transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
+                  className="liquid-glass-dark pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFF1EB]/38 px-5 py-2.5 text-sm font-semibold text-[#FFF1EB] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
                 >
                   Ver portafolio
                   <ArrowUpRight aria-hidden="true" size={15} strokeWidth={1.7} />

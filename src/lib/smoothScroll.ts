@@ -16,7 +16,7 @@ type AnchorClick = Pick<
 >;
 
 const HEADER_OFFSET = 86;
-const DURATION_SECONDS = 1.2;
+const DURATION_SECONDS = 0.82;
 
 let lenis: Lenis | null = null;
 let consumers = 0;
@@ -65,11 +65,11 @@ export function useSmoothScroll(): void {
 
         const instance = new Lenis({
           autoRaf: false,
-          lerp: 0.085,
+          lerp: 0.145,
           smoothWheel: true,
           syncTouch: true,
-          wheelMultiplier: 0.95,
-          touchMultiplier: 1.35,
+          wheelMultiplier: 1.35,
+          touchMultiplier: 1.85,
         });
         instance.on('scroll', ScrollTrigger.update);
         lenis = instance;
