@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v9';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v10';
 
 const SERVICES = [
   'Acrílicas',
@@ -129,12 +129,17 @@ for (const vp of VIEWPORTS) {
         await shotOffset('#historia', 320, 'desktop-sticky-deck.png');
         await shotOffset('#galeria', 80, 'desktop-filmstrip.png');
         await shotOffset('#servicios', 220, 'desktop-nail-3d.png');
-        // also switch 3D hand to Coffin + Relieve Floral + Vino Terciopelo and screenshot
+        // also switch 3D hand to Coffin + Relieve Floral + Vino Terciopelo + Garras + Recta
         const srv = page.locator('#servicios');
         await srv.getByRole('button', { name: 'Coffin', exact: true }).click();
         await srv.getByRole('button', { name: 'Vino Terciopelo', exact: true }).click();
         await srv.getByRole('button', { name: 'Relieve Floral', exact: true }).click();
-        await shotOffset('#servicios', 220, 'desktop-nail-3d-floral.png');
+        await srv.getByRole('button', { name: 'Garras', exact: true }).click();
+        await page.waitForTimeout(700);
+        await shotOffset('#servicios', 220, 'desktop-nail-3d-garras.png');
+        await srv.getByRole('button', { name: 'Recta', exact: true }).click();
+        await page.waitForTimeout(700);
+        await shotOffset('#servicios', 220, 'desktop-nail-3d-recta.png');
         await shotOffset('#angie', -20, 'desktop-angie.png');
         await shotOffset('footer', -280, 'desktop-footer.png');
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -226,8 +231,15 @@ for (const vp of VIEWPORTS) {
       await acceptCookies(page);
       const gal = page.locator('#galeria');
       await gal.scrollIntoViewIfNeeded();
-      // interactive 3D ring control + draggable reset
-      await gal.getByRole('button', { name: 'Girar carrusel 3D a la derecha' }).click();
+      // interactive E-06 expanding style accordion + draggable reset
+      const accordionBtn = gal
+        .getByTestId('style-accordion')
+        .getByRole('button', { name: /Ojo de Gato Perlado/i })
+        .locator('visible=true')
+        .first();
+      await accordionBtn.scrollIntoViewIfNeeded();
+      await accordionBtn.click();
+      await expect(accordionBtn).toHaveAttribute('aria-expanded', 'true');
       await gal.getByRole('button', { name: 'Reordenar fotos' }).click();
 
       const grid = gal.getByTestId('lookbook-grid');
