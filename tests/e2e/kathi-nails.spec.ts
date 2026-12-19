@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v11';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v12';
 
 const SERVICES = [
   'Acrílicas',
@@ -99,8 +99,34 @@ for (const vp of VIEWPORTS) {
 
       const body = await page.locator('body').innerText();
       expect(EMOJI.test(body), 'emoji in rendered text').toBe(false);
+      expect(body).not.toMatch(/Arte artesanal/i);
+      expect(body).toMatch(/Artesanal · Cali, Colombia/i);
       const html = await page.content();
       for (const s of SERVICES) expect(html, `service ${s}`).toContain(s.replace(/&/g, '&amp;'));
+
+      // Verify Services modality single-row + no redundant "Ir al Probador 3D" link
+      const srvSec = page.locator('#servicios');
+      await expect(srvSec.getByText('Modalidad (Solo Cali)').first()).toBeVisible();
+      await expect(srvSec.getByText('Ir al Probador 3D')).toHaveCount(0);
+      const btnEstudio = srvSec.getByRole('radio', { name: 'En estudio', exact: true }).first();
+      const btnDomicilio = srvSec.getByRole('radio', { name: 'Servicio a domicilio', exact: true }).first();
+      await btnEstudio.scrollIntoViewIfNeeded();
+      const [boxE, boxD] = await Promise.all([btnEstudio.boundingBox(), btnDomicilio.boundingBox()]);
+      expect(boxE && boxD && Math.abs(boxE.y - boxD.y) <= 2, 'modality buttons on single row').toBe(true);
+
+      // Verify #probador-3d is a pure interactive 3D simulator (no booking CTA or modality)
+      const studioSec = page.locator('#probador-3d');
+      await expect(studioSec.getByText(/Reservar esta combinación/i)).toHaveCount(0);
+      await expect(studioSec.getByText(/Modalidad/i)).toHaveCount(0);
+
+      // Verify page reload from lower section always returns to top (y = 0)
+      await studioSec.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(200);
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForTimeout(350);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await scrollThrough(page);
 
       // screenshots of sections
       const shotOffset = async (sel: string, extraY: number, file: string) => {
@@ -229,8 +255,13 @@ for (const vp of VIEWPORTS) {
       const dlg = page.locator('dialog[aria-labelledby="booking-drawer-title"]');
       await expect(dlg).toBeVisible();
       await expect(dlg.locator('#booking-servicio')).toHaveValue('Builder gel');
+      const directWa = dlg.locator('a[href="https://wa.me/573043546295"]');
+      await expect(directWa).toBeVisible();
+      await expect(directWa).toHaveAttribute('target', '_blank');
       if (vp.isMobile) {
         await page.screenshot({ path: `${SHOTS}\\mobile-booking.png` });
+      } else {
+        await page.screenshot({ path: `${SHOTS}\\desktop-booking.png` });
       }
 
       // empty submit -> Zod error
@@ -291,6 +322,7 @@ for (const vp of VIEWPORTS) {
       await items.first().click();
       const dlg = gal.locator('dialog');
       await expect(dlg).toBeVisible();
+      await expect(dlg.locator('a[href="https://wa.me/573043546295"]')).toBeVisible();
       const t1 = await dlg.locator('h3').innerText();
       await dlg.getByRole('button', { name: 'Siguiente diseño' }).click();
       const t2 = await dlg.locator('h3').innerText();
