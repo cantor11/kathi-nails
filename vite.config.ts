@@ -14,7 +14,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           motion: ['motion'],
+          engines: ['gsap', 'lenis', 'animejs'],
           router: ['react-router-dom'],
+          vendor: ['react', 'react-dom', 'zod'],
         },
       },
     },
