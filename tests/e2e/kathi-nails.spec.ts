@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v6';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v7';
 
 const SERVICES = [
   'Acrílicas',
@@ -119,17 +119,22 @@ for (const vp of VIEWPORTS) {
       if (vp.isMobile) {
         await shotOffset('#historia', 160, 'mobile-sticky-deck.png');
         await shotOffset('#galeria', 60, 'mobile-filmstrip.png');
-        await shotOffset('#servicios', 340, 'mobile-nail-visualizer.png');
+        await shotOffset('#servicios', 240, 'mobile-nail-3d.png');
         await shotOffset('#angie', -20, 'mobile-angie.png');
         await shotOffset('footer', -240, 'mobile-footer.png');
       } else {
-        // capture mid-scroll hero aperture morph proving live scroll animation
         await page.evaluate(() => window.scrollTo(0, 420));
         await page.waitForTimeout(500);
         await page.screenshot({ path: `${SHOTS}\\desktop-hero-morph.png` });
         await shotOffset('#historia', 320, 'desktop-sticky-deck.png');
         await shotOffset('#galeria', 80, 'desktop-filmstrip.png');
-        await shotOffset('#servicios', 40, 'desktop-nail-visualizer.png');
+        await shotOffset('#servicios', 220, 'desktop-nail-3d.png');
+        // also switch 3D hand to Coffin + Relieve Floral + Vino Terciopelo and screenshot
+        const srv = page.locator('#servicios');
+        await srv.getByRole('button', { name: 'Coffin', exact: true }).click();
+        await srv.getByRole('button', { name: 'Vino Terciopelo', exact: true }).click();
+        await srv.getByRole('button', { name: 'Relieve Floral', exact: true }).click();
+        await shotOffset('#servicios', 220, 'desktop-nail-3d-floral.png');
         await shotOffset('#angie', -20, 'desktop-angie.png');
         await shotOffset('footer', -280, 'desktop-footer.png');
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -238,6 +243,7 @@ for (const vp of VIEWPORTS) {
       expect(t2).not.toBe(t1);
       await dlg.getByRole('button', { name: 'Diseño anterior' }).click();
       expect(await dlg.locator('h3').innerText()).toBe(t1);
+      await page.waitForTimeout(260);
       await page.screenshot({ path: `${SHOTS}\\${vp.name}-lightbox.png` });
       await dlg.getByRole('button', { name: 'Cerrar vista ampliada' }).click();
       await expect(dlg).toBeHidden();
