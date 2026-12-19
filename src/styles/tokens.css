@@ -1,0 +1,23 @@
+:root {
+  --color-plum-950: #381A27;
+  --color-wine-800: #6E2D40;
+  --color-mauve-600: #98546D;
+  --color-rose-400: #C27C92;
+  --color-petal-300: #E7A9BA;
+  --color-blush-100: #F7E4E9;
+  --color-silk-50: #FFF9FB;
+
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --text-hero: clamp(2.5rem, 5.2vw, 4.75rem);
+  --text-h2: clamp(1.85rem, 3.2vw, 3rem);
+  --text-h3: clamp(1.3rem, 2vw, 1.75rem);
+  --text-body-lg: clamp(1.05rem, 1.35vw, 1.2rem);
+  --text-body: clamp(0.95rem, 1.05vw, 1.05rem);
+
+  --radius-card: 1.5rem;
+  --radius-pill: 9999px;
+  --shadow-editorial: 0 20px 50px -18px rgba(56, 26, 39, 0.16);
+  --shadow-soft: 0 10px 30px -12px rgba(110, 45, 64, 0.14);
+}
