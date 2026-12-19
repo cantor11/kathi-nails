@@ -13,10 +13,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          three: ['three'],
           motion: ['motion'],
           engines: ['gsap', 'lenis', 'animejs'],
           router: ['react-router-dom'],
-          vendor: ['react', 'react-dom', 'zod'],
+          vendor: ['react-dom', 'react', 'zod'],
         },
       },
     },
