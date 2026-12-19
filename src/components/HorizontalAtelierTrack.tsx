@@ -10,12 +10,12 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
   type MotionValue,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { ScrollWordReveal } from '@/components/ui/kinetic-text';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
@@ -214,7 +214,6 @@ function ChapterCard({
   const frameStyle = {
     '--chapter-offset': `${index * 16}px`,
     zIndex: index + 1,
-    perspective: reducedMotion ? undefined : '1100px',
   } as CSSProperties;
 
   return (
@@ -226,6 +225,10 @@ function ChapterCard({
       }`}
       style={frameStyle}
     >
+      <div
+        data-reveal-card=""
+        style={{ perspective: reducedMotion ? undefined : '1100px' }}
+      >
       <motion.article
         aria-labelledby={headingId}
         className="relative isolate grid origin-top overflow-hidden rounded-[1.5rem] border border-[#E7A9BA]/45 shadow-[0_18px_42px_-16px_rgba(56,26,39,0.6)] md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:rounded-[2rem] will-change-transform"
@@ -287,6 +290,7 @@ function ChapterCard({
           />
         )}
       </motion.article>
+      </div>
     </div>
   );
 }
@@ -295,7 +299,7 @@ export function HorizontalAtelierTrack({
   onOpenBooking,
 }: HorizontalAtelierTrackProps) {
   const deckRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion() === true;
+  const reducedMotion = useMotionReduced();
   const [activeChapter, setActiveChapter] = useState(0);
   const { scrollYProgress } = useScroll({
     target: deckRef,

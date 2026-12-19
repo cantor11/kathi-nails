@@ -4,9 +4,9 @@ import {
   animate,
   motion,
   useMotionValue,
-  useReducedMotion,
   useTransform,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { cn } from '@/lib/utils';
 import { playSfx } from '@/lib/soundFx';
 
@@ -32,7 +32,7 @@ export function ThreeDPhotoCarousel({
   onSelectItem,
   className,
 }: ThreeDPhotoCarouselProps) {
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 640,
   );

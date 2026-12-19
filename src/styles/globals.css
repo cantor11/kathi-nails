@@ -161,15 +161,13 @@
   animation: spin-around calc(var(--speed, 3.2s) * 2) infinite linear;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+html[data-motion="off"] {
+  scroll-behavior: auto;
+}
 
-  .kathi-aurora-layer,
-  .kathi-aurora-layer::after,
-  .animate-shimmer-slide,
-  .animate-spin-around {
-    animation: none !important;
-  }
+[data-motion="off"] .kathi-aurora-layer,
+[data-motion="off"] .kathi-aurora-layer::after,
+[data-motion="off"] .animate-shimmer-slide,
+[data-motion="off"] .animate-spin-around {
+  animation: none !important;
 }

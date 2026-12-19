@@ -2,17 +2,17 @@ import { useRef } from 'react';
 import {
   motion,
   useInView,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
   type MotionValue,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { cn } from '@/lib/utils';
 
 // Motion Primitives ScrollProgress bar
 export function ScrollProgressBar({ className }: { className?: string }) {
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 220,
@@ -51,7 +51,7 @@ export function MaskedSplitText({
   delay?: number;
 }) {
   const containerRef = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
   const inView = useInView(containerRef, { once: true, amount: 'some' });
   const visible = Tag === 'h1' || inView;
   const fullText = accentText ? `${text} ${accentText}` : text;
@@ -151,7 +151,7 @@ export function ScrollWordReveal({
   className?: string;
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start 0.88', 'end 0.38'],

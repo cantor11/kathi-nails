@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ArrowRight, Check, Clock3 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import {
   NAIL_COLORS,
@@ -42,7 +43,7 @@ export function ServicesShowcase({
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
   const filterLayoutGroupId = React.useId();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMotionReduced();
   const [category, setCategory] = React.useState<CategoryFilter>('all');
   const [activeService, setActiveService] = React.useState(() => SERVICES[0]);
   const [shape, setShape] = React.useState<NailShapeId>('almond');
@@ -246,7 +247,7 @@ export function ServicesShowcase({
           </div>
 
           <div className="order-first grid min-w-0 gap-3.5 lg:order-none lg:sticky lg:top-24 lg:col-span-6">
-            <figure className="relative isolate aspect-[2.25] overflow-hidden rounded-[1.5rem] border border-[#C7899A] bg-[#F4D5E1]">
+            <figure data-reveal="" className="relative isolate aspect-[2.25] overflow-hidden rounded-[1.5rem] border border-[#C7899A] bg-[#F4D5E1]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.img
                   key={activeService.image}
@@ -268,18 +269,20 @@ export function ServicesShowcase({
               </figcaption>
             </figure>
 
-            <NailStudioVisualizer
-              shape={shape}
-              length={length}
-              finish={finish}
-              colorId={colorId}
-              onShapeChange={setShape}
-              onLengthChange={setLength}
-              onFinishChange={setFinish}
-              onColorChange={setColorId}
-            />
+            <div data-reveal="" className="min-w-0">
+              <NailStudioVisualizer
+                shape={shape}
+                length={length}
+                finish={finish}
+                colorId={colorId}
+                onShapeChange={setShape}
+                onLengthChange={setLength}
+                onFinishChange={setFinish}
+                onColorChange={setColorId}
+              />
+            </div>
 
-            <div className="grid min-w-0 gap-3 rounded-[1.5rem] border border-[#C7899A] bg-[#FFF5F8] p-3.5 sm:p-4">
+            <div data-reveal="" className="grid min-w-0 gap-3 rounded-[1.5rem] border border-[#C7899A] bg-[#FFF5F8] p-3.5 sm:p-4">
               <fieldset className="min-w-0">
                 <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#4B1528]">
                   Modalidad en Cali

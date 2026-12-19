@@ -3,11 +3,11 @@ import { ArrowUpRight, ZoomIn } from 'lucide-react';
 import {
   motion,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
 import {
@@ -61,7 +61,7 @@ export function HeroSection({
   const panelRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMotionReduced();
   const [loupeImage, setLoupeImage] = useState(centerpiece?.src ?? '');
 
   const { scrollYProgress } = useScroll({

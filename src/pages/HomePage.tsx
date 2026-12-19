@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
 import { getConsent } from '../lib/analytics';
 import { useGsapScrollReveals } from '../lib/gsapScroll';
 import { useSmoothScroll } from '../lib/smoothScroll';
+import { initGlobalSfx } from '../lib/soundFx';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { IntroCurtain } from '../components/IntroCurtain';
 import { Navbar } from '../components/Navbar';
@@ -19,6 +20,8 @@ import { CookieBanner } from '../components/CookieBanner';
 export function HomePage() {
   useSmoothScroll();
   useGsapScrollReveals();
+
+  useEffect(() => initGlobalSfx(), []);
 
   useDocumentMeta({
     title: 'Kathi Nails | Estudio de Uñas y Portafolio en Cali, Colombia',

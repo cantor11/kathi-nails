@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MessageCircle, X } from 'lucide-react';
-import { motion, useReducedMotion, type Variants } from 'motion/react';
+import { motion, type Variants } from 'motion/react';
 import { BRAND } from '../config/brand';
 import { trackEvent } from '../lib/analytics';
+import { useMotionReduced } from '../lib/motionPreference';
 import { playSfx } from '../lib/soundFx';
 import {
   bookingFormSchema,
@@ -31,7 +32,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const wasOpenRef = useRef(false);
   const backdropPress = useRef(false);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMotionReduced();
 
   const [visible, setVisible] = useState(false);
   const [nombre, setNombre] = useState('');

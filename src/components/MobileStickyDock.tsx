@@ -1,6 +1,7 @@
 import { Calendar, Image as ImageIcon, MessageCircle, Palette } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { trackEvent } from '@/lib/analytics';
+import { useMotionReduced } from '@/lib/motionPreference';
 import {
   isPlainAnchorClick,
   smoothScrollToHash,
@@ -25,7 +26,7 @@ export function MobileStickyDock({
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
   const activeHref = useActiveSection(SECTION_HREFS);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMotionReduced();
 
   return (
     <nav

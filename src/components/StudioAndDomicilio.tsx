@@ -3,11 +3,11 @@ import { ArrowRight } from 'lucide-react';
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
 import { BRAND } from '@/config/brand';
@@ -67,7 +67,7 @@ export function StudioAndDomicilio({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const panelId = useId();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMotionReduced();
   const [selected, setSelected] = useState<ModalityId>('studio');
   const modality = selected === 'studio' ? MODALITIES[0] : MODALITIES[1];
 
@@ -104,7 +104,7 @@ export function StudioAndDomicilio({
     >
       <div className="mx-auto max-w-6xl">
         <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
-          <div className="relative isolate mx-auto w-full max-w-[28rem] min-w-0">
+          <div data-reveal="" className="relative isolate mx-auto w-full max-w-[28rem] min-w-0">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 bg-[radial-gradient(ellipse_at_50%_46%,#A94463_0%,#742743_30%,transparent_70%)] opacity-50 blur-3xl"

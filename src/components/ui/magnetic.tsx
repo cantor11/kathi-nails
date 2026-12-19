@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   type SpringOptions,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { cn } from '@/lib/utils';
 
 const DEFAULT_SPRING: SpringOptions = { stiffness: 160, damping: 16, mass: 0.25 };
@@ -26,7 +26,7 @@ export function Magnetic({
   className,
 }: MagneticProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMotionReduced();
   const [finePointer, setFinePointer] = useState(false);
 
   const x = useMotionValue(0);

@@ -2,11 +2,11 @@ import { useRef, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import {
   motion,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { Link } from 'react-router-dom';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
@@ -142,7 +142,7 @@ export function FinalCtaFooter({
   onOpenCookies: () => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMotionReduced();
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'center center'],
@@ -224,7 +224,7 @@ export function FinalCtaFooter({
       <footer className="px-5 sm:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="grid gap-8 border-t border-[#986072]/45 py-9 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-            <div className="min-w-0">
+            <div data-reveal="" className="min-w-0">
               <img
                 src={EDITORIAL_IMAGES.logoKathiDark}
                 alt={BRAND.name}
@@ -252,7 +252,7 @@ export function FinalCtaFooter({
               </div>
             </div>
 
-            <nav aria-label="Redes sociales y contacto">
+            <nav data-reveal="" aria-label="Redes sociales y contacto">
               <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#F1BDC9] lg:text-right">
                 Síguenos y contáctanos
               </p>
@@ -284,7 +284,7 @@ export function FinalCtaFooter({
             </nav>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-[#986072]/45 pt-4">
+          <div data-reveal="" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-[#986072]/45 pt-4">
             <p className="text-xs text-[#EDC3D0] sm:text-sm">
               © 2026 {BRAND.name} · Cali, Colombia
             </p>

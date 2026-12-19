@@ -9,11 +9,11 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-rea
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import {
   ThreeDPhotoCarousel,
   type CarouselCardItem,
@@ -102,7 +102,7 @@ function Filmstrip({
   onSelectPhoto: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMotionReduced();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],
@@ -137,7 +137,7 @@ function Filmstrip({
               <Photo
                 item={item}
                 sizes="(max-width: 640px) 32vw, 22vw"
-                className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </button>
           ))}
@@ -284,7 +284,7 @@ function CreativeTable({
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD] p-4 sm:p-6">
+      <div data-reveal="" className="overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD] p-4 sm:p-6">
         <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-3.5 sm:gap-5">
           {TABLE_PHOTOS.map((item, index) => (
             <DraggableCardBody
@@ -334,7 +334,7 @@ export function PortfolioGallery({
   const backdropPointerRef = useRef(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [selection, setSelection] = useState<Selection | null>(null);
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useMotionReduced();
 
   const { scrollYProgress: lookbookProgress } = useScroll({
     target: lookbookRef,
@@ -492,7 +492,7 @@ export function PortfolioGallery({
               Arrastra con el dedo o usa las flechas para recorrer los sets.
             </p>
           </div>
-          <div className="min-w-0 overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD]/90 px-3 py-6 sm:px-6 sm:py-8">
+          <div data-reveal="" className="min-w-0 overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD]/90 px-3 py-6 sm:px-6 sm:py-8">
             <ThreeDPhotoCarousel
               items={ringItems}
               onSelectItem={(index) => openLightbox(RING_PHOTOS, index)}
@@ -517,7 +517,7 @@ export function PortfolioGallery({
                 Brillo espejo y relieve escultórico en movimiento real.
               </p>
             </header>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5">
+            <div data-reveal-stagger="" className="grid grid-cols-2 gap-3 sm:gap-5">
               {REELS.map((item, index) => (
                 <ReelPreview
                   key={item.id}
@@ -602,8 +602,8 @@ export function PortfolioGallery({
             className="grid grid-cols-2 gap-x-3 gap-y-5 py-10 md:grid-cols-4 md:gap-x-5"
           >
             {visibleItems.map((item, index) => (
+              <div key={item.id} data-reveal-card="" className="min-w-0">
               <motion.div
-                key={item.id}
                 layout={!reducedMotion}
                 className="min-w-0 will-change-transform"
                 style={
@@ -625,7 +625,7 @@ export function PortfolioGallery({
                     <Photo
                       item={item}
                       sizes="(min-width: 768px) 24vw, 48vw"
-                      className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                      className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <div className="space-y-0.5 px-3 py-3 sm:px-3.5">
@@ -638,6 +638,7 @@ export function PortfolioGallery({
                   </div>
                 </motion.button>
               </motion.div>
+              </div>
             ))}
           </div>
         </section>

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, createDrawable, createScope } from 'animejs';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { EDITORIAL_IMAGES } from '@/data/services';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { playSfx } from '@/lib/soundFx';
 
 const curtainEase = [0.77, 0, 0.175, 1] as const;
 
 export function IntroCurtain() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useMotionReduced();
   const [finished, setFinished] = useState(false);
   const [opening, setOpening] = useState(false);
   const root = useRef<HTMLDivElement>(null);

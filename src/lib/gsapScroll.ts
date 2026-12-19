@@ -1,95 +1,162 @@
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { isMotionEnabled, subscribeMotion } from './motionPreference';
 
 export function useGsapScrollReveals(): void {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let ctx: gsap.Context | undefined;
+    const body = document.body;
+    let context: gsap.Context | undefined;
     let disposed = false;
-
-    const setup = () => {
-      ctx?.revert();
-      ctx = undefined;
-      if (preference.matches) return;
-
-      ctx = gsap.context(() => {
-        const staggeredChildren = new Set<Element>();
-
-        document
-          .querySelectorAll<HTMLElement>('[data-reveal-stagger]')
-          .forEach((container) => {
-            const children = Array.from(
-              container.querySelectorAll<HTMLElement>(':scope > *'),
-            );
-            if (children.length === 0) return;
-
-            children.forEach((child) => staggeredChildren.add(child));
-
-            gsap.fromTo(
-              children,
-              { opacity: 0, y: 38 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.68,
-                stagger: 0.075,
-                ease: 'power3.out',
-                clearProps: 'transform',
-                scrollTrigger: {
-                  trigger: container,
-                  start: 'top 90%',
-                  once: true,
-                },
-              },
-            );
-          });
-
-        document
-          .querySelectorAll<HTMLElement>('[data-reveal]')
-          .forEach((element) => {
-            if (staggeredChildren.has(element)) return;
-
-            gsap.fromTo(
-              element,
-              { opacity: 0, y: 42 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.76,
-                ease: 'power3.out',
-                clearProps: 'transform',
-                scrollTrigger: {
-                  trigger: element,
-                  start: 'top 92%',
-                  once: true,
-                },
-              },
-            );
-          });
-      }, document.body);
-
-      ScrollTrigger.refresh();
-    };
+    let resizeTimer: number | undefined;
 
     const refresh = () => {
-      if (!disposed && ctx) ScrollTrigger.refresh();
+      if (!disposed && context) ScrollTrigger.refresh();
     };
 
-    setup();
-    preference.addEventListener('change', setup);
+    const configure = () => {
+      const enabled = isMotionEnabled();
+      if (enabled === Boolean(context)) return;
+
+      if (!enabled) {
+        context?.revert();
+        context = undefined;
+        return;
+      }
+
+      context = gsap.context((scope) => {
+        const viewportCutoff = window.innerHeight * 0.92;
+        const isBelowCutoff = (element: Element) =>
+          element.getBoundingClientRect().top >= viewportCutoff;
+
+        const cards = new Set<Element>(
+          Array.from(body.querySelectorAll('[data-reveal-card]')).filter(
+            isBelowCutoff,
+          ),
+        );
+        const staggeredChildren = new Set<Element>();
+        const groups = Array.from(
+          body.querySelectorAll<HTMLElement>('[data-reveal-stagger]'),
+          (container) => {
+            const children = Array.from(container.children).filter(
+              (child) => !child.matches('[data-reveal-card]'),
+            );
+            children.forEach((child) => staggeredChildren.add(child));
+
+            return {
+              container,
+              children: isBelowCutoff(container)
+                ? children.filter(isBelowCutoff)
+                : [],
+            };
+          },
+        );
+        const singles = Array.from(
+          body.querySelectorAll<HTMLElement>(
+            '[data-reveal]:not([data-reveal-card])',
+          ),
+        ).filter(
+          (element) =>
+            !staggeredChildren.has(element) && isBelowCutoff(element),
+        );
+
+        for (const { container, children } of groups) {
+          if (children.length === 0) continue;
+
+          gsap.fromTo(
+            children,
+            { opacity: 0, y: 38, scale: 0.97 },
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.72,
+              stagger: 0.08,
+              ease: 'power3.out',
+              clearProps: 'transform',
+              scrollTrigger: {
+                trigger: container,
+                start: 'top 90%',
+                once: true,
+              },
+            },
+          );
+        }
+
+        for (const element of singles) {
+          gsap.fromTo(
+            element,
+            { opacity: 0, y: 46, scale: 0.97 },
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.84,
+              ease: 'power3.out',
+              clearProps: 'transform',
+              scrollTrigger: {
+                trigger: element,
+                start: 'top 90%',
+                once: true,
+              },
+            },
+          );
+        }
+
+        if (cards.size === 0) return;
+        gsap.set(Array.from(cards), { opacity: 0, y: 42, scale: 0.96 });
+
+        ScrollTrigger.batch('[data-reveal-card]', {
+          start: 'top 92%',
+          once: true,
+          onEnter: (batch) => {
+            const targets = batch.filter((card) => cards.has(card));
+            if (targets.length === 0) return;
+
+            scope.add(() => {
+              gsap.to(targets, {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.75,
+                stagger: 0.07,
+                ease: 'power3.out',
+                clearProps: 'transform',
+                overwrite: true,
+              });
+            });
+          },
+        });
+      }, body);
+
+      refresh();
+    };
+
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(() => {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(refresh, 180);
+          });
+
+    configure();
+    const unsubscribe = subscribeMotion(configure);
+    observer?.observe(body);
     window.addEventListener('load', refresh);
     void document.fonts?.ready.then(refresh, refresh);
     const settledLayout = window.setTimeout(refresh, 450);
 
     return () => {
       disposed = true;
-      preference.removeEventListener('change', setup);
+      unsubscribe();
+      observer?.disconnect();
       window.removeEventListener('load', refresh);
+      window.clearTimeout(resizeTimer);
       window.clearTimeout(settledLayout);
-      ctx?.revert();
+      context?.revert();
     };
   }, []);
 }

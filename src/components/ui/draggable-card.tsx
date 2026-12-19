@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   useTransform,
 } from 'motion/react';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { cn } from '@/lib/utils';
 import { playSfx } from '@/lib/soundFx';
 
@@ -35,7 +35,7 @@ export function DraggableCardBody({
   initialRotate?: number;
   onCardClick?: () => void;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useMotionReduced();
   const cardRef = useRef<HTMLDivElement>(null);
   const dragDist = useRef(0);
   const mouseX = useMotionValue(0);

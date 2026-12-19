@@ -9,6 +9,7 @@ import {
   useVelocity,
   type MotionValue,
 } from 'motion/react';
+import { isMotionEnabled, subscribeMotion } from '@/lib/motionPreference';
 import { cn } from '@/lib/utils';
 
 interface ScrollVelocityRowProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -97,9 +98,8 @@ function ScrollVelocityRowImpl({
       isPageVisibleRef.current = document.visibilityState === 'visible';
     };
 
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const handlePRM = () => {
-      prefersReducedMotionRef.current = mq.matches;
+      prefersReducedMotionRef.current = !isMotionEnabled();
     };
 
     const updateSizes = () => {
@@ -122,14 +122,14 @@ function ScrollVelocityRowImpl({
 
     document.addEventListener('visibilitychange', handleVisibility, { passive: true });
     handleVisibility();
-    mq.addEventListener('change', handlePRM);
+    const unsubscribeMotion = subscribeMotion(handlePRM);
     handlePRM();
 
     return () => {
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', handleVisibility);
-      mq.removeEventListener('change', handlePRM);
+      unsubscribeMotion();
     };
   }, [children, unitWidth]);
 

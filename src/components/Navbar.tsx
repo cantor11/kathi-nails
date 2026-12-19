@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { ScrollProgressBar } from '@/components/ui/kinetic-text';
 import { BRAND } from '@/config/brand';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
+import { useMotionReduced } from '@/lib/motionPreference';
 import {
   isPlainAnchorClick,
   smoothScrollToHash,
@@ -25,6 +26,63 @@ const SECTION_HREFS = LINKS.map(({ href }) => href);
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2D40]';
 
+const backdropVariants: Variants = {
+  closed: {
+    opacity: 0,
+    backdropFilter: 'blur(0px)',
+    transition: { duration: 0.3, ease: 'easeIn' },
+  },
+  open: {
+    opacity: 1,
+    backdropFilter: 'blur(12px)',
+    transition: { duration: 0.36, ease: 'easeOut' },
+  },
+};
+
+const drawerVariants: Variants = {
+  closed: {
+    x: '100%',
+    opacity: 0.85,
+    transition: { duration: 0.34, ease: [0.4, 0, 0.2, 1] },
+  },
+  open: {
+    x: '0%',
+    opacity: 1,
+    transition: { duration: 0.44, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
+const menuListVariants: Variants = {
+  closed: { transition: { staggerChildren: 0.03, staggerDirection: -1 } },
+  open: { transition: { delayChildren: 0.1, staggerChildren: 0.065 } },
+};
+
+const menuItemVariants: Variants = {
+  closed: {
+    x: 28,
+    opacity: 0,
+    transition: { duration: 0.2, ease: 'easeIn' },
+  },
+  open: {
+    x: 0,
+    opacity: 1,
+    transition: { duration: 0.28, ease: 'easeOut' },
+  },
+};
+
+const bookingButtonVariants: Variants = {
+  closed: {
+    y: 16,
+    opacity: 0,
+    transition: { duration: 0.2, ease: 'easeIn' },
+  },
+  open: {
+    y: 0,
+    opacity: 1,
+    transition: { delay: 0.2, duration: 0.28, ease: 'easeOut' },
+  },
+};
+
 export function Navbar({
   onOpenBooking,
 }: {
@@ -33,7 +91,7 @@ export function Navbar({
   const [menuOpen, setMenuOpen] = useState(false);
   const soundOn = useSyncExternalStore(subscribeSfx, isSfxEnabled, () => true);
   const activeSection = useActiveSection(SECTION_HREFS);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useMotionReduced();
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -112,7 +170,7 @@ export function Navbar({
       releaseScrollRef.current = true;
       playSfx('whoosh');
       setMenuOpen(false);
-      smoothScrollToHash(href, { delayMs: 240, forceSmooth: true });
+      smoothScrollToHash(href, { delayMs: 280, forceSmooth: true });
       return;
     }
 
@@ -278,9 +336,8 @@ export function Navbar({
                 <motion.div
                   aria-hidden="true"
                   onClick={closeMenu}
-                  className="absolute inset-0 bg-[#23131b]/55 backdrop-blur-md"
-                  variants={{ closed: { opacity: 0 }, open: { opacity: 1 } }}
-                  transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                  className="absolute inset-0 bg-[#23131b]/55"
+                  variants={backdropVariants}
                 />
 
                 <motion.aside
@@ -289,15 +346,7 @@ export function Navbar({
                   role="dialog"
                   aria-modal="true"
                   aria-label="Menú de navegación"
-                  variants={{
-                    closed: { x: reduceMotion ? '0%' : '100%' },
-                    open: { x: '0%' },
-                  }}
-                  transition={
-                    reduceMotion
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 320, damping: 32 }
-                  }
+                  variants={drawerVariants}
                   className="relative flex h-full w-full max-w-[22rem] flex-col overflow-y-auto overscroll-contain border-l border-[#C27C92]/25 bg-[#FFF8FA] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-[#381A27] shadow-2xl"
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-[#C27C92]/25 pb-4">
@@ -321,33 +370,11 @@ export function Navbar({
 
                   <nav aria-label="Secciones" className="my-8">
                     <motion.ul
-                      variants={{
-                        closed: { transition: { staggerChildren: 0 } },
-                        open: {
-                          transition: {
-                            delayChildren: reduceMotion ? 0 : 0.08,
-                            staggerChildren: reduceMotion ? 0 : 0.06,
-                          },
-                        },
-                      }}
+                      variants={menuListVariants}
                       className="divide-y divide-[#C27C92]/25 border-y border-[#C27C92]/25"
                     >
                       {LINKS.map((link, index) => (
-                        <motion.li
-                          key={link.href}
-                          variants={{
-                            closed: {
-                              opacity: 0,
-                              x: reduceMotion ? 0 : 24,
-                              transition: { duration: reduceMotion ? 0 : 0.14 },
-                            },
-                            open: {
-                              opacity: 1,
-                              x: 0,
-                              transition: { duration: reduceMotion ? 0 : 0.28 },
-                            },
-                          }}
-                        >
+                        <motion.li key={link.href} variants={menuItemVariants}>
                           <a
                             href={link.href}
                             aria-current={
@@ -374,14 +401,15 @@ export function Navbar({
                     </motion.ul>
                   </nav>
 
-                  <button
+                  <motion.button
                     type="button"
                     onClick={() => openBooking(true)}
-                    className={`mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] ${FOCUS_RING}`}
+                    variants={bookingButtonVariants}
+                    className={`mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] transition-colors hover:bg-[#381A27] ${FOCUS_RING}`}
                   >
                     Agendar cita por WhatsApp
                     <ArrowUpRight size={17} aria-hidden="true" />
-                  </button>
+                  </motion.button>
                 </motion.aside>
               </motion.div>
             )}

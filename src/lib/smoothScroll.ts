@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { isMotionEnabled, subscribeMotion } from './motionPreference';
 import { playSfx } from './soundFx';
 
 type ScrollOptions = {
@@ -16,7 +17,6 @@ type AnchorClick = Pick<
 
 const HEADER_OFFSET = 86;
 const DURATION_SECONDS = 1.2;
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 let lenis: Lenis | null = null;
 let consumers = 0;
@@ -48,7 +48,6 @@ export function useSmoothScroll(): void {
     consumers += 1;
 
     if (consumers === 1) {
-      const preference = window.matchMedia(REDUCED_MOTION);
       const tick = (seconds: number) => lenis?.raf(seconds * 1000);
 
       const teardownLenis = () => {
@@ -58,13 +57,17 @@ export function useSmoothScroll(): void {
       };
 
       const configure = () => {
-        teardownLenis();
-        if (preference.matches) return;
+        if (!isMotionEnabled()) {
+          teardownLenis();
+          return;
+        }
+        if (lenis) return;
 
         const instance = new Lenis({
           autoRaf: false,
           lerp: 0.085,
           smoothWheel: true,
+          syncTouch: true,
           wheelMultiplier: 0.95,
           touchMultiplier: 1.35,
         });
@@ -75,9 +78,9 @@ export function useSmoothScroll(): void {
       };
 
       configure();
-      preference.addEventListener('change', configure);
+      const unsubscribe = subscribeMotion(configure);
       disposeSetup = () => {
-        preference.removeEventListener('change', configure);
+        unsubscribe();
         teardownLenis();
       };
     }
@@ -180,8 +183,7 @@ export function smoothScrollToHash(
       ? window.scrollY + target.getBoundingClientRect().top - HEADER_OFFSET
       : 0;
     const top = Math.min(maxTop, Math.max(0, targetTop));
-    const immediate =
-      options?.forceSmooth === false && window.matchMedia(REDUCED_MOTION).matches;
+    const immediate = options?.forceSmooth === false && !isMotionEnabled();
 
     if (window.location.hash !== url.hash) {
       window.history.pushState(
