@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\bdbc422a-a1c3-44fa-9975-02b9349dc4a1';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v2';
 
 const SERVICES = [
   'Acrílicas',
@@ -62,8 +62,13 @@ for (const vp of VIEWPORTS) {
     test('no console errors, no overflow, images ok, services present, screenshots', async ({ page }) => {
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
+      await page.waitForTimeout(800);
       await page.screenshot({ path: `${SHOTS}\\${vp.name}-hero.png` });
       await acceptCookies(page);
+      if (vp.isMobile) {
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: `${SHOTS}\\mobile-hero-clean.png` });
+      }
       await scrollThrough(page);
 
       const overflow = await page.evaluate(() => ({
@@ -97,23 +102,24 @@ for (const vp of VIEWPORTS) {
       for (const s of SERVICES) expect(html, `service ${s}`).toContain(s.replace(/&/g, '&amp;'));
 
       // screenshots of sections
-      const shot = async (sel: string, file: string) => {
+      const shotViewport = async (sel: string, file: string) => {
         const el = page.locator(sel).first();
         await el.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(900);
-        await el.screenshot({ path: `${SHOTS}\\${file}` });
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: `${SHOTS}\\${file}` });
       };
       if (vp.isMobile) {
-        const story = page.locator('section').filter({ has: page.locator('text=/proceso|craft|paso|detalle/i') }).nth(1);
-        await page.locator('section').nth(1).scrollIntoViewIfNeeded();
-        await page.waitForTimeout(900);
-        await page.screenshot({ path: `${SHOTS}\\mobile-scrollytelling.png` });
-        void story;
-        await shot('#servicios', 'mobile-services.png');
-        await shot('#galeria', 'mobile-gallery.png');
+        await shotViewport('#historia', 'mobile-scrollytelling.png');
+        await shotViewport('#servicios', 'mobile-services.png');
+        await shotViewport('#galeria', 'mobile-lookbook.png');
+        await shotViewport('#angie', 'mobile-angie.png');
       } else {
+        await shotViewport('#historia', 'desktop-scrollytelling.png');
+        await shotViewport('#servicios', 'desktop-services.png');
+        await shotViewport('#galeria', 'desktop-lookbook.png');
+        await shotViewport('#angie', 'desktop-angie.png');
         await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(450);
         await page.screenshot({ path: `${SHOTS}\\desktop-full.png`, fullPage: true });
       }
 
@@ -157,6 +163,9 @@ for (const vp of VIEWPORTS) {
       const dlg = page.locator('dialog[aria-labelledby="booking-drawer-title"]');
       await expect(dlg).toBeVisible();
       await expect(dlg.locator('#booking-servicio')).toHaveValue('Builder gel');
+      if (vp.isMobile) {
+        await page.screenshot({ path: `${SHOTS}\\mobile-booking.png` });
+      }
 
       // empty submit -> Zod error
       await dlg.getByRole('button', { name: /Cotizar y agendar por WhatsApp/ }).click();
@@ -198,7 +207,8 @@ for (const vp of VIEWPORTS) {
       await acceptCookies(page);
       const gal = page.locator('#galeria');
       await gal.scrollIntoViewIfNeeded();
-      const items = gal.getByRole('button', { name: /^Ver diseño en detalle:/ });
+      const grid = gal.getByTestId('lookbook-grid');
+      const items = grid.getByRole('button', { name: /^(Ampliar|Ver) diseño/ });
       expect(await items.count()).toBeGreaterThan(5);
       await items.first().scrollIntoViewIfNeeded();
       await items.first().click();
