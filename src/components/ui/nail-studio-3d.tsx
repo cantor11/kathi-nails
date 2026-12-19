@@ -1,59 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { createSkinTextures, FINGER_SPECS } from './nail-studio-skin';
 import type {
+  NailFinishId,
   NailLengthId,
   NailShapeId,
   NailStudio3DProps,
 } from './nail-studio-types';
 
-const LENGTH = { short: 0.78, medium: 1.0, long: 1.24 } as const;
-const TARGET_Y = 1.28;
-const DEFAULT_ORBIT_X = 0.14;
-const DEFAULT_ORBIT_Y = -0.14;
-const clamp = THREE.MathUtils.clamp;
+const LENGTH = { short: 0.78, medium: 1, long: 1.24 } as const;
+const DEFAULT_ORBIT_X = 0.28;
+const DEFAULT_ORBIT_Y = -0.26;
+const DEFAULT_TILT_Z = -0.14;
+const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 
-function nailSurface(
-  shape: NailShapeId,
-  length: NailLengthId,
+function surfaceGeometry(
+  rows: number,
+  cols: number,
+  sample: (u: number, v: number) => readonly [number, number, number],
+  closedAround: boolean,
 ): THREE.BufferGeometry {
-  const cols = 22;
-  const rows = 26;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const stride = cols + 1;
 
-  for (let j = 0; j <= rows; j++) {
-    const v = j / rows;
-    const cuticle = 0.84 + 0.16 * THREE.MathUtils.smoothstep(v, 0, 0.24);
-    const taper = THREE.MathUtils.smoothstep(v, 0.32, 1);
-    const width =
-      cuticle *
-      {
-        almond: Math.sqrt(Math.max(0.06, 1 - 0.88 * Math.pow(taper, 2.1))),
-        coffin: 1 - 0.3 * v,
-        square: 1 - 0.02 * v,
-        oval: Math.sqrt(Math.max(0.14, 1 - 0.72 * Math.pow(taper, 2.2))),
-      }[shape];
-    const tipRound = { almond: 0.08, coffin: 0.025, square: 0.012, oval: 0.11 }[
-      shape
-    ];
+  for (let row = 0; row <= rows; row++) {
+    const v = row / rows;
+    for (let col = 0; col <= cols; col++) {
+      const u = col / cols;
+      positions.push(...sample(u, v));
+      uvs.push(u, v);
 
-    for (let i = 0; i <= cols; i++) {
-      const u = (2 * i) / cols - 1;
-      const edge = u * u;
-      positions.push(
-        0.248 * width * u,
-        LENGTH[length] *
-          (v +
-            0.14 * edge * Math.pow(1 - v, 4) -
-            tipRound * edge * Math.pow(v, 3)),
-        0.268 - 0.118 * edge + 0.055 * Math.sin(v * Math.PI),
-      );
-      uvs.push(i / cols, v);
-      if (i < cols && j < rows) {
-        const a = j * (cols + 1) + i;
-        const b = a + cols + 1;
-        indices.push(a, a + 1, b, a + 1, b + 1, b);
+      if (row < rows && col < cols) {
+        const a = row * stride + col;
+        const b = a + stride;
+        if (closedAround) {
+          indices.push(a, b, a + 1, a + 1, b, b + 1);
+        } else {
+          indices.push(a, a + 1, b, a + 1, b + 1, b);
+        }
       }
     }
   }
@@ -63,13 +49,132 @@ function nailSurface(
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+
+  if (closedAround) {
+    const normals = geometry.getAttribute('normal');
+    const first = new THREE.Vector3();
+    const last = new THREE.Vector3();
+
+    for (let row = 0; row <= rows; row++) {
+      const start = row * stride;
+      const end = start + cols;
+      first.fromBufferAttribute(normals, start);
+      last.fromBufferAttribute(normals, end);
+      first.add(last).normalize();
+      normals.setXYZ(start, first.x, first.y, first.z);
+      normals.setXYZ(end, first.x, first.y, first.z);
+    }
+
+    for (const row of [0, rows]) {
+      const start = row * stride;
+      first.set(0, 0, 0);
+      for (let col = 1; col < cols; col++) {
+        first.add(last.fromBufferAttribute(normals, start + col));
+      }
+      first.normalize();
+      for (let col = 0; col <= cols; col++) {
+        normals.setXYZ(start + col, first.x, first.y, first.z);
+      }
+    }
+  }
+
   return geometry;
 }
 
-function finishTexture(
-  finish: 'cat-eye' | 'french',
-  tint: THREE.Color,
-): THREE.CanvasTexture | null {
+function cuticlePoint(u: number): readonly [number, number, number] {
+  const edge = u * u;
+  return [0.20832 * u, 0.085 * edge, 0.268 - 0.118 * edge];
+}
+
+function nailSurface(shape: NailShapeId, length: NailLengthId): THREE.BufferGeometry {
+  const tipDepth = { almond: 0.25, coffin: 0.045, square: 0.045, oval: 0.18 }[shape];
+  const tipWidth = { almond: 0.67, coffin: 0.71, square: 0.98, oval: 0.89 }[shape];
+
+  return surfaceGeometry(24, 20, (s, v) => {
+    const u = 2 * s - 1;
+    const edge = u * u;
+    const rounded = shape === 'almond' || shape === 'oval';
+    const taper = smoothstep(v, 0.23, 1);
+    const width = (0.84 + 0.16 * smoothstep(v, 0, 0.23)) * lerp(1, tipWidth, taper);
+    const tip = rounded
+      ? Math.sqrt(Math.max(0, 1 - edge))
+      : Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 12)));
+
+    return [
+      0.248 * width * u,
+      LENGTH[length] * (v - tipDepth * (1 - tip) * Math.pow(v, 4)) +
+        0.085 * edge * Math.pow(1 - v, 4),
+      0.268 - 0.118 * edge + 0.055 * Math.sin(Math.PI * v) -
+        0.105 * smoothstep(v, 0.5, 1),
+    ];
+  }, false);
+}
+
+type FingerSpec = (typeof FINGER_SPECS)[number];
+
+function fingerFrame(spec: FingerSpec, t: number) {
+  const bend = spec.curlX * t;
+  const y = spec.length * t * (Math.abs(bend) < 1e-7 ? 1 : Math.sin(bend) / bend);
+  const z = spec.length * t * (
+    Math.abs(bend) < 1e-7 ? bend / 2 : (2 * Math.pow(Math.sin(bend / 2), 2)) / bend
+  );
+  return { y, z, bend };
+}
+
+function fingerGeometry(spec: FingerSpec): THREE.BufferGeometry {
+  const domeStart = 1 - Math.min(0.24, (0.93 * spec.radius) / spec.length);
+
+  return surfaceGeometry(32, 22, (u, v) => {
+    const t = lerp(-0.24, 1, v);
+    const { y, z, bend } = fingerFrame(spec, t);
+    const angle = 2 * Math.PI * u;
+    const proximal = Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(0, t) / 0.24, 2)));
+    const distal = Math.sqrt(
+      Math.max(0, 1 - Math.pow(Math.max(0, (t - domeStart) / (1 - domeStart)), 2)),
+    );
+    const baseFlare = 1 + 0.14 * Math.exp(-Math.pow((t + 0.06) / 0.14, 2));
+    const pip = Math.exp(-Math.pow((t - 0.43) / 0.095, 2));
+    const dip = Math.exp(-Math.pow((t - 0.69) / 0.085, 2));
+    const pad = Math.exp(-Math.pow((t - 0.83) / 0.13, 2));
+    const radius = spec.radius * proximal * distal * baseFlare *
+      (1.04 - 0.27 * Math.max(0, t) + 0.067 * pip + 0.047 * dip + 0.075 * pad);
+    const dorsal = Math.sin(angle);
+    const depth = radius * dorsal * (0.83 - 0.12 * dorsal);
+
+    return [
+      radius * Math.cos(angle),
+      y - depth * Math.sin(bend),
+      z + depth * Math.cos(bend),
+    ];
+  }, true);
+}
+
+function palmGeometry(centerX: number, top: number, centerZ: number, halfWidth: number) {
+  return surfaceGeometry(28, 24, (u, v) => {
+    const angle = 2 * Math.PI * u;
+    const across = Math.cos(angle);
+    const dorsal = Math.sin(angle);
+    const wristToPalm = smoothstep(v, 0.18, 0.72);
+    const baseCap = Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, v / 0.12), 2)));
+    const topCap = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (v - 0.76) / 0.24), 2)));
+    const cap = baseCap * topCap;
+    const archHeight = 0.22 * (1 - across * across) * smoothstep(v, 0.55, 1);
+    const width = halfWidth * lerp(0.56, 1.04, wristToPalm) * cap;
+    const depth = lerp(0.26, 0.38, wristToPalm) * cap;
+    const thenar = 0.22 * Math.exp(
+      -Math.pow((v - 0.52) / 0.24, 2) - Math.pow((across + 0.72) / 0.44, 2),
+    );
+
+    return [
+      centerX + width * across - 0.08 * (1 - v) - thenar * 0.45 * cap,
+      top - 2.2 + 2.42 * v + archHeight - 0.14 * across * wristToPalm * cap,
+      centerZ + depth * dorsal + 0.1 * Math.sin(Math.PI * v) +
+        thenar * (0.35 + 0.45 * smoothstep(-dorsal, -0.3, 0.8)) * cap,
+    ];
+  }, true);
+}
+
+function finishTexture(finish: 'cat-eye' | 'french', tint: THREE.Color) {
   const canvas = document.createElement('canvas');
   const size = 256;
   canvas.width = size;
@@ -89,10 +194,7 @@ function finishTexture(
     ctx.fillStyle = band;
     ctx.fillRect(0, 0, size, size);
   } else {
-    ctx.fillStyle = tint
-      .clone()
-      .lerp(new THREE.Color('#FBECEF'), 0.66)
-      .getStyle();
+    ctx.fillStyle = tint.clone().lerp(new THREE.Color('#fbecef'), 0.66).getStyle();
     ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = '#fff8f3';
     ctx.beginPath();
@@ -115,11 +217,11 @@ function bakeStudio(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const plane = new THREE.PlaneGeometry(1, 1);
   const panels = [
-    { at: [-3, 2, 4] as const, size: [2.5, 7] as const, color: '#fff1e3', intensity: 5 },
-    { at: [3, 1, 3] as const, size: [0.65, 6] as const, color: '#fff7fb', intensity: 4 },
-    { at: [0, 5, 0.5] as const, size: [6, 2] as const, color: '#fff4ea', intensity: 3 },
-    { at: [2, 2, -4] as const, size: [3, 5] as const, color: '#ef9fb9', intensity: 2 },
-  ];
+    { at: [-3, 2, 4], size: [2.5, 7], color: '#fff1e3', intensity: 5 },
+    { at: [3, 1, 3], size: [0.65, 6], color: '#fff7fb', intensity: 4 },
+    { at: [0, 5, 0.5], size: [6, 2], color: '#fff4ea', intensity: 3 },
+    { at: [2, 2, -4], size: [3, 5], color: '#ef9fb9', intensity: 2 },
+  ] as const;
   const materials: THREE.MeshBasicMaterial[] = [];
 
   try {
@@ -147,160 +249,181 @@ type Studio = {
   dispose: () => void;
 };
 
-function mountStudio(
-  canvas: HTMLCanvasElement,
-  onContextLost: () => void,
-): Studio {
+function mountStudio(canvas: HTMLCanvasElement, onContextLost: () => void): Studio {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-
-  const scene = new THREE.Scene();
-  let environment: THREE.WebGLRenderTarget | undefined;
   const resources = new Set<THREE.BufferGeometry | THREE.Material>();
   const own = <T extends THREE.BufferGeometry | THREE.Material>(resource: T): T => {
     resources.add(resource);
     return resource;
   };
+  let environment: THREE.WebGLRenderTarget | undefined;
+  let skinTextures: ReturnType<typeof createSkinTextures> | undefined;
   let texture: THREE.CanvasTexture | null = null;
   let stop = () => {};
+  let disposed = false;
 
   const dispose = () => {
+    if (disposed) return;
+    disposed = true;
     stop();
     texture?.dispose();
     resources.forEach((resource) => resource.dispose());
+    skinTextures?.dispose();
     environment?.dispose();
     renderer.dispose();
   };
 
   try {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const scene = new THREE.Scene();
     environment = bakeStudio(renderer);
     scene.environment = environment.texture;
     scene.environmentIntensity = 0.88;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
     const hand = new THREE.Group();
-    hand.position.y = TARGET_Y;
     const anatomy = new THREE.Group();
-    anatomy.position.y = -TARGET_Y;
     hand.add(anatomy);
     scene.add(hand);
 
-    const skin = own(
-      new THREE.MeshStandardMaterial({
-        color: '#DFB09C',
-        roughness: 0.6,
-        metalness: 0.02,
-      }),
-    );
-    const gel = own(
-      new THREE.MeshPhysicalMaterial({
-        clearcoat: 1,
-        clearcoatRoughness: 0.04,
-        side: THREE.DoubleSide,
-      }),
-    );
-    const sphere = own(new THREE.SphereGeometry(1, 32, 24));
-    const palm = new THREE.Mesh(sphere, skin);
-    palm.scale.set(1.24, 1.42, 0.42);
-    palm.position.set(0, -0.78, -0.14);
-    anatomy.add(palm);
+    skinTextures = createSkinTextures();
+    const skin = own(new THREE.MeshPhysicalMaterial({
+      map: skinTextures.colorMap,
+      bumpMap: skinTextures.bumpMap,
+      bumpScale: 0.028,
+      roughnessMap: skinTextures.roughnessMap,
+      roughness: 1,
+      metalness: 0.01,
+      sheen: 0.45,
+      sheenRoughness: 0.65,
+      sheenColor: new THREE.Color('#f6d2c6'),
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.55,
+    }));
+    const cuticleMaterial = own(new THREE.MeshPhysicalMaterial({
+      color: '#dba294',
+      roughness: 0.74,
+      sheen: 0.18,
+      sheenColor: new THREE.Color('#f6d2c6'),
+    }));
+    const gel = own(new THREE.MeshPhysicalMaterial({
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
+      side: THREE.DoubleSide,
+    }));
+    const petalMaterial = own(new THREE.MeshPhysicalMaterial({
+      color: '#ffe2ed',
+      roughness: 0.24,
+      clearcoat: 0.85,
+    }));
+    const beadMaterial = own(new THREE.MeshStandardMaterial({
+      color: '#e9bd66',
+      metalness: 0.84,
+      roughness: 0.16,
+    }));
+
+    const sphere = own(new THREE.SphereGeometry(1, 16, 12));
+    const knuckles = FINGER_SPECS.filter((spec) => spec.id !== 'thumb');
+    const minX = Math.min(...knuckles.map((spec) => spec.basePos[0] - spec.radius));
+    const maxX = Math.max(...knuckles.map((spec) => spec.basePos[0] + spec.radius));
+    const palmY = knuckles.reduce((sum, spec) => sum + spec.basePos[1], 0) / knuckles.length;
+    const palmZ = knuckles.reduce((sum, spec) => sum + spec.basePos[2], 0) / knuckles.length;
+    anatomy.add(new THREE.Mesh(
+      own(palmGeometry((minX + maxX) / 2, palmY + 0.08, palmZ - 0.05, (maxX - minX) / 2 + 0.06)),
+      skin,
+    ));
+
+    // Smooth rounded thenar eminence organically bridging the thumb into the palm
+    const thumbBridge = new THREE.Mesh(sphere, skin);
+    thumbBridge.position.set(-0.62, -1.04, 0.12);
+    thumbBridge.rotation.set(-0.14, 0.22, 0.44);
+    thumbBridge.scale.set(0.42, 0.68, 0.34);
+    anatomy.add(thumbBridge);
 
     const key = new THREE.DirectionalLight('#ffe6cf', 2.4);
     const rim = new THREE.DirectionalLight('#f3a7c3', 1.35);
     const fill = new THREE.HemisphereLight('#fff2ed', '#80576a', 1.2);
-    key.target.position.y = TARGET_Y;
-    rim.target.position.y = TARGET_Y;
     scene.add(key, rim, fill, key.target, rim.target);
 
-    const petalMaterial = own(
-      new THREE.MeshPhysicalMaterial({
-        color: '#ffe2ed',
-        roughness: 0.24,
-        clearcoat: 0.85,
-      }),
-    );
-    const beadMaterial = own(
-      new THREE.MeshStandardMaterial({
-        color: '#e9bd66',
-        metalness: 0.84,
-        roughness: 0.16,
-      }),
-    );
-
+    const cuticlePoints = Array.from({ length: 25 }, (_, i) => {
+      const u = i / 12 - 1;
+      const [x, y, z] = cuticlePoint(u);
+      return new THREE.Vector3(x, y - 0.012, z - 0.005);
+    });
+    const cuticleGeometry = own(new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(cuticlePoints), 18, 0.011, 6, false,
+    ));
     const cache = new Map<`${NailShapeId}-${NailLengthId}`, THREE.BufferGeometry>();
-    const fingers = [
-      [-0.88, 0.01, 2.28, 0.18, 1.0],
-      [-0.29, 0.17, 2.59, 0.06, 1.04],
-      [0.33, 0.13, 2.43, -0.07, 0.96],
-      [0.91, -0.04, 1.96, -0.23, 0.79],
-    ] as const;
+    const initialGeometry = own(nailSurface('almond', 'long'));
+    cache.set('almond-long', initialGeometry);
 
-    const nails = fingers.map(([x, y, height, fan, width], index) => {
+    const nails = FINGER_SPECS.map((spec) => {
       const finger = new THREE.Group();
-      finger.position.set(x, y, -0.01 - Math.abs(x) * 0.055);
-      finger.rotation.z = fan;
-      finger.scale.x = width;
+      finger.position.set(...spec.basePos);
+      finger.rotation.set(...spec.baseRot);
       anatomy.add(finger);
+      finger.add(new THREE.Mesh(own(fingerGeometry(spec)), skin));
 
-      const profile = new THREE.SplineCurve(
-        [
-          [0, -0.43],
-          [0.27, -0.34],
-          [0.32, -0.1],
-          [0.292, height * 0.25],
-          [0.307, height * 0.45],
-          [0.268, height * 0.65],
-          [0.28, height - 0.48],
-          [0.257, height - 0.23],
-          [0.199, height - 0.07],
-          [0.105, height - 0.015],
-          [0, height],
-        ].map(([radius, axis]) => new THREE.Vector2(radius, axis)),
+      const nailBed = new THREE.Group();
+      const nailLength = 0.68 * spec.nailLengthScale;
+      const seat = clamp(1 - (0.8 * nailLength) / spec.length, 0.57, 0.87);
+      const { y, z, bend } = fingerFrame(spec, seat);
+      nailBed.position.set(0, y, z);
+      nailBed.rotation.x = bend;
+      nailBed.scale.set(
+        Math.min(spec.nailWidthScale, (spec.radius * 0.92) / 0.248),
+        nailLength,
+        (spec.radius * 0.65) / 0.268,
       );
-      finger.add(
-        new THREE.Mesh(
-          own(new THREE.LatheGeometry(profile.getPoints(56), 36)),
-          skin,
-        ),
-      );
+      finger.add(nailBed);
 
-      const nail = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>(
-        sphere,
-        gel,
-      );
-      nail.position.y = height - 0.67;
-      finger.add(nail);
+      const nail = new THREE.Mesh(initialGeometry, gel);
+      const cuticle = new THREE.Mesh(cuticleGeometry, cuticleMaterial);
+      nailBed.add(nail, cuticle);
 
       const flower = new THREE.Group();
-      if (index === 1 || index === 2) {
+      const flowerLengthScale = (0.248 * nailBed.scale.x) / nailBed.scale.y;
+      if (spec.hasFloralAccent) {
+        flower.scale.set(1, flowerLengthScale * 4, 1);
         for (let i = 0; i < 5; i++) {
           const angle = i * Math.PI * 0.4;
           const petal = new THREE.Mesh(sphere, petalMaterial);
-          petal.position.set(
-            Math.cos(angle) * 0.072,
-            Math.sin(angle) * 0.072,
-            0.018,
-          );
+          petal.position.set(0.065 * Math.cos(angle), 0.065 * Math.sin(angle), 0.013);
           petal.rotation.z = angle;
-          petal.scale.set(0.088, 0.048, 0.036);
+          petal.scale.set(0.078, 0.044, 0.034);
           flower.add(petal);
         }
-        const bead = new THREE.Mesh(sphere, beadMaterial);
-        bead.position.z = 0.044;
-        bead.scale.setScalar(0.042);
-        flower.add(bead);
-        nail.add(flower);
+
+        const center = new THREE.Mesh(sphere, beadMaterial);
+        center.position.z = 0.044;
+        center.scale.setScalar(0.027);
+        flower.add(center);
+
+        for (let i = 0; i < 3; i++) {
+          const bead = new THREE.Mesh(sphere, beadMaterial);
+          bead.position.set(0.125 + i * 0.025, -0.105 + i * 0.017, 0.006);
+          bead.scale.setScalar(0.012);
+          flower.add(bead);
+        }
+        nailBed.add(flower);
       }
 
       return { nail, flower };
     });
+
+    const bounds = new THREE.Box3().setFromObject(anatomy);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3());
+    anatomy.position.copy(center).negate();
+    const halfFovTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
     let previous: NailStudio3DProps | undefined;
     let zoom = 1;
@@ -314,10 +437,11 @@ function mountStudio(
     let sized = false;
     let frame = 0;
     let lastTime = 0;
+    let elapsed = 0;
     let pointer: { id: number; x: number; y: number } | undefined;
 
     const schedule = () => {
-      if (!frame && visible && sized && previous) {
+      if (!disposed && !frame && visible && sized && previous) {
         frame = requestAnimationFrame(render);
       }
     };
@@ -326,32 +450,21 @@ function mountStudio(
       frame = 0;
       const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
       lastTime = now;
+      elapsed += dt;
 
-      orbitX = THREE.MathUtils.damp(orbitX, targetX, 13, dt);
-      orbitY = THREE.MathUtils.damp(orbitY, targetY, 13, dt);
-      hand.rotation.set(orbitX, orbitY, 0);
+      orbitX = damp(orbitX, targetX, 13, dt);
+      orbitY = damp(orbitY, targetY, 13, dt);
+      const sway = Math.sin(elapsed * 1.15) * 0.016;
+      hand.rotation.set(orbitX + sway, orbitY, DEFAULT_TILT_Z + sway * 0.5);
 
-      zoom = THREE.MathUtils.damp(
-        zoom,
-        clamp(previous?.zoom ?? 1, 0.78, 1.45),
-        10,
-        dt,
-      );
-      light = THREE.MathUtils.damp(
-        light,
-        clamp(previous?.lightAngle ?? 0, -100, 100) * 0.022,
-        9,
-        dt,
-      );
+      zoom = damp(zoom, clamp(previous?.zoom ?? 1, 0.78, 1.45), 10, dt);
+      light = damp(light, clamp(previous?.lightAngle ?? 0, -100, 100) * 0.022, 9, dt);
 
-      key.position.set(5 * Math.sin(light - 0.5), 4.5, 5 * Math.cos(light - 0.5));
-      rim.position.set(4 * Math.sin(light + 2.1), 3.1, 4 * Math.cos(light + 2.1));
-      camera.position.set(
-        0,
-        TARGET_Y + 0.12,
-        (7.0 * Math.max(1, 0.72 / aspect)) / zoom,
-      );
-      camera.lookAt(0, TARGET_Y, 0);
+      key.position.set(5 * Math.sin(light - 0.5), 3.3, 5 * Math.cos(light - 0.5));
+      rim.position.set(4 * Math.sin(light + 2.1), 1.9, 4 * Math.cos(light + 2.1));
+      const fit = Math.max(size.y, (size.x + size.z * 0.3) / aspect);
+      camera.position.set(0, 0.12, ((fit * 0.56) / halfFovTangent + size.z * 0.45) / zoom);
+      camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
       schedule();
     }
@@ -366,20 +479,6 @@ function mountStudio(
       renderer.setSize(width, height, false);
       schedule();
     };
-
-    const resizeObserver = new ResizeObserver(resize);
-    const intersectionObserver =
-      typeof IntersectionObserver === 'undefined'
-        ? undefined
-        : new IntersectionObserver(([entry]) => {
-            visible = Boolean(entry?.isIntersecting);
-            if (!visible) {
-              cancelAnimationFrame(frame);
-              frame = 0;
-              lastTime = 0;
-            }
-            schedule();
-          });
 
     const down = (event: PointerEvent) => {
       if (pointer || event.button !== 0 || !event.isPrimary) return;
@@ -398,91 +497,99 @@ function mountStudio(
     };
     const lost = (event: Event) => {
       event.preventDefault();
-      visible = false;
-      cancelAnimationFrame(frame);
-      frame = 0;
+      dispose();
       onContextLost();
     };
 
-    const bindings = [
-      {
-        add: () => canvas.addEventListener('pointerdown', down),
-        remove: () => canvas.removeEventListener('pointerdown', down),
-      },
-      {
-        add: () => canvas.addEventListener('pointermove', move),
-        remove: () => canvas.removeEventListener('pointermove', move),
-      },
-      {
-        add: () => canvas.addEventListener('pointerup', end),
-        remove: () => canvas.removeEventListener('pointerup', end),
-      },
-      {
-        add: () => canvas.addEventListener('pointercancel', end),
-        remove: () => canvas.removeEventListener('pointercancel', end),
-      },
-      {
-        add: () => canvas.addEventListener('lostpointercapture', end),
-        remove: () => canvas.removeEventListener('lostpointercapture', end),
-      },
-      {
-        add: () => canvas.addEventListener('webglcontextlost', lost),
-        remove: () => canvas.removeEventListener('webglcontextlost', lost),
-      },
-    ];
-
+    let resizeObserver: ResizeObserver | undefined;
+    let intersectionObserver: IntersectionObserver | undefined;
     stop = () => {
       cancelAnimationFrame(frame);
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
-      bindings.forEach(({ remove }) => remove());
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', end);
+      canvas.removeEventListener('pointercancel', end);
+      canvas.removeEventListener('lostpointercapture', end);
+      canvas.removeEventListener('webglcontextlost', lost);
+      if (pointer && canvas.hasPointerCapture(pointer.id)) {
+        canvas.releasePointerCapture(pointer.id);
+      }
+      pointer = undefined;
     };
 
-    bindings.forEach(({ add }) => add());
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('lostpointercapture', end);
+    canvas.addEventListener('webglcontextlost', lost);
+
+    resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
-    intersectionObserver?.observe(canvas);
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(([entry]) => {
+        visible = Boolean(entry?.isIntersecting);
+        if (!visible) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          lastTime = 0;
+        }
+        schedule();
+      });
+      intersectionObserver.observe(canvas);
+    }
     resize();
+
+    const updateFinish = (finish: NailFinishId, colorHex: string) => {
+      const tint = new THREE.Color(colorHex);
+      const cat = finish === 'cat-eye';
+      const french = finish === 'french';
+      const chrome = finish === 'chrome-oro';
+      const mirror = finish === 'vino-espejo';
+
+      texture?.dispose();
+      texture = finish === 'cat-eye' || finish === 'french' ? finishTexture(finish, tint) : null;
+      gel.map = texture;
+      gel.color.copy(tint);
+      if (french && texture) gel.color.set('#ffffff');
+      if (chrome) gel.color.lerp(new THREE.Color('#eac78e'), 0.58);
+      gel.metalness = chrome ? 0.88 : cat ? 0.35 : mirror ? 0.16 : 0.02;
+      gel.roughness = mirror ? 0.05 : chrome ? 0.12 : cat ? 0.14 : 0.2;
+      gel.iridescence = chrome ? 0.9 : cat ? 0.85 : 0;
+      gel.clearcoatRoughness = mirror ? 0.02 : 0.04;
+      gel.needsUpdate = true;
+    };
 
     return {
       dispose,
       update(props) {
+        if (disposed) return;
         const { shape, length, finish, colorHex, resetSignal } = props;
         if (previous && previous.resetSignal !== resetSignal) {
           targetX = DEFAULT_ORBIT_X;
           targetY = DEFAULT_ORBIT_Y;
         }
 
-        const id = `${shape}-${length}` as const;
-        let geometry = cache.get(id);
-        if (!geometry) {
-          geometry = own(nailSurface(shape, length));
-          cache.set(id, geometry);
+        if (previous?.shape !== shape || previous.length !== length) {
+          const id = `${shape}-${length}` as const;
+          let geometry = cache.get(id);
+          if (!geometry) {
+            geometry = own(nailSurface(shape, length));
+            cache.set(id, geometry);
+          }
+          for (const { nail, flower } of nails) {
+            nail.geometry = geometry;
+            flower.position.set(0.01, LENGTH[length] * 0.43, 0.318);
+          }
         }
 
-        for (const { nail, flower } of nails) {
-          nail.geometry = geometry;
-          flower.visible = finish === 'relieve-floral';
-          flower.position.set(0.025, LENGTH[length] * 0.45, 0.37);
+        if (previous?.finish !== finish) {
+          for (const { flower } of nails) flower.visible = finish === 'relieve-floral';
         }
-
         if (previous?.finish !== finish || previous.colorHex !== colorHex) {
-          const tint = new THREE.Color(colorHex);
-          const cat = finish === 'cat-eye';
-          const french = finish === 'french';
-          const chrome = finish === 'chrome-oro';
-          const mirror = finish === 'vino-espejo';
-
-          texture?.dispose();
-          texture = cat || french ? finishTexture(finish, tint) : null;
-          gel.map = texture;
-          gel.color.copy(tint);
-          if (french && texture) gel.color.set('#ffffff');
-          if (chrome) gel.color.lerp(new THREE.Color('#EAC78E'), 0.58);
-          gel.metalness = chrome ? 0.88 : cat ? 0.35 : mirror ? 0.16 : 0.02;
-          gel.roughness = mirror ? 0.05 : chrome ? 0.12 : cat ? 0.14 : 0.2;
-          gel.iridescence = chrome ? 0.9 : cat ? 0.85 : 0;
-          gel.clearcoatRoughness = mirror ? 0.02 : 0.04;
-          gel.needsUpdate = true;
+          updateFinish(finish, colorHex);
         }
 
         previous = props;
@@ -508,6 +615,7 @@ export function NailStudio3D(props: NailStudio3DProps) {
     } catch {
       setUnavailable(true);
     }
+
     return () => {
       studioRef.current?.dispose();
       studioRef.current = null;
