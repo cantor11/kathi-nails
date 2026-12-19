@@ -12,7 +12,8 @@ export function TermsPage() {
   });
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16 text-[#381A27]">
+    <div className="min-h-dvh bg-[#FAF3F5]">
+      <main className="mx-auto max-w-3xl px-6 py-16 text-[#381A27]">
       <Link
         to="/"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#6E2D40] transition hover:text-[#381A27]"
@@ -74,6 +75,7 @@ export function TermsPage() {
           </p>
         </section>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

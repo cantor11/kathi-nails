@@ -12,7 +12,8 @@ export function PrivacyPage() {
   });
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16 text-[#381A27]">
+    <div className="min-h-dvh bg-[#FAF3F5]">
+      <main className="mx-auto max-w-3xl px-6 py-16 text-[#381A27]">
       <Link
         to="/"
         className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#6E2D40] transition hover:text-[#381A27]"
@@ -35,10 +36,10 @@ export function PrivacyPage() {
           </h2>
           <p className="mt-2">
             En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013 de
-            la Republica de Colombia, {BRAND.name} informa que los datos
+            la República de Colombia, {BRAND.name} informa que los datos
             personales suministrados voluntariamente al solicitar cotizaciones o
             agendar citas por WhatsApp se utilizan exclusivamente para gestionar
-            tu atencion en estudio privado o servicio a domicilio en Cali.
+            tu atención en estudio privado o servicio a domicilio en Cali.
           </p>
         </section>
 
@@ -71,6 +72,7 @@ export function PrivacyPage() {
           </p>
         </section>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }

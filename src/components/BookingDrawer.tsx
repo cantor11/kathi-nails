@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, MessageCircle, Sparkles } from 'lucide-react';
+import { X, MessageCircle } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import type { BookingPreset } from '../types/kathi';
 import {
@@ -39,7 +39,11 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
-    if (!preset) return;
+    if (!open) return;
+    if (!preset) {
+      setNotas('');
+      return;
+    }
     if (
       preset.service &&
       (BRAND.servicesList as readonly string[]).includes(preset.service)
@@ -49,10 +53,8 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
     if (preset.modality) {
       setModalidad(preset.modality);
     }
-    if (preset.notes !== undefined) {
-      setNotas(preset.notes);
-    }
-  }, [preset]);
+    setNotas(preset.notes ?? '');
+  }, [open, preset]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -128,6 +130,9 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
     onClose();
   };
 
+  const inputCls =
+    'w-full rounded-none border-b border-[#C27C92]/45 bg-transparent px-1 py-2.5 text-sm text-[#2A121C] placeholder:text-[#8E566C]/70 transition focus:border-[#6E2D40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]';
+
   return (
     <dialog
       ref={dialogRef}
@@ -139,32 +144,31 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
       onClose={onClose}
       onClick={handleBackdropClick}
       {...({ closedby: 'any' } as Record<string, unknown>)}
-      className="m-auto w-[min(100%-1.5rem,34rem)] rounded-3xl border border-[#C27C92]/35 bg-[#FFF9FB] p-0 text-[#381A27] shadow-[0_24px_60px_-15px_rgba(56,26,39,0.28)] backdrop:bg-[#381A27]/55 backdrop:backdrop-blur-xs"
+      className="m-auto w-[min(100%-1.5rem,33rem)] rounded-2xl border border-[#E7A9BA]/35 bg-[#FAF3F5] p-0 text-[#2A121C] shadow-[0_32px_90px_-20px_rgba(24,8,15,0.65)] backdrop:bg-[#18080F]/72 backdrop:backdrop-blur-md"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-[#E7A9BA]/40 px-6 py-5">
+      <div className="flex items-start justify-between gap-4 border-b border-[#C27C92]/25 px-6 py-5 sm:px-8">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#98546D]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Cotización personalizada
-          </span>
           <h2
             id="booking-drawer-title"
-            className="mt-1 font-display text-2xl font-semibold text-[#381A27] sm:text-3xl"
+            className="font-display text-3xl font-medium italic text-[#2A121C] sm:text-4xl"
           >
             Agenda tu cita con Angie
           </h2>
+          <p className="mt-1 text-xs text-[#7D4359]">
+            Cotización personalizada sin precios fijos en Cali.
+          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar ventana de reserva"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C27C92]/40 bg-[#F7E4E9] text-[#381A27] transition hover:bg-[#E7A9BA]/45"
+          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C27C92]/35 text-[#381A27] transition hover:bg-[#381A27] hover:text-[#F7E4E9]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4 px-6 py-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5 px-6 py-6 sm:px-8">
         <input
           type="text"
           name="website"
@@ -179,7 +183,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
         <div>
           <label
             htmlFor="booking-nombre"
-            className="mb-1.5 block text-sm font-medium text-[#381A27]"
+            className="block text-xs font-medium tracking-wide text-[#7D4359]"
           >
             Tu nombre
           </label>
@@ -190,10 +194,10 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej. Camila Torres"
-            className="w-full rounded-xl border border-[#C27C92]/45 bg-white px-3.5 py-2.5 text-sm text-[#381A27] placeholder:text-[#98546D]/65 focus:border-[#6E2D40] focus:outline-none"
+            className={inputCls}
           />
           {errors.nombre && (
-            <p className="mt-1 text-xs font-medium text-[#6E2D40]" role="alert">
+            <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
               {errors.nombre}
             </p>
           )}
@@ -202,7 +206,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
         <div>
           <label
             htmlFor="booking-servicio"
-            className="mb-1.5 block text-sm font-medium text-[#381A27]"
+            className="block text-xs font-medium tracking-wide text-[#7D4359]"
           >
             Servicio de interés
           </label>
@@ -210,7 +214,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             id="booking-servicio"
             value={servicio}
             onChange={(e) => setServicio(e.target.value)}
-            className="w-full rounded-xl border border-[#C27C92]/45 bg-white px-3.5 py-2.5 text-sm text-[#381A27] focus:border-[#6E2D40] focus:outline-none"
+            className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
           >
             {BRAND.servicesList.map((item) => (
               <option key={item} value={item}>
@@ -219,17 +223,17 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             ))}
           </select>
           {errors.servicio && (
-            <p className="mt-1 text-xs font-medium text-[#6E2D40]" role="alert">
+            <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
               {errors.servicio}
             </p>
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label
               htmlFor="booking-modalidad"
-              className="mb-1.5 block text-sm font-medium text-[#381A27]"
+              className="block text-xs font-medium tracking-wide text-[#7D4359]"
             >
               Modalidad
             </label>
@@ -237,11 +241,9 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               id="booking-modalidad"
               value={modalidad}
               onChange={(e) =>
-                setModalidad(
-                  e.target.value as (typeof BRAND.modalities)[number],
-                )
+                setModalidad(e.target.value as (typeof BRAND.modalities)[number])
               }
-              className="w-full rounded-xl border border-[#C27C92]/45 bg-white px-3.5 py-2.5 text-sm text-[#381A27] focus:border-[#6E2D40] focus:outline-none"
+              className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
             >
               {BRAND.modalities.map((mod) => (
                 <option key={mod} value={mod}>
@@ -250,7 +252,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               ))}
             </select>
             {errors.modalidad && (
-              <p className="mt-1 text-xs font-medium text-[#6E2D40]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
                 {errors.modalidad}
               </p>
             )}
@@ -259,7 +261,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
           <div>
             <label
               htmlFor="booking-horario"
-              className="mb-1.5 block text-sm font-medium text-[#381A27]"
+              className="block text-xs font-medium tracking-wide text-[#7D4359]"
             >
               Horario preferido
             </label>
@@ -267,7 +269,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               id="booking-horario"
               value={horario}
               onChange={(e) => setHorario(e.target.value)}
-              className="w-full rounded-xl border border-[#C27C92]/45 bg-white px-3.5 py-2.5 text-sm text-[#381A27] focus:border-[#6E2D40] focus:outline-none"
+              className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
             >
               {BRAND.scheduleHints.map((hint) => (
                 <option key={hint} value={hint}>
@@ -276,7 +278,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               ))}
             </select>
             {errors.horario && (
-              <p className="mt-1 text-xs font-medium text-[#6E2D40]" role="alert">
+              <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
                 {errors.horario}
               </p>
             )}
@@ -286,20 +288,20 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
         <div>
           <label
             htmlFor="booking-notas"
-            className="mb-1.5 block text-sm font-medium text-[#381A27]"
+            className="block text-xs font-medium tracking-wide text-[#7D4359]"
           >
             Detalles o diseño deseado (opcional)
           </label>
           <textarea
             id="booking-notas"
-            rows={3}
+            rows={2}
             value={notas}
             onChange={(e) => setNotas(e.target.value)}
-            placeholder="Cuéntanos largo, forma, colores o si tienes referencia."
-            className="w-full resize-none rounded-xl border border-[#C27C92]/45 bg-white px-3.5 py-2.5 text-sm text-[#381A27] placeholder:text-[#98546D]/65 focus:border-[#6E2D40] focus:outline-none"
+            placeholder="Cuéntanos largo, forma, colores o referencia."
+            className={`${inputCls} resize-none`}
           />
           {errors.notas && (
-            <p className="mt-1 text-xs font-medium text-[#6E2D40]" role="alert">
+            <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
               {errors.notas}
             </p>
           )}
@@ -307,23 +309,23 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
 
         {errors.form && (
           <p
-            className="rounded-xl bg-[#F7E4E9] px-3.5 py-2 text-xs font-medium text-[#6E2D40]"
+            className="border-l-2 border-[#6E2D40] bg-[#F7E4E9] px-3.5 py-2 text-xs font-medium text-[#6E2D40]"
             role="alert"
           >
             {errors.form}
           </p>
         )}
 
-        <div className="pt-1">
+        <div className="pt-2">
           <button
             type="submit"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-6 py-3 text-sm font-semibold text-[#F7E4E9] shadow-[0_10px_28px_-10px_rgba(110,45,64,0.55)] transition hover:bg-[#381A27]"
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-6 py-3.5 text-sm font-medium text-[#F7E4E9] transition hover:bg-[#381A27]"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
             Cotizar y agendar por WhatsApp
           </button>
-          <p className="mt-2.5 text-center text-xs text-[#98546D]">
-            Sin precios fijos: recibirás cotización exacta según tu diseño y disponibilidad en Cali.
+          <p className="mt-3 text-center text-xs text-[#7D4359]">
+            Recibirás cotización exacta según tu diseño y disponibilidad en Cali.
           </p>
         </div>
       </form>

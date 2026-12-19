@@ -6,7 +6,7 @@ export const BRAND = {
   owner: 'Angie Diaz',
   city: 'Cali, Colombia',
   locationCopy:
-    'Cali, Colombia — direccion exacta del estudio al agendar + servicio a domicilio',
+    'Cali, Colombia — dirección exacta del estudio al agendar + servicio a domicilio',
   mapsUrl: 'https://maps.app.goo.gl/k7H7ivi9zU12V43bA',
   whatsappDigits: '573043546295',
   whatsappDisplay: '+57 304 354 6295',

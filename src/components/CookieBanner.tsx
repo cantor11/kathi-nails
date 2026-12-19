@@ -17,31 +17,31 @@ export function CookieBanner({ open, onClose }: CookieBannerProps) {
   return (
     <aside
       aria-label="Preferencias de cookies"
-      className="fixed inset-x-4 bottom-20 z-40 mx-auto max-w-2xl rounded-2xl border border-[#C27C92]/40 bg-[#FFF9FB]/95 p-4 text-[#381A27] shadow-[0_18px_40px_-14px_rgba(56,26,39,0.28)] backdrop-blur-md md:bottom-6"
+      className="fixed inset-x-3 bottom-[4.75rem] z-40 mx-auto max-w-xl rounded-2xl border border-[#E7A9BA]/25 bg-[#1F0C15]/95 px-3.5 py-2.5 text-[#F7E4E9] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65)] backdrop-blur-xl md:inset-x-auto md:right-6 md:bottom-6 md:left-auto md:px-4 md:py-3"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-relaxed text-[#381A27] sm:text-sm">
-          Usamos cookies esenciales y medición opcional para mejorar tu experiencia. Consulta nuestra{' '}
+      <div className="flex items-center justify-between gap-2.5 sm:gap-4">
+        <p className="text-[11px] leading-snug text-[#E3C5CE] sm:text-xs sm:leading-relaxed">
+          Cookies esenciales y medición opcional.{' '}
           <Link
             to="/privacidad"
-            className="font-semibold text-[#6E2D40] underline underline-offset-2"
+            className="font-medium text-[#F7E4E9] underline decoration-[#E7A9BA]/70 underline-offset-4 hover:text-[#E7A9BA]"
           >
-            Política de Privacidad
+            Privacidad
           </Link>
           .
         </p>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => handleDecision('rejected')}
-            className="min-h-10 rounded-full border border-[#C27C92]/50 bg-white px-4 py-2 text-xs font-semibold text-[#381A27] transition hover:bg-[#F7E4E9]"
+            className="min-h-11 rounded-full border border-[#E7A9BA]/30 bg-transparent px-3 py-2 text-xs font-medium text-[#F7E4E9] transition hover:border-[#E7A9BA]/70 sm:px-4"
           >
             Rechazar
           </button>
           <button
             type="button"
             onClick={() => handleDecision('accepted')}
-            className="min-h-10 rounded-full bg-[#6E2D40] px-4 py-2 text-xs font-semibold text-[#F7E4E9] transition hover:bg-[#381A27]"
+            className="min-h-11 rounded-full bg-[#6E2D40] px-3 py-2 text-xs font-medium text-[#F7E4E9] transition hover:bg-[#98546D] sm:px-4"
           >
             Aceptar
           </button>
