@@ -30,7 +30,7 @@ const chapters = [
   {
     id: 'orquideas-3d-french-rosa',
     number: '01',
-    title: 'Relieve 3D Esculpido',
+    title: 'Relieve Esculpido',
     detail: 'Flores esculpidas pétalo a pétalo',
     description:
       'Las orquídeas toman volumen sobre un french rosa. Cada pétalo se esculpe a mano para que el relieve acompañe la forma de tu uña.',
@@ -333,7 +333,10 @@ export function HorizontalAtelierTrack({
       />
 
       <div className="mx-auto max-w-6xl">
-        <header className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8">
+        <header
+          data-reveal=""
+          className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8"
+        >
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#6E2D40]">
               Esencia Kathi Nails
@@ -405,7 +408,10 @@ export function HorizontalAtelierTrack({
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-start gap-4 rounded-[1.5rem] border border-[#6E2D40] bg-[#562034] p-5 text-[#FFF4F7] shadow-[0_22px_50px_-24px_rgba(56,26,39,0.65)] sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-6">
+        <div
+          data-reveal=""
+          className="mt-10 flex flex-col items-start gap-4 rounded-[1.5rem] border border-[#6E2D40] bg-[#562034] p-5 text-[#FFF4F7] shadow-[0_22px_50px_-24px_rgba(56,26,39,0.65)] sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-6"
+        >
           <p className="text-balance font-display text-[clamp(1.65rem,4vw,2.75rem)] italic leading-tight">
             ¿Tienes una referencia en mente?
           </p>

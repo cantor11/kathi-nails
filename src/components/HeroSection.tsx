@@ -48,7 +48,7 @@ const LOUPE_RADIUS = LOUPE_DIAMETER / 2;
 const LOUPE_ZOOM = 2.2;
 const LOUPE_FORMAT = '(min-width: 64rem) and (any-hover: hover)';
 
-const marqueeTop = 'Acrílicas 3D · Builder Gel · Press On · Base Ruber · ';
+const marqueeTop = 'Acrílicas con relieve · Builder Gel · Press On · Base Ruber · ';
 const marqueeBottom =
   'Efecto ojo de gato · French de autor · Estudio & Domicilio · Cali, Colombia · ';
 
@@ -330,7 +330,7 @@ export function HeroSection({
                     style={{ opacity: foregroundOpacity }}
                   >
                     <ZoomIn size={15} strokeWidth={1.6} />
-                    Pasa el cursor para ver el relieve 3D
+                    Pasa el cursor para ver el relieve
                   </motion.span>
                 </>
               )}
@@ -409,7 +409,7 @@ export function HeroSection({
                 />
               </div>
               <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-[#FFF1EB] sm:text-base">
-                Manicura de autor, relieves 3D y acabados hechos a mano en estudio privado o a domicilio en Cali.
+                Manicura de autor, relieves escultóricos y acabados hechos a mano en estudio privado o a domicilio en Cali.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-7">
@@ -466,14 +466,14 @@ export function HeroSection({
       {/* Opposing Scroll-Velocity Brand Ribbon */}
       <div className="overflow-hidden border-y border-[#E7A9BA]/25 bg-[#381A27] py-4 text-[#F7E4E9] sm:py-6">
         <p className="sr-only">
-          Acrílicas 3D, Builder Gel, Press On, Base Ruber, efecto ojo de gato y French de autor en Cali, Colombia.
+          Acrílicas con relieve, Builder Gel, Press On, Base Ruber, efecto ojo de gato y French de autor en Cali, Colombia.
         </p>
 
         <div aria-hidden="true">
           {reduceMotion ? (
             <div className="space-y-2.5 px-5 text-center">
               <p className="font-display text-xl italic sm:text-3xl">
-                Acrílicas 3D · Builder Gel · Press On · Base Ruber
+                Acrílicas con relieve · Builder Gel · Press On · Base Ruber
               </p>
               <p className="border-t border-[#F7E4E9]/20 pt-2.5 text-[0.6875rem] uppercase tracking-[0.18em] text-[#F5B8CB]">
                 Efecto ojo de gato · French de autor · Estudio & Domicilio · Cali, Colombia

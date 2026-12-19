@@ -59,7 +59,7 @@ export const SERVICES: ServiceItem[] = [
     benefits: [
       'Largo y forma personalizados: almendra, cuadrada, coffin u ovalada',
       'Preparación delicada de la lámina natural e instrumental higienizado',
-      'Ideal para relieves florales 3D, encapsulados, french y efectos cromo',
+      'Ideal para relieves florales esculpidos, encapsulados, french y efectos cromo',
       'Durabilidad garantizada de hasta 3 semanas con el cuidado recomendado',
     ],
     durationHint: 'Sesión dedicada y personalizada según nivel de diseño',
@@ -67,7 +67,7 @@ export const SERVICES: ServiceItem[] = [
     imageWidth: 960,
     imageHeight: 960,
     imageAlt:
-      'Uñas acrílicas cuadradas esculpidas por Kathi Nails con french rosa y flores orquídea en relieve 3D con microperlas doradas',
+      'Uñas acrílicas cuadradas esculpidas por Kathi Nails con french rosa y flores orquídea en relieve artesanal con microperlas doradas',
     featured: true,
   },
   {
@@ -77,7 +77,7 @@ export const SERVICES: ServiceItem[] = [
     categoryLabel: 'Esculpidas y Estructura en Gel',
     tagline: 'Tu set artesanal reutilizable hecho a la medida exacta de cada dedo',
     description:
-      'Creamos sets personalizados con calidad de salón e incluimos el diseño artístico que sueñas: coquette, relieve 3D, cat-eye o french. Son perfectas si deseas lucir uñas espectaculares en eventos especiales o cambiar de estilo en minutos sin comprometer tu rutina.',
+      'Creamos sets personalizados con calidad de salón e incluimos el diseño artístico que sueñas: coquette, relieve artesanal, cat-eye o french. Son perfectas si deseas lucir uñas espectaculares en eventos especiales o cambiar de estilo en minutos sin comprometer tu rutina.',
     benefits: [
       'Toma de medidas personalizada para un ajuste natural y seguro',
       'Diseño artístico completo incluido con acabados en gel profesional',
@@ -89,7 +89,7 @@ export const SERVICES: ServiceItem[] = [
     imageWidth: 960,
     imageHeight: 960,
     imageAlt:
-      'Set de uñas almendradas rosa pastel estilo coquette con lazo translúcido, conejito en relieve 3D y cristales aurora',
+      'Set de uñas almendradas rosa pastel estilo coquette con lazo translúcido, conejito en relieve artesanal y cristales aurora',
     featured: true,
   },
   {

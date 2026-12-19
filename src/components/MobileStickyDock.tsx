@@ -46,7 +46,7 @@ export function MobileStickyDock({
                 if (!isPlainAnchorClick(event)) return;
                 event.preventDefault();
                 playSfx('tap');
-                smoothScrollToHash(href);
+                smoothScrollToHash(href, { forceSmooth: true });
               }}
             >
               {active && (

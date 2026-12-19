@@ -1,6 +1,19 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type SyntheticEvent,
+} from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import {
   ThreeDPhotoCarousel,
   type CarouselCardItem,
@@ -16,28 +29,30 @@ import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, PortfolioItem } from '@/types/kathi';
 
 const PHOTOS = PORTFOLIO_ITEMS.filter((item) => item.type === 'image');
-const RING_PHOTOS = PHOTOS.slice(0, 10);
-const REELS = PORTFOLIO_ITEMS.filter((item) => item.type === 'video' && item.src).slice(
-  0,
-  2,
-);
-const DECK_PHOTOS = PHOTOS.slice(0, 4);
-const POLAROID_ANGLES = [-5, 4, -3, 6];
+const REELS = PORTFOLIO_ITEMS.filter(
+  (item) => item.type === 'video' && item.src,
+).slice(0, 2);
 const FILM_ROWS = [PHOTOS.slice(0, 6), PHOTOS.slice(6, 12)] as const;
+const RING_PHOTOS = PHOTOS.slice(0, 10);
+const TABLE_PHOTOS = PHOTOS.slice(0, 4);
+const POLAROID_ANGLES = [-5, 4, -3, 6];
 
 const FILTERS = [
   { value: 'all', label: 'Todos' },
-  { value: '3d-floral', label: '3D Floral' },
+  { value: '3d-floral', label: 'Relieve Floral' },
   { value: 'chrome-gold', label: 'Chrome & Gold' },
   { value: 'coquette-arte', label: 'Coquette & Arte' },
 ] as const;
 
 type Filter = (typeof FILTERS)[number]['value'];
-type LightboxSelection = { items: readonly PortfolioItem[]; index: number };
+type Selection = { items: readonly PortfolioItem[]; index: number };
 
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#70243F]';
-const action = `inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#A45D76] bg-[#FFF1F5] px-4 py-2 font-medium text-[#582238] transition hover:bg-[#381A27] hover:text-[#FFF7FA] active:scale-95 ${focusRing}`;
+const ICON_BUTTON =
+  'inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#FFF8FA] text-[#542D40] ring-1 ring-inset ring-[#D7A9BC] transition-colors hover:bg-[#381A27] hover:text-[#FFF8FA] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#823B5D] disabled:opacity-40';
+
+function photoSource(item: PortfolioItem) {
+  return item.src960 ?? item.src480 ?? item.src;
+}
 
 function photoSrcSet(item: PortfolioItem) {
   return (
@@ -49,7 +64,7 @@ function photoSrcSet(item: PortfolioItem) {
 
 const ringItems: CarouselCardItem[] = RING_PHOTOS.map((item) => ({
   id: item.id,
-  src: item.src480 ?? item.src960 ?? item.src ?? '',
+  src: item.src480 ?? photoSource(item) ?? '',
   srcSet: photoSrcSet(item),
   alt: item.alt,
   title: item.title,
@@ -60,27 +75,20 @@ function Photo({
   item,
   sizes,
   className,
-  expanded = false,
 }: {
   item: PortfolioItem;
   sizes: string;
   className: string;
-  expanded?: boolean;
 }) {
-  const src = expanded
-    ? item.src960 ?? item.src ?? item.src480 ?? item.poster
-    : item.src480 ?? item.src960 ?? item.src ?? item.poster;
-  const srcSet = photoSrcSet(item);
-
   return (
     <img
-      src={src}
-      srcSet={srcSet}
-      sizes={srcSet ? sizes : undefined}
+      src={item.src480 ?? photoSource(item)}
+      srcSet={photoSrcSet(item)}
+      sizes={sizes}
+      alt={item.alt}
       width={item.width}
       height={item.height}
-      alt={item.alt}
-      loading={expanded ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
       draggable={false}
       className={className}
@@ -88,15 +96,68 @@ function Photo({
   );
 }
 
+function Filmstrip({
+  onSelectPhoto,
+}: {
+  onSelectPhoto: (index: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
+  const firstX = useTransform(smooth, [0, 1], ['3%', '-20%']);
+  const secondX = useTransform(smooth, [0, 1], ['-20%', '3%']);
+
+  return (
+    <div ref={ref} className="grid gap-3 overflow-clip py-2 sm:gap-5">
+      {FILM_ROWS.map((row, rowIndex) => (
+        <motion.div
+          key={rowIndex}
+          style={reducedMotion ? undefined : { x: rowIndex === 0 ? firstX : secondX }}
+          className={`flex gap-3 sm:gap-5 will-change-transform ${
+            reducedMotion
+              ? 'w-full flex-wrap justify-center px-4'
+              : 'relative -left-[12%] w-[142%]'
+          }`}
+        >
+          {row.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={`Ampliar diseño: ${item.title}`}
+              onMouseEnter={() => playSfx('hover')}
+              onClick={() => onSelectPhoto(PHOTOS.indexOf(item))}
+              className={`group aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-2xl border border-[#D7A9BC]/70 bg-[#FFF8FA] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] ${
+                reducedMotion ? 'w-[28%] sm:w-[14%]' : 'flex-1'
+              }`}
+            >
+              <Photo
+                item={item}
+                sizes="(max-width: 640px) 32vw, 22vw"
+                className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+              />
+            </button>
+          ))}
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 function ReelPreview({
   item,
+  index,
   lightboxOpen,
-  prefersReducedMotion,
+  reducedMotion,
   onOpen,
 }: {
   item: PortfolioItem;
+  index: number;
   lightboxOpen: boolean;
-  prefersReducedMotion: boolean;
+  reducedMotion: boolean;
   onOpen: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -121,14 +182,13 @@ function ReelPreview({
     if (!video) return;
     const shouldPlay =
       !lightboxOpen &&
-      (intent === 'play' || (intent === 'auto' && inView && !prefersReducedMotion));
-
+      (intent === 'play' || (intent === 'auto' && inView && !reducedMotion));
     if (shouldPlay) {
       void video.play().catch(() => {});
     } else {
       video.pause();
     }
-  }, [inView, intent, lightboxOpen, prefersReducedMotion]);
+  }, [inView, intent, lightboxOpen, reducedMotion]);
 
   function togglePlayback() {
     const video = videoRef.current;
@@ -144,37 +204,37 @@ function ReelPreview({
   }
 
   return (
-    <figure className="min-w-0">
-      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl border border-[#D59BAF] bg-gradient-to-br from-[#F2CCD9] to-[#DDA3B8] shadow-[0_18px_40px_-24px_rgba(56,26,39,0.3)]">
+    <figure className={index === 1 ? 'min-w-0 pt-8 sm:pt-12' : 'min-w-0'}>
+      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl border border-[#D7A9BC] bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)]">
         <video
           ref={videoRef}
           src={item.src}
           poster={item.poster}
           width={item.width}
           height={item.height}
-          muted
-          playsInline
-          loop
-          preload="none"
           aria-hidden="true"
-          onPlaying={() => setPlaying(true)}
+          muted
+          loop
+          playsInline
+          preload="none"
+          onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          className="h-full w-full object-cover"
+          className="size-full object-cover"
         />
         <button
           type="button"
           aria-label={`Ampliar reel: ${item.title}`}
           aria-haspopup="dialog"
           onClick={onOpen}
-          className={`absolute inset-0 cursor-pointer rounded-2xl ${focusRing}`}
+          className="absolute inset-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
         />
         <button
           type="button"
-          aria-label={`${playing ? 'Pausar' : 'Reproducir'} ${item.title}`}
-          aria-pressed={playing}
-          disabled={lightboxOpen}
           onClick={togglePlayback}
-          className={`${action} absolute right-2.5 bottom-2.5 !px-0 border-white/60 bg-[#381A27]/85 text-[#FFF7FA] hover:bg-[#6E2D40]`}
+          disabled={lightboxOpen}
+          aria-pressed={playing}
+          aria-label={`${playing ? 'Pausar' : 'Reproducir'} ${item.title}`}
+          className={`${ICON_BUTTON} absolute right-2.5 bottom-2.5 bg-[#381A27]/88 text-[#FFF8FA] ring-white/50 hover:bg-[#6E2D40]`}
         >
           {playing ? (
             <Pause size={17} aria-hidden="true" />
@@ -183,10 +243,80 @@ function ReelPreview({
           )}
         </button>
       </div>
-      <figcaption className="mt-2.5 text-xs font-medium text-[#522236] sm:text-sm">
+      <figcaption className="mt-2.5 break-words text-xs font-medium text-[#542D40] sm:text-sm">
         {item.title}
       </figcaption>
     </figure>
+  );
+}
+
+function CreativeTable({
+  onSelect,
+}: {
+  onSelect: (index: number) => void;
+}) {
+  const [revision, setRevision] = useState(0);
+
+  return (
+    <div className="min-w-0">
+      <div
+        data-reveal=""
+        className="mb-5 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div>
+          <h3 className="font-display text-3xl italic tracking-tight sm:text-4xl">
+            Mesa creativa
+          </h3>
+          <p className="mt-1 text-sm text-[#6B3A4E]">
+            Arrastra las postales o tócalas para abrir la vista ampliada.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            playSfx('whoosh');
+            setRevision((value) => value + 1);
+          }}
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFF8FA] px-4 text-xs font-semibold text-[#542D40] ring-1 ring-inset ring-[#D7A9BC] transition hover:bg-[#381A27] hover:text-[#FFF8FA] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#823B5D] sm:text-sm"
+        >
+          <RotateCcw size={16} aria-hidden="true" />
+          Reordenar fotos
+        </button>
+      </div>
+
+      <div className="overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD] p-4 sm:p-6">
+        <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-3.5 sm:gap-5">
+          {TABLE_PHOTOS.map((item, index) => (
+            <DraggableCardBody
+              key={item.id}
+              resetSignal={revision}
+              initialRotate={POLAROID_ANGLES[index]}
+              onCardClick={() => onSelect(index)}
+              className="relative flex !min-h-0 !w-full min-w-0 flex-col !rounded-xl !bg-[#FFF8FA] !p-2 shadow-md sm:!p-2.5"
+            >
+              <button
+                type="button"
+                aria-label={`Ampliar diseño: ${item.title}`}
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  if (event.detail === 0) onSelect(index);
+                }}
+                className="block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+              >
+                <Photo
+                  item={item}
+                  sizes="(max-width: 767px) 44vw, 230px"
+                  className="pointer-events-none aspect-square w-full rounded-lg object-cover"
+                />
+                <span className="mt-2 block truncate px-1 text-center font-display text-sm italic text-[#381A27]">
+                  {item.title}
+                </span>
+              </button>
+            </DraggableCardBody>
+          ))}
+        </DraggableCardContainer>
+      </div>
+    </div>
   );
 }
 
@@ -195,112 +325,139 @@ export function PortfolioGallery({
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
-  const filmstripRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
-  const studioRef = useRef<HTMLDivElement>(null);
   const lookbookRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null);
-
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  const closingRef = useRef(false);
+  const pendingPresetRef = useRef<BookingPreset | null>(null);
+  const backdropPointerRef = useRef(false);
   const [filter, setFilter] = useState<Filter>('all');
-  const [deckOrder, setDeckOrder] = useState(0);
-  const [lightbox, setLightbox] = useState<LightboxSelection | null>(null);
-  const reduced = Boolean(useReducedMotion());
-
-  const { scrollYProgress: filmProgress } = useScroll({
-    target: filmstripRef,
-    offset: ['start end', 'end start'],
-  });
-  const filmSpring = useSpring(filmProgress, { stiffness: 90, damping: 24 });
-  const firstX = useTransform(filmSpring, [0, 1], ['4%', '-18%']);
-  const secondX = useTransform(filmSpring, [0, 1], ['-18%', '4%']);
-
-  const { scrollYProgress: ringProgress } = useScroll({
-    target: ringRef,
-    offset: ['start end', 'center center'],
-  });
-  const ringScale = useTransform(ringProgress, [0, 1], [0.92, 1]);
-  const ringY = useTransform(ringProgress, [0, 1], [52, 0]);
-
-  const { scrollYProgress: studioProgress } = useScroll({
-    target: studioRef,
-    offset: ['start end', 'end start'],
-  });
-  const reelsY = useTransform(studioProgress, [0, 1], [48, -36]);
-  const deckY = useTransform(studioProgress, [0, 1], [72, -32]);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const reducedMotion = Boolean(useReducedMotion());
 
   const { scrollYProgress: lookbookProgress } = useScroll({
     target: lookbookRef,
     offset: ['start end', 'end start'],
   });
-  const oddY = useTransform(lookbookProgress, [0, 1], [-42, 42]);
-  const evenY = useTransform(lookbookProgress, [0, 1], [42, -42]);
+  const oddY = useTransform(lookbookProgress, [0, 1], [-32, 32]);
+  const evenY = useTransform(lookbookProgress, [0, 1], [32, -32]);
 
-  const shown =
-    filter === 'all' ? PHOTOS : PHOTOS.filter((item) => item.category === filter);
-  const active = lightbox?.items[lightbox.index];
-  const isOpen = lightbox !== null;
+  const visibleItems =
+    filter === 'all'
+      ? PHOTOS
+      : PHOTOS.filter((item) => item.category === filter);
+  const selectedItem = selection?.items[selection.index];
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (isOpen && dialog && !dialog.open) {
-      dialog.showModal();
-      closeRef.current?.focus();
+    if (selection && dialogRef.current && !dialogRef.current.open) {
+      dialogRef.current.showModal();
     }
-  }, [isOpen]);
+  }, [selection]);
 
   function openLightbox(items: readonly PortfolioItem[], index: number) {
     const item = items[index];
-    if (!item) return;
-    openerRef.current =
+    if (!item || closingRef.current || dialogRef.current?.open) return;
+
+    returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setLightbox({ items, index });
+    playSfx('open');
+    setSelection({ items, index });
     trackEvent('portfolio_open', { item_id: item.id, category: item.category });
-    playSfx('tap');
   }
 
-  function moveLightbox(direction: number) {
-    playSfx('whoosh');
-    setLightbox((current) => {
-      if (!current || current.items.length < 2) return current;
-      const count = current.items.length;
-      return { ...current, index: (current.index + direction + count) % count };
-    });
-  }
+  function requestClose() {
+    if (!dialogRef.current?.open || closingRef.current) return;
 
-  function onSwipeEnd(event: PointerEvent<HTMLDivElement>) {
-    const start = swipeRef.current;
-    swipeRef.current = null;
-    if (!start || event.pointerId !== start.id) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-      moveLightbox(dx < 0 ? 1 : -1);
+    closingRef.current = true;
+    touchStartRef.current = null;
+    dialogRef.current.querySelector('video')?.pause();
+    playSfx('close');
+    setSelection(null);
+    if (reducedMotion && dialogRef.current.open) {
+      dialogRef.current.close();
     }
   }
 
-  function bookActiveDesign() {
-    if (!active) return;
-    dialogRef.current?.close();
-    playSfx('confirm');
-    trackEvent('portfolio_booking', {
-      item_id: active.id,
-      category: active.category,
+  function finishClose() {
+    const dialog = dialogRef.current;
+    if (closingRef.current && dialog?.open) dialog.close();
+  }
+
+  function handleNativeClose() {
+    if (dialogRef.current?.open) return;
+
+    if (!closingRef.current) playSfx('close');
+    closingRef.current = false;
+    touchStartRef.current = null;
+    backdropPointerRef.current = false;
+    setSelection(null);
+
+    const trigger = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+
+    if (pendingPresetRef.current) {
+      const nextPreset = pendingPresetRef.current;
+      pendingPresetRef.current = null;
+      onOpenBooking(nextPreset);
+    }
+  }
+
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    requestClose();
+  }
+
+  function step(direction: -1 | 1) {
+    if (!selection || selection.items.length < 2 || closingRef.current) return;
+    dialogRef.current?.querySelector('video')?.pause();
+    playSfx('whoosh');
+    setSelection((current) => {
+      if (!current) return current;
+      const count = current.items.length;
+      return {
+        ...current,
+        index: (current.index + direction + count) % count,
+      };
     });
-    onOpenBooking({
-      notes: `Me gustaría un diseño similar a «${active.title}» (${active.categoryLabel}).`,
-    });
+  }
+
+  function startSwipe(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'touch' || !event.isPrimary) return;
+    touchStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      id: event.pointerId,
+    };
+  }
+
+  function endSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = touchStartRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    touchStartRef.current = null;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (Math.abs(x) >= 56 && Math.abs(x) > Math.abs(y) * 1.35) {
+      step(x < 0 ? 1 : -1);
+    }
   }
 
   return (
     <section
       id="galeria"
       aria-labelledby="galeria-heading"
-      className="scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#F7E4E9] via-[#FDF2F6] to-[#F5DDE6] py-16 text-[#381A27] sm:py-24"
+      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] py-16 text-[#381A27] sm:py-24"
     >
-      <header className="mx-auto mb-9 max-w-6xl px-4 sm:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(ellipse_at_50%_0%,#FFF4F8_0%,transparent_72%)]"
+      />
+
+      <header
+        data-reveal=""
+        className="mx-auto mb-9 max-w-6xl px-4 sm:px-8"
+      >
         <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#6E2D40]">
           Portafolio · Trabajos reales en Cali
         </p>
@@ -309,207 +466,129 @@ export function PortfolioGallery({
             as="h2"
             text="Galería"
             accentText="de diseños"
-            className="font-display text-4xl font-medium leading-tight sm:text-6xl"
+            className="font-display text-4xl font-medium leading-tight tracking-tight sm:text-6xl"
             accentClassName="italic text-[#6E2D40]"
           />
         </div>
         <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#582238] sm:text-base">
-          Desliza para mover la cinta fotográfica, gira el anillo 3D o explora la colección completa.
+          Desliza para mover la cinta fotográfica, gira el carrusel interactivo o abre cualquier set en detalle.
         </p>
       </header>
 
       {/* ACT 1 — Scroll-Scrubbed Opposing Dual Photo Filmstrip */}
-      <div ref={filmstripRef} className="grid gap-3 overflow-clip py-3 sm:gap-5">
-        {FILM_ROWS.map((row, rowIndex) => (
-          <motion.div
-            key={rowIndex}
-            className={`flex gap-3 sm:gap-5 will-change-transform ${
-              reduced
-                ? 'w-full flex-wrap justify-center px-4'
-                : 'relative -left-[14%] w-[145%]'
-            }`}
-            style={reduced ? undefined : { x: rowIndex === 0 ? firstX : secondX }}
-          >
-            {row.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={`Ampliar diseño: ${item.title}`}
-                onFocus={(event) => {
-                  if (event.currentTarget.matches(':focus-visible')) {
-                    event.currentTarget.scrollIntoView({
-                      block: 'nearest',
-                      inline: 'nearest',
-                    });
-                  }
-                }}
-                onClick={() => openLightbox(PHOTOS, PHOTOS.indexOf(item))}
-                className={`group relative aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-2xl border border-[#D59BAF]/60 bg-[#EBC1D0] shadow-[0_14px_34px_-18px_rgba(56,26,39,0.35)] ${focusRing} ${
-                  reduced ? 'w-[28%] sm:w-[14%]' : 'flex-1'
-                }`}
-              >
-                <Photo
-                  item={item}
-                  sizes="(min-width: 768px) 25vw, 34vw"
-                  className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
-                />
-              </button>
-            ))}
-          </motion.div>
-        ))}
-      </div>
+      <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
 
-      <div className="mx-auto max-w-7xl space-y-20 px-4 pt-16 sm:space-y-28 sm:px-8 sm:pt-24">
-        {/* ACT 2 — Warm Rose Interactive 3D Cylindrical Showcase */}
-        <div ref={ringRef} className="min-w-0">
-          <motion.div
-            style={reduced ? undefined : { scale: ringScale, y: ringY }}
-            className="overflow-hidden rounded-[2rem] border border-[#D59BAF] bg-gradient-to-br from-[#FBE6ED] via-[#F3D0DD] to-[#E9B8CB] px-3 py-7 shadow-[0_24px_60px_-28px_rgba(56,26,39,0.28)] sm:px-8 sm:py-10 will-change-transform"
-          >
-            <div className="px-2 text-center sm:text-left">
-              <h3 className="font-display text-3xl italic text-[#381A27] sm:text-4xl">
-                Diseños destacados en 3D
-              </h3>
-              <p className="mt-1 text-xs text-[#582238] sm:text-sm">
-                Arrastra con el dedo o usa las flechas para recorrer los sets en perspectiva.
-              </p>
-            </div>
-            <div className="mt-4">
-              <ThreeDPhotoCarousel
-                items={ringItems}
-                onSelectItem={(index) => openLightbox(RING_PHOTOS, index)}
-              />
-            </div>
-          </motion.div>
-        </div>
-
-        {/* ACT 3 — Reels del estudio + Mesa creativa with Opposing Scroll Parallax */}
-        <div
-          ref={studioRef}
-          className="grid items-start gap-14 pt-4 lg:grid-cols-12 lg:gap-10"
-        >
-          <motion.div
-            className="min-w-0 lg:col-span-5 will-change-transform"
-            style={reduced ? undefined : { y: reelsY }}
-          >
-            <h3 className="font-display text-3xl italic sm:text-4xl">
-              Reels del estudio
+      <div className="mx-auto max-w-7xl space-y-20 px-4 pt-16 sm:space-y-24 sm:px-8 sm:pt-20">
+        {/* ACT 2 — Interactive Cylindrical Showcase */}
+        <section aria-labelledby="galeria-ring-heading">
+          <div data-reveal="" className="mb-5">
+            <h3
+              id="galeria-ring-heading"
+              className="font-display text-3xl italic tracking-tight sm:text-4xl"
+            >
+              Carrusel interactivo en relieve
             </h3>
-            <p className="mt-1 mb-5 text-sm text-[#582238]">
-              Brillo espejo y relieve 3D en movimiento real.
+            <p className="mt-1 text-sm text-[#6B3A4E]">
+              Arrastra con el dedo o usa las flechas para recorrer los sets.
             </p>
-            <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
+          </div>
+          <div className="min-w-0 overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD]/90 px-3 py-6 sm:px-6 sm:py-8">
+            <ThreeDPhotoCarousel
+              items={ringItems}
+              onSelectItem={(index) => openLightbox(RING_PHOTOS, index)}
+            />
+          </div>
+        </section>
+
+        {/* ACT 3 — Reels + Mesa Creativa */}
+        <section
+          aria-labelledby="galeria-reels-heading"
+          className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10"
+        >
+          <div className="min-w-0 lg:col-span-5">
+            <header data-reveal="" className="mb-5 space-y-1">
+              <h3
+                id="galeria-reels-heading"
+                className="font-display text-3xl italic tracking-tight sm:text-4xl"
+              >
+                Reels del estudio
+              </h3>
+              <p className="text-sm text-[#6B3A4E]">
+                Brillo espejo y relieve escultórico en movimiento real.
+              </p>
+            </header>
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
               {REELS.map((item, index) => (
-                <div
+                <ReelPreview
                   key={item.id}
-                  className={index === 1 ? 'mt-8 min-w-0' : 'min-w-0'}
-                >
-                  <ReelPreview
-                    item={item}
-                    lightboxOpen={isOpen}
-                    prefersReducedMotion={reduced}
-                    onOpen={() => openLightbox(REELS, index)}
-                  />
-                </div>
+                  item={item}
+                  index={index}
+                  lightboxOpen={Boolean(selection)}
+                  reducedMotion={reducedMotion}
+                  onOpen={() => openLightbox(REELS, index)}
+                />
               ))}
             </div>
-          </motion.div>
+          </div>
+          <div className="min-w-0 lg:col-span-7">
+            <CreativeTable
+              onSelect={(index) => openLightbox(TABLE_PHOTOS, index)}
+            />
+          </div>
+        </section>
 
-          <motion.div
-            className="min-w-0 lg:col-span-7 will-change-transform"
-            style={reduced ? undefined : { y: deckY }}
+        {/* ACT 4 — Colección Completa (Uniform solid surface: zero tab color shift!) */}
+        <section
+          ref={lookbookRef}
+          aria-labelledby="galeria-lookbook-heading"
+          className="scroll-mt-24 bg-[#F6E2EA]"
+        >
+          <div
+            data-reveal=""
+            className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D7A9BC] pb-2"
           >
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-display text-3xl italic sm:text-4xl">
-                  Mesa creativa
-                </h3>
-                <p className="mt-1 text-sm text-[#582238]">
-                  Arrastra e inclina las postales o tócalas para ampliar.
-                </p>
-              </div>
-              <button
-                type="button"
-                className={`${action} text-xs sm:text-sm`}
-                disabled={DECK_PHOTOS.length < 2}
-                onClick={() => {
-                  setDeckOrder((order) => order + 1);
-                  playSfx('tap');
-                }}
-              >
-                <RotateCcw size={16} aria-hidden="true" />
-                Reordenar fotos
-              </button>
-            </div>
-
-            <div className="overflow-hidden rounded-[2rem] border border-[#D59BAF] bg-[#F0D1DC]/75 p-4 sm:p-6">
-              <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-3.5 sm:gap-5">
-                {DECK_PHOTOS.map((item, index) => (
-                  <DraggableCardBody
-                    key={item.id}
-                    resetSignal={deckOrder}
-                    initialRotate={POLAROID_ANGLES[index]}
-                    onCardClick={() => openLightbox(DECK_PHOTOS, index)}
-                    className="relative flex !min-h-0 !w-full min-w-0 flex-col !rounded-xl !bg-[#FFFCFD] !p-2 shadow-md sm:!p-2.5"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`Ampliar diseño: ${item.title}`}
-                      aria-haspopup="dialog"
-                      onClick={(event) => {
-                        if (event.detail === 0) openLightbox(DECK_PHOTOS, index);
-                      }}
-                      className={`block w-full cursor-grab text-left active:cursor-grabbing ${focusRing}`}
-                    >
-                      <Photo
-                        item={item}
-                        sizes="(min-width: 768px) 220px, 42vw"
-                        className="pointer-events-none aspect-square w-full rounded-lg object-cover"
-                      />
-                      <span className="mt-2 block truncate px-1 text-center font-display text-sm italic text-[#381A27]">
-                        {item.title}
-                      </span>
-                    </button>
-                  </DraggableCardBody>
-                ))}
-              </DraggableCardContainer>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* ACT 4 — Colección completa with Alternating Scroll Parallax + Curtain Unmask */}
-        <div id="galeria-lookbook" ref={lookbookRef} className="scroll-mt-24 pt-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#D59BAF] pb-2">
-            <h3 className="font-display text-3xl italic sm:text-5xl">
+            <h3
+              id="galeria-lookbook-heading"
+              className="font-display text-3xl italic tracking-tight sm:text-5xl"
+            >
               Colección completa
             </h3>
+
             <div
               role="group"
               aria-label="Filtrar diseños"
               className="flex flex-wrap gap-x-2 gap-y-1 sm:gap-x-4"
             >
-              {FILTERS.map(({ label, value }) => (
+              {FILTERS.map(({ value, label }) => (
                 <button
                   key={value}
                   type="button"
                   aria-pressed={filter === value}
+                  aria-controls="galeria-lookbook-grid"
+                  onMouseEnter={() => playSfx('hover')}
                   onClick={() => {
+                    if (filter === value) return;
                     playSfx('tap');
                     setFilter(value);
+                    trackEvent('portfolio_filter', { category: value });
                   }}
-                  className={`relative min-h-11 min-w-11 cursor-pointer rounded-md px-2 pb-2 pt-1 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
+                  className={`relative min-h-11 cursor-pointer rounded-md px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] ${
                     filter === value
                       ? 'text-[#381A27]'
                       : 'text-[#6E2D40]/80 hover:text-[#381A27]'
-                  } ${focusRing}`}
+                  }`}
                 >
                   {label}
                   {filter === value && (
                     <motion.span
+                      layoutId="lookbook-tab-underline"
                       aria-hidden="true"
-                      layoutId={reduced ? undefined : 'lookbook-tab-underline'}
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                       className="absolute inset-x-1 -bottom-[9px] h-[2.5px] rounded-full bg-[#6E2D40]"
+                      transition={
+                        reducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 33 }
+                      }
                     />
                   )}
                 </button>
@@ -518,189 +597,208 @@ export function PortfolioGallery({
           </div>
 
           <div
+            id="galeria-lookbook-grid"
             data-testid="lookbook-grid"
             className="grid grid-cols-2 gap-x-3 gap-y-5 py-10 md:grid-cols-4 md:gap-x-5"
           >
-            {shown.map((item, index) => (
+            {visibleItems.map((item, index) => (
               <motion.div
-                key={`${filter}-${item.id}`}
+                key={item.id}
+                layout={!reducedMotion}
                 className="min-w-0 will-change-transform"
-                style={reduced ? undefined : { y: index % 2 === 0 ? oddY : evenY }}
+                style={
+                  reducedMotion
+                    ? undefined
+                    : { y: index % 2 === 0 ? oddY : evenY }
+                }
               >
                 <motion.button
                   type="button"
                   aria-label={`Ampliar diseño: ${item.title}`}
-                  onClick={() => openLightbox(shown, index)}
-                  initial={
-                    reduced
-                      ? false
-                      : {
-                          opacity: 0,
-                          y: 36,
-                          clipPath: 'inset(14% 0% 0% 0% round 16px)',
-                        }
-                  }
-                  whileInView={{
-                    opacity: 1,
-                    y: 0,
-                    clipPath: 'inset(0% 0% 0% 0% round 16px)',
-                  }}
-                  viewport={{ once: true, amount: 'some' }}
-                  transition={{
-                    duration: reduced ? 0 : 0.48,
-                    delay: reduced ? 0 : (index % 4) * 0.05,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className={`group block min-h-11 w-full cursor-pointer overflow-hidden rounded-2xl border border-[#DFBAC8] bg-[#FFF8FA] text-left shadow-[0_14px_34px_-20px_rgba(56,26,39,0.28)] ${focusRing}`}
+                  onHoverStart={() => playSfx('hover')}
+                  whileHover={reducedMotion ? undefined : { y: -4 }}
+                  whileTap={reducedMotion ? undefined : { scale: 0.98 }}
+                  onClick={() => openLightbox(visibleItems, index)}
+                  className="group block min-h-11 w-full cursor-pointer overflow-hidden rounded-2xl border border-[#DFBAC8] bg-[#FFF8FA] text-left shadow-[0_14px_32px_-20px_rgba(56,26,39,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
                 >
                   <div className="aspect-[4/5] overflow-hidden bg-[#EBC1D0]">
                     <Photo
                       item={item}
-                      sizes="(min-width: 768px) 25vw, 50vw"
-                      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+                      sizes="(min-width: 768px) 24vw, 48vw"
+                      className="size-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
                     />
                   </div>
-                  <span className="block break-words px-3 pb-3 pt-2.5 text-xs font-semibold text-[#381A27] sm:text-sm">
-                    {item.title}
-                  </span>
+                  <div className="space-y-0.5 px-3 py-3 sm:px-3.5">
+                    <p className="break-words text-[11px] font-semibold uppercase tracking-wide text-[#753B57]">
+                      {item.categoryLabel}
+                    </p>
+                    <span className="block break-words text-xs font-semibold text-[#381A27] sm:text-sm">
+                      {item.title}
+                    </span>
+                  </div>
                 </motion.button>
               </motion.div>
             ))}
           </div>
-          {shown.length === 0 && (
-            <p role="status">No hay diseños en esta categoría.</p>
-          )}
-        </div>
+        </section>
       </div>
 
-      {/* Native <dialog closedby="any"> Lightbox */}
+      {/* Animated Native <dialog closedby="any"> Lightbox */}
       <dialog
-        {...({ closedby: 'any' } as Record<string, unknown>)}
         ref={dialogRef}
+        {...({ closedby: 'any' } as Record<string, unknown>)}
         aria-labelledby="galeria-lightbox-heading"
-        onClose={() => {
-          setLightbox(null);
-          swipeRef.current = null;
-          const opener = openerRef.current;
-          openerRef.current = null;
-          if (document.activeElement === document.body) {
-            opener?.focus({ preventScroll: true });
-          }
+        onCancel={handleCancel}
+        onClose={handleNativeClose}
+        onPointerDown={(event) => {
+          backdropPointerRef.current = event.target === event.currentTarget;
         }}
         onClick={(event) => {
-          if (event.target !== event.currentTarget) return;
-          const bounds = event.currentTarget.getBoundingClientRect();
-          if (
-            event.clientX < bounds.left ||
-            event.clientX > bounds.right ||
-            event.clientY < bounds.top ||
-            event.clientY > bounds.bottom
-          ) {
-            event.currentTarget.close();
+          if (backdropPointerRef.current && event.target === event.currentTarget) {
+            requestClose();
           }
+          backdropPointerRef.current = false;
         }}
         onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            requestClose();
+            return;
+          }
           if (event.target instanceof HTMLVideoElement) return;
           if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
             event.preventDefault();
-            moveLightbox(event.key === 'ArrowLeft' ? -1 : 1);
+            step(event.key === 'ArrowLeft' ? -1 : 1);
           }
         }}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto rounded-3xl border border-[#D59BAF] bg-gradient-to-br from-[#FFF1F5] to-[#F3D3DF] p-0 text-[#381A27] shadow-2xl backdrop:bg-[#240D18]/80 backdrop:backdrop-blur-md"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-1.25rem)] w-[min(calc(100%-1.25rem),50rem)] max-w-none overflow-x-hidden overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-[#381A27] backdrop:bg-[#240D18]/80 backdrop:backdrop-blur-md"
       >
-        {active && lightbox && (
-          <div className="grid gap-3 p-3.5 sm:gap-4 sm:p-5">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <div aria-live="polite" aria-atomic="true" className="min-w-0">
-                <p className="text-xs font-semibold text-[#6E2D40]">
-                  {active.categoryLabel} · {lightbox.index + 1} de{' '}
-                  {lightbox.items.length}
-                </p>
-                <h3
-                  id="galeria-lightbox-heading"
-                  className="break-words font-display text-2xl italic sm:text-3xl"
-                >
-                  {active.title}
-                </h3>
-              </div>
-              <button
-                ref={closeRef}
-                type="button"
-                aria-label="Cerrar vista ampliada"
-                onClick={() => dialogRef.current?.close()}
-                className={`${action} shrink-0 !px-0`}
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div
-              className="flex touch-pan-y justify-center overflow-hidden rounded-2xl bg-[#1E0A14]"
-              onPointerDown={(event) => {
-                if (event.pointerType !== 'touch' || !event.isPrimary) return;
-                swipeRef.current = {
-                  id: event.pointerId,
-                  x: event.clientX,
-                  y: event.clientY,
-                };
-                event.currentTarget.setPointerCapture(event.pointerId);
-              }}
-              onPointerUp={onSwipeEnd}
-              onPointerCancel={() => {
-                swipeRef.current = null;
-              }}
+        <AnimatePresence initial={false} onExitComplete={finishClose}>
+          {selection && selectedItem && (
+            <motion.div
+              key="lightbox-shell"
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.9, y: 24 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={
+                reducedMotion
+                  ? { opacity: 0, transition: { duration: 0 } }
+                  : { opacity: 0, scale: 0.94, y: 14, transition: { duration: 0.16 } }
+              }
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              className="overflow-hidden rounded-3xl border border-[#D7A9BC] bg-[#FFF8FA] shadow-2xl"
             >
-              {active.type === 'video' ? (
-                <video
-                  key={active.id}
-                  src={active.src}
-                  poster={active.poster}
-                  aria-label={active.alt || active.title}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="max-h-[58dvh] max-w-full object-contain"
-                />
-              ) : (
-                <Photo
-                  key={active.id}
-                  item={active}
-                  expanded
-                  sizes="(min-width: 768px) 720px, 92vw"
-                  className="mx-auto block max-h-[58dvh] w-full select-none object-contain"
-                />
-              )}
-            </div>
+              <header className="flex min-w-0 items-start justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+                <div className="min-w-0" aria-live="polite" aria-atomic="true">
+                  <p className="text-xs font-semibold text-[#6E2D40]">
+                    {selectedItem.categoryLabel} · {selection.index + 1} de{' '}
+                    {selection.items.length}
+                  </p>
+                  <h3
+                    id="galeria-lightbox-heading"
+                    className="mt-0.5 min-w-0 break-words font-display text-2xl italic leading-tight sm:text-3xl"
+                  >
+                    {selectedItem.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  autoFocus
+                  aria-label="Cerrar vista ampliada"
+                  onClick={requestClose}
+                  className={ICON_BUTTON}
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </header>
 
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-stretch gap-2">
-              <button
-                type="button"
-                aria-label="Diseño anterior"
-                disabled={lightbox.items.length < 2}
-                onClick={() => moveLightbox(-1)}
-                className={`${action} !px-0 disabled:opacity-50`}
-              >
-                <ChevronLeft size={20} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={bookActiveDesign}
-                className="min-h-11 cursor-pointer rounded-full bg-[#6E2D40] px-4 text-center text-sm font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
-              >
-                Quiero un diseño similar por WhatsApp
-              </button>
-              <button
-                type="button"
-                aria-label="Siguiente diseño"
-                disabled={lightbox.items.length < 2}
-                onClick={() => moveLightbox(1)}
-                className={`${action} !px-0 disabled:opacity-50`}
-              >
-                <ChevronRight size={20} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        )}
+              <div className="px-4 pb-4 sm:px-6 sm:pb-5">
+                <motion.div
+                  key={selectedItem.id}
+                  initial={reducedMotion ? false : { opacity: 0.45, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.16 }}
+                  onPointerDown={startSwipe}
+                  onPointerUp={endSwipe}
+                  onPointerCancel={() => {
+                    touchStartRef.current = null;
+                  }}
+                  className="grid touch-pan-y place-items-center overflow-hidden rounded-2xl bg-[#1E0A14]"
+                >
+                  {selectedItem.type === 'video' ? (
+                    <video
+                      src={selectedItem.src}
+                      poster={selectedItem.poster}
+                      aria-label={selectedItem.title}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="block max-h-[58dvh] max-w-full"
+                    />
+                  ) : (
+                    <img
+                      src={photoSource(selectedItem)}
+                      srcSet={photoSrcSet(selectedItem)}
+                      sizes="(min-width: 800px) 740px, 92vw"
+                      alt={selectedItem.alt}
+                      width={selectedItem.width}
+                      height={selectedItem.height}
+                      draggable={false}
+                      className="block h-auto max-h-[58dvh] w-auto max-w-full object-contain"
+                    />
+                  )}
+                </motion.div>
+
+                <footer className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Diseño anterior"
+                      disabled={selection.items.length < 2}
+                      onClick={() => step(-1)}
+                      className={ICON_BUTTON}
+                    >
+                      <ChevronLeft size={20} aria-hidden="true" />
+                    </button>
+                    <p
+                      aria-live="polite"
+                      aria-atomic="true"
+                      className="min-w-14 text-center text-xs font-semibold tabular-nums text-[#6B3A4E] sm:text-sm"
+                    >
+                      {selection.index + 1} / {selection.items.length}
+                    </p>
+                    <button
+                      type="button"
+                      aria-label="Siguiente diseño"
+                      disabled={selection.items.length < 2}
+                      onClick={() => step(1)}
+                      className={ICON_BUTTON}
+                    >
+                      <ChevronRight size={20} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pendingPresetRef.current = {
+                        notes: `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
+                      };
+                      playSfx('confirm');
+                      trackEvent('portfolio_booking', {
+                        item_id: selectedItem.id,
+                        category: selectedItem.category,
+                      });
+                      requestClose();
+                    }}
+                    className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                  >
+                    Quiero un diseño similar por WhatsApp
+                  </button>
+                </footer>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </dialog>
     </section>
   );

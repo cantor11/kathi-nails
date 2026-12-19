@@ -139,7 +139,7 @@ export function StudioAndDomicilio({
             </motion.div>
           </div>
 
-          <div className="min-w-0">
+          <div data-reveal="" className="min-w-0">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F1BDC9]">
               {BRAND.owner} · {BRAND.city}
             </p>

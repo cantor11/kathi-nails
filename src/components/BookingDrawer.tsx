@@ -1,15 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { X, MessageCircle } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { MessageCircle, X } from 'lucide-react';
+import { motion, useReducedMotion, type Variants } from 'motion/react';
 import { BRAND } from '../config/brand';
-import type { BookingPreset } from '../types/kathi';
+import { trackEvent } from '../lib/analytics';
+import { playSfx } from '../lib/soundFx';
 import {
   bookingFormSchema,
   buildWhatsAppUrl,
   getRemainingCooldownMs,
   markSubmitCooldown,
 } from '../lib/whatsapp';
-import { trackEvent } from '../lib/analytics';
-import { playSfx } from '../lib/soundFx';
+import type { BookingPreset } from '../types/kathi';
 
 export interface BookingDrawerProps {
   open: boolean;
@@ -28,7 +29,11 @@ interface FieldErrors {
 
 export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const backdropPress = useRef(false);
+  const reducedMotion = useReducedMotion();
 
+  const [visible, setVisible] = useState(false);
   const [nombre, setNombre] = useState('');
   const [servicio, setServicio] = useState<string>(BRAND.servicesList[0]);
   const [modalidad, setModalidad] = useState<(typeof BRAND.modalities)[number]>(
@@ -40,53 +45,59 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
-    if (!open) return;
-    if (!preset) {
-      setNotas('');
-      return;
-    }
-    if (
-      preset.service &&
-      (BRAND.servicesList as readonly string[]).includes(preset.service)
-    ) {
-      setServicio(preset.service);
-    }
-    if (preset.modality) {
-      setModalidad(preset.modality);
-    }
-    setNotas(preset.notes ?? '');
-  }, [open, preset]);
-
-  useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDialogElement>) => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-
-    if (event.target === dialog) {
-      const rect = dialog.getBoundingClientRect();
-      const clickedOutside =
-        event.clientX < rect.left ||
-        event.clientX > rect.right ||
-        event.clientY < rect.top ||
-        event.clientY > rect.bottom;
-      if (clickedOutside) {
-        onClose();
+    if (open && !wasOpenRef.current) {
+      if (
+        preset?.service &&
+        (BRAND.servicesList as readonly string[]).includes(preset.service)
+      ) {
+        setServicio(preset.service);
+      }
+      if (preset?.modality) {
+        setModalidad(preset.modality);
+      }
+      setNotas(preset?.notes ?? '');
+      setErrors({});
+      if (!dialog.open) dialog.showModal();
+      setVisible(true);
+      playSfx('open');
+    } else if (!open && wasOpenRef.current) {
+      setVisible(false);
+      playSfx('close');
+      if (reducedMotion && dialog.open) {
+        dialog.close();
       }
     }
+
+    wasOpenRef.current = open;
+  }, [open, preset, reducedMotion]);
+
+  const cardVariants: Variants = {
+    hidden: {
+      opacity: 0,
+      scale: reducedMotion ? 1 : 0.92,
+      y: reducedMotion ? 0 : 24,
+      transition: { duration: reducedMotion ? 0 : 0.18, ease: 'easeIn' },
+    },
+    shown: {
+      opacity: 1,
+      scale: 1,
+      y: 0,
+      transition: reducedMotion
+        ? { duration: 0 }
+        : {
+            type: 'spring',
+            stiffness: 340,
+            damping: 28,
+            mass: 0.78,
+            opacity: { duration: 0.18 },
+          },
+    },
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrors({});
 
@@ -141,196 +152,255 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
       aria-labelledby="booking-drawer-title"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (open) onClose();
       }}
-      onClose={onClose}
-      onClick={handleBackdropClick}
+      onClose={() => {
+        if (wasOpenRef.current && !dialogRef.current?.open) onClose();
+      }}
       {...({ closedby: 'any' } as Record<string, unknown>)}
-      className="m-auto w-[min(100%-1.5rem,33rem)] rounded-2xl border border-[#E7A9BA]/35 bg-[#FAF3F5] p-0 text-[#2A121C] shadow-[0_32px_90px_-20px_rgba(24,8,15,0.65)] backdrop:bg-[#18080F]/72 backdrop:backdrop-blur-md"
+      className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-[#2A121C] backdrop:bg-transparent"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-[#C27C92]/25 px-6 py-5 sm:px-8">
-        <div>
-          <h2
-            id="booking-drawer-title"
-            className="font-display text-3xl font-medium italic text-[#2A121C] sm:text-4xl"
-          >
-            Agenda tu cita con Angie
-          </h2>
-          <p className="mt-1 text-xs text-[#7D4359]">
-            Cotización personalizada sin precios fijos en Cali.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar ventana de reserva"
-          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C27C92]/35 text-[#381A27] transition hover:bg-[#381A27] hover:text-[#F7E4E9]"
+      <motion.div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[#18080F]/72 backdrop-blur-md"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: visible ? 1 : 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.2 }}
+      />
+
+      <div
+        className="relative grid min-h-full place-items-center p-3 sm:p-6"
+        onPointerDown={(event) => {
+          backdropPress.current = event.target === event.currentTarget;
+        }}
+        onPointerCancel={() => {
+          backdropPress.current = false;
+        }}
+        onClick={(event) => {
+          const outside =
+            backdropPress.current && event.target === event.currentTarget;
+          backdropPress.current = false;
+          if (open && outside) onClose();
+        }}
+      >
+        <motion.div
+          className="relative w-[min(100%,33rem)] overflow-hidden rounded-3xl border border-[#E7A9BA]/45 bg-[#FAF3F5] shadow-[0_32px_90px_-20px_rgba(24,8,15,0.68)]"
+          initial="hidden"
+          animate={visible ? 'shown' : 'hidden'}
+          variants={cardVariants}
+          onAnimationComplete={(state) => {
+            const dialog = dialogRef.current;
+            if (state === 'hidden' && !wasOpenRef.current && dialog?.open) {
+              dialog.close();
+            }
+          }}
         >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+          <div className="flex items-start justify-between gap-4 border-b border-[#C27C92]/25 px-6 py-5 sm:px-8">
+            <div>
+              <h2
+                id="booking-drawer-title"
+                className="font-display text-3xl font-medium italic text-[#2A121C] sm:text-4xl"
+              >
+                Agenda tu cita con Angie
+              </h2>
+              <p className="mt-1 text-xs text-[#7D4359]">
+                Cotización personalizada sin precios fijos en Cali.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar ventana de reserva"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C27C92]/35 text-[#381A27] transition hover:bg-[#381A27] hover:text-[#F7E4E9]"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-5 px-6 py-6 sm:px-8"
+          >
+            <input
+              type="text"
+              name="website"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
+            />
+
+            <div>
+              <label
+                htmlFor="booking-nombre"
+                className="block text-xs font-medium tracking-wide text-[#7D4359]"
+              >
+                Tu nombre
+              </label>
+              <input
+                id="booking-nombre"
+                type="text"
+                required
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. Camila Torres"
+                className={inputCls}
+              />
+              {errors.nombre && (
+                <p
+                  className="mt-1.5 text-xs font-medium text-[#6E2D40]"
+                  role="alert"
+                >
+                  {errors.nombre}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="booking-servicio"
+                className="block text-xs font-medium tracking-wide text-[#7D4359]"
+              >
+                Servicio de interés
+              </label>
+              <select
+                id="booking-servicio"
+                value={servicio}
+                onChange={(e) => setServicio(e.target.value)}
+                className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
+              >
+                {BRAND.servicesList.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              {errors.servicio && (
+                <p
+                  className="mt-1.5 text-xs font-medium text-[#6E2D40]"
+                  role="alert"
+                >
+                  {errors.servicio}
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="booking-modalidad"
+                  className="block text-xs font-medium tracking-wide text-[#7D4359]"
+                >
+                  Modalidad
+                </label>
+                <select
+                  id="booking-modalidad"
+                  value={modalidad}
+                  onChange={(e) =>
+                    setModalidad(
+                      e.target.value as (typeof BRAND.modalities)[number],
+                    )
+                  }
+                  className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
+                >
+                  {BRAND.modalities.map((mod) => (
+                    <option key={mod} value={mod}>
+                      {mod}
+                    </option>
+                  ))}
+                </select>
+                {errors.modalidad && (
+                  <p
+                    className="mt-1.5 text-xs font-medium text-[#6E2D40]"
+                    role="alert"
+                  >
+                    {errors.modalidad}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="booking-horario"
+                  className="block text-xs font-medium tracking-wide text-[#7D4359]"
+                >
+                  Horario preferido
+                </label>
+                <select
+                  id="booking-horario"
+                  value={horario}
+                  onChange={(e) => setHorario(e.target.value)}
+                  className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
+                >
+                  {BRAND.scheduleHints.map((hint) => (
+                    <option key={hint} value={hint}>
+                      {hint}
+                    </option>
+                  ))}
+                </select>
+                {errors.horario && (
+                  <p
+                    className="mt-1.5 text-xs font-medium text-[#6E2D40]"
+                    role="alert"
+                  >
+                    {errors.horario}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="booking-notas"
+                className="block text-xs font-medium tracking-wide text-[#7D4359]"
+              >
+                Detalles o diseño deseado (opcional)
+              </label>
+              <textarea
+                id="booking-notas"
+                rows={2}
+                value={notas}
+                onChange={(e) => setNotas(e.target.value)}
+                placeholder="Cuéntanos largo, forma, colores o referencia."
+                className={`${inputCls} resize-none`}
+              />
+              {errors.notas && (
+                <p
+                  className="mt-1.5 text-xs font-medium text-[#6E2D40]"
+                  role="alert"
+                >
+                  {errors.notas}
+                </p>
+              )}
+            </div>
+
+            {errors.form && (
+              <p
+                className="border-l-2 border-[#6E2D40] bg-[#F7E4E9] px-3.5 py-2 text-xs font-medium text-[#6E2D40]"
+                role="alert"
+              >
+                {errors.form}
+              </p>
+            )}
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-6 py-3.5 text-sm font-medium text-[#F7E4E9] transition hover:bg-[#381A27] active:scale-[0.98]"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Cotizar y agendar por WhatsApp
+              </button>
+              <p className="mt-3 text-center text-xs text-[#7D4359]">
+                Recibirás cotización exacta según tu diseño y disponibilidad en Cali.
+              </p>
+            </div>
+          </form>
+        </motion.div>
       </div>
-
-      <form onSubmit={handleSubmit} noValidate className="space-y-5 px-6 py-6 sm:px-8">
-        <input
-          type="text"
-          name="website"
-          value={website}
-          onChange={(e) => setWebsite(e.target.value)}
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          className="hidden"
-        />
-
-        <div>
-          <label
-            htmlFor="booking-nombre"
-            className="block text-xs font-medium tracking-wide text-[#7D4359]"
-          >
-            Tu nombre
-          </label>
-          <input
-            id="booking-nombre"
-            type="text"
-            required
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej. Camila Torres"
-            className={inputCls}
-          />
-          {errors.nombre && (
-            <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
-              {errors.nombre}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor="booking-servicio"
-            className="block text-xs font-medium tracking-wide text-[#7D4359]"
-          >
-            Servicio de interés
-          </label>
-          <select
-            id="booking-servicio"
-            value={servicio}
-            onChange={(e) => setServicio(e.target.value)}
-            className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
-          >
-            {BRAND.servicesList.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-          {errors.servicio && (
-            <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
-              {errors.servicio}
-            </p>
-          )}
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="booking-modalidad"
-              className="block text-xs font-medium tracking-wide text-[#7D4359]"
-            >
-              Modalidad
-            </label>
-            <select
-              id="booking-modalidad"
-              value={modalidad}
-              onChange={(e) =>
-                setModalidad(e.target.value as (typeof BRAND.modalities)[number])
-              }
-              className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
-            >
-              {BRAND.modalities.map((mod) => (
-                <option key={mod} value={mod}>
-                  {mod}
-                </option>
-              ))}
-            </select>
-            {errors.modalidad && (
-              <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
-                {errors.modalidad}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="booking-horario"
-              className="block text-xs font-medium tracking-wide text-[#7D4359]"
-            >
-              Horario preferido
-            </label>
-            <select
-              id="booking-horario"
-              value={horario}
-              onChange={(e) => setHorario(e.target.value)}
-              className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
-            >
-              {BRAND.scheduleHints.map((hint) => (
-                <option key={hint} value={hint}>
-                  {hint}
-                </option>
-              ))}
-            </select>
-            {errors.horario && (
-              <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
-                {errors.horario}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="booking-notas"
-            className="block text-xs font-medium tracking-wide text-[#7D4359]"
-          >
-            Detalles o diseño deseado (opcional)
-          </label>
-          <textarea
-            id="booking-notas"
-            rows={2}
-            value={notas}
-            onChange={(e) => setNotas(e.target.value)}
-            placeholder="Cuéntanos largo, forma, colores o referencia."
-            className={`${inputCls} resize-none`}
-          />
-          {errors.notas && (
-            <p className="mt-1.5 text-xs font-medium text-[#6E2D40]" role="alert">
-              {errors.notas}
-            </p>
-          )}
-        </div>
-
-        {errors.form && (
-          <p
-            className="border-l-2 border-[#6E2D40] bg-[#F7E4E9] px-3.5 py-2 text-xs font-medium text-[#6E2D40]"
-            role="alert"
-          >
-            {errors.form}
-          </p>
-        )}
-
-        <div className="pt-2">
-          <button
-            type="submit"
-            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-6 py-3.5 text-sm font-medium text-[#F7E4E9] transition hover:bg-[#381A27]"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            Cotizar y agendar por WhatsApp
-          </button>
-          <p className="mt-3 text-center text-xs text-[#7D4359]">
-            Recibirás cotización exacta según tu diseño y disponibilidad en Cali.
-          </p>
-        </div>
-      </form>
     </dialog>
   );
 }
