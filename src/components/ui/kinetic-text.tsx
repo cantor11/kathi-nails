@@ -164,7 +164,8 @@ export function ScrollWordReveal({
   const words = text.trim().split(/\s+/);
 
   return (
-    <p ref={ref} aria-label={text} className={className}>
+    <p ref={ref} className={className}>
+      <span className="sr-only">{text}</span>
       {words.map((word, idx) => {
         const start = idx / words.length;
         const end = Math.min(1, start + 1 / words.length);

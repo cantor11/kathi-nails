@@ -8,8 +8,17 @@
       name="description"
       content="Kathi Nails por Angie Diaz en Cali, Colombia. Uñas acrílicas, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#F7E4E9" />
     <link rel="canonical" href="https://kathi-nails.vercel.app/" />
+    <link
+      rel="preload"
+      as="image"
+      href="/media/portfolio/orquideas-3d-french-rosa-960.webp"
+      imagesrcset="/media/portfolio/orquideas-3d-french-rosa-480.webp 480w, /media/portfolio/orquideas-3d-french-rosa-960.webp 960w"
+      imagesizes="(min-width: 64rem) 66vw, 100vw"
+      fetchpriority="high"
+    />
 
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -30,24 +39,41 @@
     <meta name="twitter:title" content="Kathi Nails | Estudio de Uñas y Belleza en Cali, Colombia" />
     <meta
       name="twitter:description"
-      content="Uñas esculpidas, arte 3D, press on y belleza de mirada en Cali, Colombia. Cotiza y agenda por WhatsApp."
+      content="Uñas esculpidas, relieve escultórico, press on y belleza de mirada en Cali, Colombia. Cotiza y agenda por WhatsApp."
     />
     <meta name="twitter:image" content="https://kathi-nails.vercel.app/og-image.jpg" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "BeautySalon",
+        "@type": "NailSalon",
+        "additionalType": "https://schema.org/BeautySalon",
         "name": "Kathi Nails",
-        "url": "https://kathi-nails.vercel.app",
+        "description": "Kathi Nails por Angie Diaz en Cali, Colombia. Uñas acrílicas, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.",
+        "url": "https://kathi-nails.vercel.app/",
         "image": "https://kathi-nails.vercel.app/og-image.jpg",
+        "logo": "https://kathi-nails.vercel.app/media/brand/logo-kathi.webp",
+        "priceRange": "$$",
         "telephone": "+573043546295",
         "email": "kathi.nail.159@gmail.com",
         "founder": {
@@ -63,6 +89,84 @@
         "areaServed": {
           "@type": "City",
           "name": "Cali"
+        },
+        "hasOfferCatalog": {
+          "@type": "OfferCatalog",
+          "name": "Servicios de Kathi Nails",
+          "itemListElement": [
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Acrílicas",
+                "description": "Extensión esculpida a tu medida con arte personalizado y resistencia superior"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Press on (Diseño incluido)",
+                "description": "Tu set artesanal reutilizable hecho a la medida exacta de cada dedo"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Builder gel",
+                "description": "Estructura ligera, flexible y de apariencia ultranatural"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Base Ruber",
+                "description": "Refuerzo flexible y nivelación protectora para uñas frágiles o quebradizas"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Semipermanente",
+                "description": "Color intenso, secado inmediato y brillo intacto hasta por 3 semanas"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Tradicional (Masglo Gel Evolution)",
+                "description": "La practicidad del esmaltado clásico con efecto gel y retiro sencillo"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Diseño de cejas (Cejas perfectas)",
+                "description": "Visagismo delicado que enmarca tu mirada respetando tu expresión natural"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Pestañas punto a punto",
+                "description": "Mirada expresiva, femenina y ligera desde que despiertas"
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Depilación en cera",
+                "description": "Piel suave, limpia y cuidada con cera tibia de baja irritación"
+              }
+            }
+          ]
         },
         "hasMap": "https://maps.app.goo.gl/k7H7ivi9zU12V43bA",
         "sameAs": [

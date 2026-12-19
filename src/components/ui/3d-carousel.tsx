@@ -17,6 +17,8 @@ export interface CarouselCardItem {
   alt: string;
   title: string;
   styleTag: string;
+  width?: number;
+  height?: number;
 }
 
 export interface ThreeDPhotoCarouselProps {
@@ -137,6 +139,8 @@ export function ThreeDPhotoCarousel({
               src={item.src}
               srcSet={item.srcSet}
               alt={item.alt}
+              width={item.width ?? 480}
+              height={item.height ?? 600}
               loading="lazy"
               decoding="async"
               className="aspect-square w-full object-cover"
@@ -229,6 +233,8 @@ export function ThreeDPhotoCarousel({
                   srcSet={item.srcSet}
                   sizes="(min-width: 40rem) 235px, 175px"
                   alt={item.alt}
+                  width={item.width ?? 480}
+                  height={item.height ?? 600}
                   loading="lazy"
                   decoding="async"
                   draggable={false}

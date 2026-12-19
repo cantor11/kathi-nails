@@ -69,6 +69,8 @@ const ringItems: CarouselCardItem[] = RING_PHOTOS.map((item) => ({
   alt: item.alt,
   title: item.title,
   styleTag: item.styleTag,
+  width: item.width,
+  height: item.height,
 }));
 
 function Photo({

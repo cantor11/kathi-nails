@@ -7,19 +7,31 @@ interface DocumentMetaOptions {
   path?: string;
 }
 
-export function useDocumentMeta({ title, description, path = '/' }: DocumentMetaOptions): void {
+export function useDocumentMeta({
+  title,
+  description,
+  path = '/',
+}: DocumentMetaOptions): void {
   useEffect(() => {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    const canonicalUrl = `${SITE_URL.replace(/\/+$/, '')}${normalizedPath}`;
+
     document.title = title;
+    document.head
+      .querySelector('link[rel="canonical"]')
+      ?.setAttribute('href', canonicalUrl);
 
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute('content', description);
-    }
+    const metaContent = {
+      'meta[name="description"]': description,
+      'meta[property="og:title"]': title,
+      'meta[property="og:description"]': description,
+      'meta[property="og:url"]': canonicalUrl,
+      'meta[name="twitter:title"]': title,
+      'meta[name="twitter:description"]': description,
+    };
 
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-      const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-      canonical.setAttribute('href', `${SITE_URL}${normalizedPath}`);
+    for (const [selector, content] of Object.entries(metaContent)) {
+      document.head.querySelector(selector)?.setAttribute('content', content);
     }
   }, [title, description, path]);
 }
