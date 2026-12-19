@@ -20,6 +20,7 @@ import {
 import { ExpandingStyleAccordion } from '@/components/ui/expanding-style-accordion';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
+import { BRAND } from '@/config/brand';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -664,6 +665,8 @@ export function PortfolioGallery({
                       src={selectedItem.src}
                       poster={selectedItem.poster}
                       aria-label={selectedItem.title}
+                      width={selectedItem.width}
+                      height={selectedItem.height}
                       controls
                       playsInline
                       preload="metadata"
@@ -712,23 +715,39 @@ export function PortfolioGallery({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pendingPresetRef.current = {
-                        notes: `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
-                      };
-                      playSfx('confirm');
-                      trackEvent('portfolio_booking', {
-                        item_id: selectedItem.id,
-                        category: selectedItem.category,
-                      });
-                      requestClose();
-                    }}
-                    className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
-                  >
-                    Cotizar este diseño
-                  </button>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        pendingPresetRef.current = {
+                          notes: `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
+                        };
+                        playSfx('confirm');
+                        trackEvent('portfolio_booking', {
+                          item_id: selectedItem.id,
+                          category: selectedItem.category,
+                        });
+                        requestClose();
+                      }}
+                      className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                    >
+                      Cotizar este diseño
+                    </button>
+                    <a
+                      href={BRAND.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        playSfx('tap');
+                        trackEvent('whatsapp_direct_click', {
+                          location: 'portfolio_lightbox',
+                        });
+                      }}
+                      className="text-xs font-medium text-[#6E2D40] underline decoration-[#9B5B72] underline-offset-4 transition-colors hover:text-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                    >
+                      O escribir directo por WhatsApp
+                    </a>
+                  </div>
                 </footer>
               </div>
             </motion.div>

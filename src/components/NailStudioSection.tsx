@@ -1,18 +1,13 @@
 import * as React from 'react';
 import { Hand, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
-import { BRAND } from '@/config/brand';
-import { trackEvent } from '@/lib/analytics';
 import { playSfx } from '@/lib/soundFx';
-import type { BookingPreset } from '@/types/kathi';
 import { MaskedSplitText } from './ui/kinetic-text';
 import {
   HAND_POSE_LABELS,
+  NAIL_COLORS,
   NAIL_FINISH_LABELS,
   NAIL_LENGTH_LABELS,
   NAIL_SHAPE_LABELS,
-} from './ui/nail-studio-visualizer';
-import {
-  NAIL_COLORS,
   type HandPoseId,
   type NailFinishId,
   type NailLengthId,
@@ -21,13 +16,7 @@ import {
 
 const NailStudio3D = React.lazy(() => import('./ui/nail-studio-3d'));
 
-type Modality = (typeof BRAND.modalities)[number];
 type NailColor = (typeof NAIL_COLORS)[number];
-
-const MODALITY_LABELS = {
-  [BRAND.modalities[0]]: 'En estudio privado en Cali',
-  [BRAND.modalities[1]]: 'Servicio a domicilio en Cali',
-} as const satisfies Record<Modality, string>;
 
 const MIN_ZOOM_STEP = -2;
 const MAX_ZOOM_STEP = 3;
@@ -40,7 +29,7 @@ const focusClass =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF4F7]';
 
 const viewButtonClass =
-  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-[#FFF4F7] transition-colors hover:bg-[#FAE5ED]/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FFF4F7] disabled:cursor-default disabled:text-[#B99AA7] disabled:hover:bg-transparent';
+  'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#FFF4F7] transition-colors hover:bg-[#FAE5ED]/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FFF4F7] disabled:cursor-default disabled:text-[#B99AA7] disabled:hover:bg-transparent';
 
 class StageErrorBoundary extends React.Component<
   React.PropsWithChildren,
@@ -57,7 +46,7 @@ class StageErrorBoundary extends React.Component<
       return (
         <div
           role="status"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#391725] px-6 text-center"
         >
           <Hand
             aria-hidden="true"
@@ -66,9 +55,6 @@ class StageErrorBoundary extends React.Component<
           />
           <p className="font-display text-2xl font-medium text-[#FFF4F7]">
             Vista interactiva no disponible
-          </p>
-          <p className="max-w-[32ch] text-sm leading-relaxed text-[#EBD3DC]">
-            Puedes seguir personalizando tus uñas y reservar tu combinación.
           </p>
         </div>
       );
@@ -110,10 +96,10 @@ function ChoiceGroup<Id extends string>({
                 playSfx(sound);
                 onChange(id);
               }}
-              className={`min-h-11 min-w-11 cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm ${focusClass} ${
+              className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm ${focusClass} ${
                 selected
                   ? 'border-[#FAE5ED] bg-[#FAE5ED] text-[#2A0E1B]'
-                  : 'border-[#E7A9BA]/30 bg-[#24101B] text-[#F7E4E9] hover:border-[#E7A9BA]/60 hover:bg-[#341626]'
+                  : 'border-[#E7A9BA]/55 bg-[#24101B] text-[#F7E4E9] hover:border-[#E7A9BA]/75 hover:bg-[#341626]'
               }`}
             >
               {labels[id]}
@@ -125,11 +111,7 @@ function ChoiceGroup<Id extends string>({
   );
 }
 
-export function NailStudioSection({
-  onOpenBooking,
-}: {
-  onOpenBooking: (preset?: BookingPreset) => void;
-}) {
+export function NailStudioSection() {
   const lightId = React.useId();
   const stageRef = React.useRef<HTMLDivElement>(null);
 
@@ -138,15 +120,10 @@ export function NailStudioSection({
   const [shape, setShape] = React.useState<NailShapeId>('almond');
   const [length, setLength] = React.useState<NailLengthId>('medium');
   const [finish, setFinish] = React.useState<NailFinishId>('cat-eye');
-  const [activeColor, setActiveColor] = React.useState<NailColor>(
-    NAIL_COLORS[1],
-  );
+  const [activeColor, setActiveColor] = React.useState<NailColor>(NAIL_COLORS[1]);
   const [lightAngle, setLightAngle] = React.useState(0);
   const [zoomStep, setZoomStep] = React.useState(0);
   const [resetSignal, setResetSignal] = React.useState(0);
-  const [modality, setModality] = React.useState<Modality>(
-    BRAND.modalities[0],
-  );
 
   React.useEffect(() => {
     const node = stageRef.current;
@@ -171,17 +148,12 @@ export function NailStudioSection({
     return () => observer.disconnect();
   }, []);
 
-  const shapeLabel = NAIL_SHAPE_LABELS[shape];
-  const lengthLabel = NAIL_LENGTH_LABELS[length];
-  const finishLabel = NAIL_FINISH_LABELS[finish];
-  const poseLabel = HAND_POSE_LABELS[pose];
-
   const combination = [
-    shapeLabel,
-    lengthLabel,
+    NAIL_SHAPE_LABELS[shape],
+    NAIL_LENGTH_LABELS[length],
     activeColor.label,
-    finishLabel,
-    poseLabel,
+    NAIL_FINISH_LABELS[finish],
+    HAND_POSE_LABELS[pose],
   ].join(' · ');
 
   function adjustZoom(direction: -1 | 1) {
@@ -199,36 +171,6 @@ export function NailStudioSection({
     setResetSignal((signal) => signal + 1);
   }
 
-  function handleBooking() {
-    const service = 'Acrílicas';
-
-    const notes = [
-      'Mi combinación del probador 3D:',
-      `Forma: ${shapeLabel}`,
-      `Largo: ${lengthLabel}`,
-      `Color del gel: ${activeColor.label}`,
-      `Acabado: ${finishLabel}`,
-      `Pose de la mano: ${poseLabel}`,
-    ].join('\n');
-
-    playSfx('confirm');
-
-    try {
-      trackEvent('service_booking_click', {
-        service,
-        modality,
-        source: 'nail_studio_3d',
-        shape,
-        length,
-        color: activeColor.id,
-        finish,
-        pose,
-      });
-    } finally {
-      onOpenBooking({ service, modality, notes });
-    }
-  }
-
   return (
     <section
       id="probador-3d"
@@ -237,10 +179,6 @@ export function NailStudioSection({
     >
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
         <header className="mb-9 grid gap-4 sm:mb-12 lg:mb-14">
-          <p className="text-xs font-semibold tracking-wide text-[#F3BBD0]">
-            Experiencia interactiva · Estudio 3D
-          </p>
-
           <MaskedSplitText
             as="h2"
             text="Probador Interactivo de"
@@ -248,11 +186,6 @@ export function NailStudioSection({
             className="font-display text-4xl font-medium leading-[1.02] tracking-tight text-[#FFF4F7] sm:text-6xl"
             accentClassName="italic text-[#F3BBD0]"
           />
-
-          <p className="max-w-xl text-sm leading-relaxed text-[#EBD3DC] sm:text-base">
-            Cambia la pose de la mano, gira en 360° y combina forma, largo,
-            color y acabado en tiempo real.
-          </p>
         </header>
 
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
@@ -275,11 +208,11 @@ export function NailStudioSection({
                       >
                         <Hand
                           aria-hidden="true"
-                          className="size-8 text-[#F3BBD0] motion-safe:animate-pulse"
+                          className="size-8 text-[#FFF4F7] motion-safe:animate-pulse"
                           strokeWidth={1.5}
                         />
                         <p className="text-sm font-medium text-[#FFF4F7]">
-                          Preparando tu vista 3D…
+                          Preparando tu vista 3D.
                         </p>
                       </div>
                     }
@@ -296,14 +229,14 @@ export function NailStudioSection({
                       className="absolute inset-0 h-full w-full"
                     />
 
-                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md border border-[#F7E4E9]/18 bg-[#12070E]/75 px-2.5 py-1 text-[11px] font-medium text-[#FCEBF1] sm:left-4 sm:top-4">
-                      Arrastra en 360° · Pellizca para zoom
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md border border-[#F7E4E9]/18 bg-[#12070E] px-2.5 py-1 text-[11px] font-medium text-[#FCEBF1] sm:left-4 sm:top-4">
+                      Arrastra para girar · Pellizca para acercar o alejar
                     </span>
 
                     <div
                       role="group"
                       aria-label="Controles de vista"
-                      className="absolute bottom-3 right-3 z-10 flex items-center gap-0.5 rounded-full border border-[#E7A9BA]/30 bg-[#1B0B14]/82 p-1 backdrop-blur-md sm:bottom-4 sm:right-4"
+                      className="absolute bottom-3 right-3 z-10 flex items-center gap-0.5 rounded-full border border-[#E7A9BA]/30 bg-[#1B0B14] p-1 sm:bottom-4 sm:right-4"
                     >
                       <button
                         type="button"
@@ -425,7 +358,7 @@ export function NailStudioSection({
                         playSfx('chime');
                         setActiveColor(color);
                       }}
-                      className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 ${focusClass} ${
+                      className={`grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 ${focusClass} ${
                         selected
                           ? 'border-[#FFF4F7]'
                           : 'border-transparent hover:border-[#E7A9BA]/65'
@@ -433,7 +366,7 @@ export function NailStudioSection({
                     >
                       <span
                         aria-hidden="true"
-                        className="size-8 rounded-full border border-[#FFF4F7]/45"
+                        className="size-8 rounded-full border border-[#FFF4F7]/55"
                         style={{ backgroundColor: color.hex }}
                       />
                     </button>
@@ -480,26 +413,13 @@ export function NailStudioSection({
                   setLightAngle(event.currentTarget.valueAsNumber)
                 }
                 onPointerUp={() => playSfx('tap')}
-                className={`block min-h-11 w-full cursor-ew-resize rounded-sm accent-[#F3BBD0] ${focusClass}`}
+                className={`block min-h-[44px] w-full cursor-ew-resize rounded-sm accent-[#F3BBD0] ${focusClass}`}
               />
             </div>
 
-            <div className="grid gap-5 border-t border-[#E7A9BA]/20 pt-5">
-              <ChoiceGroup
-                legend="Modalidad"
-                labels={MODALITY_LABELS}
-                value={modality}
-                onChange={setModality}
-              />
-
-              <button
-                type="button"
-                onClick={handleBooking}
-                className={`inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#FAE5ED] px-5 py-3.5 text-center text-sm font-semibold leading-snug text-[#260D19] transition-colors duration-200 hover:bg-white active:bg-[#F3BBD0] sm:text-base ${focusClass}`}
-              >
-                Reservar esta combinación por WhatsApp
-              </button>
-            </div>
+            <p className="border-t border-[#E7A9BA]/20 pt-4 text-xs leading-relaxed text-[#EBD3DC]">
+              Simulador interactivo para explorar formas, largos, poses y acabados en 3D.
+            </p>
           </div>
         </div>
       </div>

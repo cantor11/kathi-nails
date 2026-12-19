@@ -49,7 +49,7 @@ export function HomePage() {
         <HorizontalAtelierTrack onOpenBooking={openBooking} />
         <PortfolioGallery onOpenBooking={openBooking} />
         <ServicesShowcase onOpenBooking={openBooking} />
-        <NailStudioSection onOpenBooking={openBooking} />
+        <NailStudioSection />
         <StudioAndDomicilio onOpenBooking={openBooking} />
       </main>
       <FinalCtaFooter

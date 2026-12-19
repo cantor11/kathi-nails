@@ -6,7 +6,6 @@ import { BRAND } from '@/config/brand';
 import { SERVICES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
-import { smoothScrollToHash } from '@/lib/smoothScroll';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, ServiceItem } from '@/types/kathi';
 
@@ -24,6 +23,11 @@ const CATEGORY_LABELS: Record<ServiceItem['category'], string> = {
   'esculpidas-gel': 'Esculpidas',
   esmaltado: 'Esmaltado',
   'mirada-belleza': 'Mirada',
+};
+
+const MODALITY_LABELS: Record<Modality, string> = {
+  [BRAND.modalities[0]]: 'En estudio',
+  [BRAND.modalities[1]]: 'Servicio a domicilio',
 };
 
 const lightFocus =
@@ -231,13 +235,13 @@ export function ServicesShowcase({
 
                                 <fieldset className="min-w-0">
                                   <legend className="mb-1.5 text-xs font-semibold text-[#F4C9D6]">
-                                    Modalidad
+                                    Modalidad (Solo Cali)
                                   </legend>
-                                  <div className="flex flex-wrap gap-2">
-                                    {BRAND.modalities.map((option, index) => (
+                                  <div className="grid grid-cols-2 gap-2">
+                                    {BRAND.modalities.map((option) => (
                                       <label
                                         key={option}
-                                        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[#C7899A] px-2.5 py-1.5 text-xs font-medium has-[:checked]:border-[#FFF5F8] has-[:checked]:bg-[#FFF5F8] has-[:checked]:text-[#381A27] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#FFF5F8]"
+                                        className="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[#C7899A] px-1.5 py-1.5 text-xs font-medium text-[#FFF5F8] sm:gap-2 sm:px-2.5 sm:text-sm has-[:checked]:border-[#FFF5F8] has-[:checked]:bg-[#FFF5F8] has-[:checked]:text-[#381A27] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#FFF5F8]"
                                       >
                                         <input
                                           type="radio"
@@ -250,7 +254,7 @@ export function ServicesShowcase({
                                           }}
                                           className="size-4 shrink-0 accent-[#6E2D40]"
                                         />
-                                        {index === 0 ? `En ${option.toLowerCase().replace('cali', 'Cali')}` : option}
+                                        {MODALITY_LABELS[option]}
                                       </label>
                                     ))}
                                   </div>
@@ -297,22 +301,6 @@ export function ServicesShowcase({
                 Vista real · {previewService.name}
               </figcaption>
             </figure>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#C7899A]/65 pt-3">
-              <p className="min-w-0 flex-1 basis-48 text-sm leading-snug">
-                Personaliza forma, largo, color y pose en nuestro estudio 3D.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('whoosh');
-                  smoothScrollToHash('#probador-3d', { forceSmooth: true });
-                }}
-                className={`min-h-11 cursor-pointer rounded-md border border-[#6E2D40] px-3 py-2 text-sm font-semibold text-[#381A27] hover:bg-[#FFF5F8] ${lightFocus}`}
-              >
-                Ir al Probador 3D
-              </button>
-            </div>
           </div>
         </div>
       </div>

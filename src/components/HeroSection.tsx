@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import { ArrowUpRight, ZoomIn } from 'lucide-react';
+import { ZoomIn } from 'lucide-react';
 import {
   motion,
   useMotionValue,
@@ -231,7 +231,6 @@ export function HeroSection({
   function handlePortfolioClick(event: MouseEvent<HTMLAnchorElement>) {
     if (!isPlainAnchorClick(event)) return;
     trackEvent('hero_portfolio_click');
-    playSfx('whoosh');
     if (document.getElementById('galeria')) {
       event.preventDefault();
       smoothScrollToHash('#galeria');
@@ -425,7 +424,6 @@ export function HeroSection({
                       className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#F7E4E9] px-6 py-3 text-sm font-semibold text-[#381A27] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.5)] transition-colors hover:bg-[#FFD4DE] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
                     >
                       Agendar mi cita por WhatsApp
-                      <ArrowUpRight aria-hidden="true" size={17} strokeWidth={1.7} />
                     </button>
                   </Magnetic>
                 </div>
@@ -435,7 +433,6 @@ export function HeroSection({
                   className="liquid-glass-dark pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFF1EB]/38 px-5 py-2.5 text-sm font-semibold text-[#FFF1EB] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
                 >
                   Ver portafolio
-                  <ArrowUpRight aria-hidden="true" size={15} strokeWidth={1.7} />
                 </a>
               </div>
             </div>
@@ -453,10 +450,10 @@ export function HeroSection({
               </motion.div>
 
               <motion.p
-                className="pointer-events-none absolute bottom-2 right-[6.5%] z-20 text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-[#552438] sm:text-xs"
+                className="pointer-events-none absolute inset-x-0 bottom-2 z-20 px-4 text-center text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-[#552438] sm:text-xs"
                 style={{ y: captionY, opacity: captionOpacity }}
               >
-                Arte artesanal · Cali, Colombia
+                Artesanal · Cali, Colombia
               </motion.p>
             </>
           )}

@@ -18,7 +18,7 @@ import type { BookingPreset } from '@/types/kathi';
 const MODALITIES = [
   {
     id: 'studio',
-    label: 'Estudio privado',
+    label: 'En estudio',
     modality: BRAND.modalities[0],
     title: 'Tu cita en el estudio',
     description:
@@ -27,7 +27,7 @@ const MODALITIES = [
   },
   {
     id: 'domicilio',
-    label: 'Domicilio en Cali',
+    label: 'Servicio a domicilio',
     modality: BRAND.modalities[1],
     title: 'Tu cita en casa',
     description:
@@ -150,10 +150,13 @@ export function StudioAndDomicilio({
               Elige dónde prefieres vivir tu cita de manicura personalizada en Cali.
             </p>
 
+            <p className="mt-7 mb-2 text-xs font-semibold tracking-wide text-[#F1BDC9]">
+              Modalidad (Solo Cali)
+            </p>
             <div
               role="group"
-              aria-label="Modalidad de la cita"
-              className="mt-7 grid w-full max-w-md grid-cols-2 gap-1 rounded-full border border-[#9D6578] bg-[#1D0A13] p-1"
+              aria-label="Modalidad (Solo Cali)"
+              className="grid w-full max-w-md grid-cols-2 gap-1 rounded-full border border-[#9D6578] bg-[#1D0A13] p-1"
             >
               {MODALITIES.map((option) => (
                 <button

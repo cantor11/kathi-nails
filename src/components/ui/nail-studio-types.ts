@@ -20,6 +20,33 @@ export type NailStudio3DProps = {
   className?: string;
 };
 
+export const HAND_POSE_LABELS = {
+  showcase: 'Exhibición',
+  straight: 'Recta',
+  claw: 'Garras',
+} as const satisfies Record<HandPoseId, string>;
+
+export const NAIL_SHAPE_LABELS = {
+  almond: 'Almendrada',
+  coffin: 'Coffin',
+  square: 'Cuadrada',
+  oval: 'Ovalada',
+} as const satisfies Record<NailShapeId, string>;
+
+export const NAIL_LENGTH_LABELS = {
+  short: 'Corto',
+  medium: 'Medio',
+  long: 'Largo',
+} as const satisfies Record<NailLengthId, string>;
+
+export const NAIL_FINISH_LABELS = {
+  'cat-eye': 'Ojo de Gato',
+  'chrome-oro': 'Chrome & Oro',
+  french: 'French',
+  'relieve-floral': 'Relieve Floral',
+  'vino-espejo': 'Vino Espejo',
+} as const satisfies Record<NailFinishId, string>;
+
 export const NAIL_COLORS = [
   { id: 'blush-milk', label: 'Blush Milk', hex: '#F6E3EA' },
   { id: 'rosa-cuarzo', label: 'Rosa Cuarzo', hex: '#E99EB4' },

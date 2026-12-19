@@ -75,6 +75,13 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
     wasOpenRef.current = open;
   }, [open, preset, reducedMotion]);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open || !open) return;
+
+    dialog.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errors, open]);
+
   const cardVariants: Variants = {
     hidden: {
       opacity: 0,
@@ -145,7 +152,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
   };
 
   const inputCls =
-    'w-full rounded-none border-b border-[#C27C92]/45 bg-transparent px-1 py-2.5 text-sm text-[#2A121C] placeholder:text-[#8E566C]/70 transition focus:border-[#6E2D40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]';
+    'w-full rounded-none border-b border-[#9B5B72] bg-transparent px-1 py-2.5 text-base sm:text-sm text-[#2A121C] placeholder:text-[#7D4359] transition focus:border-[#6E2D40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]';
 
   return (
     <dialog
@@ -248,10 +255,15 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 placeholder="Ej. Camila Torres"
+                aria-invalid={Boolean(errors.nombre)}
+                aria-describedby={
+                  errors.nombre ? 'booking-nombre-error' : undefined
+                }
                 className={inputCls}
               />
               {errors.nombre && (
                 <p
+                  id="booking-nombre-error"
                   className="mt-1.5 text-xs font-medium text-[#6E2D40]"
                   role="alert"
                 >
@@ -271,6 +283,10 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 id="booking-servicio"
                 value={servicio}
                 onChange={(e) => setServicio(e.target.value)}
+                aria-invalid={Boolean(errors.servicio)}
+                aria-describedby={
+                  errors.servicio ? 'booking-servicio-error' : undefined
+                }
                 className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
               >
                 {BRAND.servicesList.map((item) => (
@@ -281,6 +297,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               </select>
               {errors.servicio && (
                 <p
+                  id="booking-servicio-error"
                   className="mt-1.5 text-xs font-medium text-[#6E2D40]"
                   role="alert"
                 >
@@ -295,7 +312,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                   htmlFor="booking-modalidad"
                   className="block text-xs font-medium tracking-wide text-[#7D4359]"
                 >
-                  Modalidad
+                  Modalidad (Solo Cali)
                 </label>
                 <select
                   id="booking-modalidad"
@@ -304,6 +321,10 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                     setModalidad(
                       e.target.value as (typeof BRAND.modalities)[number],
                     )
+                  }
+                  aria-invalid={Boolean(errors.modalidad)}
+                  aria-describedby={
+                    errors.modalidad ? 'booking-modalidad-error' : undefined
                   }
                   className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
                 >
@@ -315,6 +336,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 </select>
                 {errors.modalidad && (
                   <p
+                    id="booking-modalidad-error"
                     className="mt-1.5 text-xs font-medium text-[#6E2D40]"
                     role="alert"
                   >
@@ -334,6 +356,10 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                   id="booking-horario"
                   value={horario}
                   onChange={(e) => setHorario(e.target.value)}
+                  aria-invalid={Boolean(errors.horario)}
+                  aria-describedby={
+                    errors.horario ? 'booking-horario-error' : undefined
+                  }
                   className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
                 >
                   {BRAND.scheduleHints.map((hint) => (
@@ -344,6 +370,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 </select>
                 {errors.horario && (
                   <p
+                    id="booking-horario-error"
                     className="mt-1.5 text-xs font-medium text-[#6E2D40]"
                     role="alert"
                   >
@@ -366,10 +393,15 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
                 placeholder="Cuéntanos largo, forma, colores o referencia."
+                aria-invalid={Boolean(errors.notas)}
+                aria-describedby={
+                  errors.notas ? 'booking-notas-error' : undefined
+                }
                 className={`${inputCls} resize-none`}
               />
               {errors.notas && (
                 <p
+                  id="booking-notas-error"
                   className="mt-1.5 text-xs font-medium text-[#6E2D40]"
                   role="alert"
                 >
@@ -395,6 +427,25 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 Cotizar y agendar por WhatsApp
               </button>
+
+              <div className="mt-4 text-center">
+                {/* brand.ts exposes the WhatsApp phone as whatsappDigits. */}
+                <a
+                  href={`https://wa.me/${BRAND.whatsappDigits}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    playSfx('tap');
+                    trackEvent('whatsapp_direct_click', {
+                      location: 'booking_drawer',
+                    });
+                  }}
+                  className="inline-block text-xs font-medium text-[#6E2D40] underline decoration-[#9B5B72] underline-offset-4 transition-colors hover:text-[#2A121C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                >
+                  O escríbenos directamente por WhatsApp sin mensaje previo
+                </a>
+              </div>
+
               <p className="mt-3 text-center text-xs text-[#7D4359]">
                 Recibirás cotización exacta según tu diseño y disponibilidad en Cali.
               </p>
