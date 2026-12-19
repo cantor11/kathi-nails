@@ -48,6 +48,28 @@ export function useSmoothScroll(): void {
     consumers += 1;
 
     if (consumers === 1) {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      if (window.location.pathname === '/' && window.location.hash) {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          window.location.pathname + window.location.search,
+        );
+      }
+      window.scrollTo(0, 0);
+
+      const handlePageShow = () => {
+        window.scrollTo(0, 0);
+        lenis?.scrollTo(0, { immediate: true });
+      };
+      const handleBeforeUnload = () => {
+        window.scrollTo(0, 0);
+      };
+      window.addEventListener('pageshow', handlePageShow);
+      window.addEventListener('beforeunload', handleBeforeUnload);
+
       const tick = (seconds: number) => lenis?.raf(seconds * 1000);
 
       const teardownLenis = () => {
@@ -73,6 +95,7 @@ export function useSmoothScroll(): void {
         });
         instance.on('scroll', ScrollTrigger.update);
         lenis = instance;
+        instance.scrollTo(0, { immediate: true });
         gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
       };
@@ -80,6 +103,8 @@ export function useSmoothScroll(): void {
       configure();
       const unsubscribe = subscribeMotion(configure);
       disposeSetup = () => {
+        window.removeEventListener('pageshow', handlePageShow);
+        window.removeEventListener('beforeunload', handleBeforeUnload);
         unsubscribe();
         teardownLenis();
       };
@@ -184,14 +209,6 @@ export function smoothScrollToHash(
       : 0;
     const top = Math.min(maxTop, Math.max(0, targetTop));
     const immediate = options?.forceSmooth === false && !isMotionEnabled();
-
-    if (window.location.hash !== url.hash) {
-      window.history.pushState(
-        window.history.state,
-        '',
-        url.pathname + url.search + url.hash,
-      );
-    }
 
     if (!immediate && Math.abs(window.scrollY - top) > 1) {
       playSfx('whoosh');

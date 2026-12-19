@@ -79,7 +79,7 @@ export function ExpandingStyleAccordion({
         <div
           aria-hidden="true"
           className={[
-            'pointer-events-none absolute inset-0 bg-[#1B0812]/45',
+            'pointer-events-none absolute inset-0 bg-[#1B0812]/62',
             'transition-opacity duration-300',
             isActive ? 'opacity-0' : 'opacity-100',
           ].join(' ')}

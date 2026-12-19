@@ -1,5 +1,4 @@
 import { useRef, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
 import {
   motion,
   useScroll,
@@ -199,10 +198,9 @@ export function FinalCtaFooter({
                   trackEvent('booking_open', { source: 'final_cta' });
                   onOpenBooking();
                 }}
-                className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1] sm:px-7"
+                className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1] sm:px-7"
               >
                 Agendar mi cita por WhatsApp
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
               </button>
             </Magnetic>
             <a

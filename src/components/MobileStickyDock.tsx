@@ -1,4 +1,4 @@
-import { Calendar, Image as ImageIcon, MessageCircle, Palette } from 'lucide-react';
+import { Image as ImageIcon, MessageCircle, Palette, UserRound } from 'lucide-react';
 import { motion } from 'motion/react';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -13,7 +13,7 @@ import type { BookingPreset } from '@/types/kathi';
 const DOCK_LINKS = [
   { href: '#servicios', label: 'Servicios', Icon: Palette },
   { href: '#galeria', label: 'Galería', Icon: ImageIcon },
-  { href: '#angie', label: 'Angie', Icon: Calendar },
+  { href: '#angie', label: 'Angie', Icon: UserRound },
 ] as const;
 
 const SECTION_HREFS = ['#inicio', '#historia', ...DOCK_LINKS.map(({ href }) => href)];

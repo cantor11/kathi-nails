@@ -13,47 +13,30 @@ export function IntroCurtain() {
   const [opening, setOpening] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const flourish = useRef<SVGPathElement>(null);
-  const percentage = useRef<HTMLSpanElement>(null);
-  const progress = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (reducedMotion || !root.current) return;
 
     let active = true;
-    const counter = { value: 0 };
-    const deadline = window.setTimeout(() => setFinished(true), 1200);
+    const deadline = window.setTimeout(() => setFinished(true), 1150);
 
     const scope = createScope({ root: root.current }).add(() => {
       if (flourish.current) {
         animate(createDrawable(flourish.current), {
           draw: ['0 0', '0 1'],
-          duration: 500,
+          duration: 460,
           ease: 'outCubic',
+          onComplete: () => {
+            if (!active) return;
+            setOpening(true);
+            void Promise.resolve()
+              .then(() => playSfx('intro'))
+              .catch(() => undefined);
+          },
         });
+      } else {
+        setOpening(true);
       }
-
-      animate(counter, {
-        value: 100,
-        duration: 520,
-        ease: 'linear',
-        onUpdate: () => {
-          if (percentage.current) {
-            percentage.current.textContent = `${String(Math.floor(counter.value)).padStart(2, '0')}%`;
-          }
-          if (progress.current) {
-            progress.current.style.transform = `scaleX(${counter.value / 100})`;
-          }
-        },
-        onComplete: () => {
-          if (!active) return;
-          if (percentage.current) percentage.current.textContent = '100%';
-          if (progress.current) progress.current.style.transform = 'scaleX(1)';
-          setOpening(true);
-          void Promise.resolve()
-            .then(() => playSfx('intro'))
-            .catch(() => undefined);
-        },
-      });
     });
 
     return () => {
@@ -128,18 +111,6 @@ export function IntroCurtain() {
               strokeLinecap="round"
             />
           </svg>
-          <span
-            ref={percentage}
-            className="font-mono text-xs tracking-[0.26em] text-[#F7E4E9] tabular-nums"
-          >
-            00%
-          </span>
-          <div className="mt-2.5 h-px w-full bg-[#FFEAEF]/25">
-            <span
-              ref={progress}
-              className="block h-full w-full origin-left scale-x-0 bg-[#F4D8B8] shadow-[0_0_12px_#F4D8B8]"
-            />
-          </div>
         </div>
       </motion.div>
     </div>

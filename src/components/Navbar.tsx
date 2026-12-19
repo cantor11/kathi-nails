@@ -135,8 +135,14 @@ export function Navbar({
       }
     }
 
+    const desktopQuery = window.matchMedia('(min-width: 768px)');
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
+    desktopQuery.addEventListener('change', handleViewportChange);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      desktopQuery.removeEventListener('change', handleViewportChange);
       document.removeEventListener('keydown', handleKeyDown);
       if (document.body.style.overflow === 'hidden') {
         document.body.style.overflow = previousOverflow;
@@ -169,13 +175,11 @@ export function Navbar({
     if (fromDrawer) {
       document.body.style.overflow = '';
       releaseScrollRef.current = true;
-      playSfx('whoosh');
       setMenuOpen(false);
       smoothScrollToHash(href, { delayMs: 280, forceSmooth: true });
       return;
     }
 
-    playSfx('whoosh');
     smoothScrollToHash(href, { forceSmooth: true });
   }
 
