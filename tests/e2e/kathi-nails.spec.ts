@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v5';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v6';
 
 const SERVICES = [
   'Acrílicas',
@@ -117,16 +117,20 @@ for (const vp of VIEWPORTS) {
         await page.screenshot({ path: `${SHOTS}\\${file}` });
       };
       if (vp.isMobile) {
-        await shotOffset('#historia', 10, 'mobile-chapters.png');
-        await shotOffset('#galeria', -20, 'mobile-gallery-carousel.png');
-        await shotOffset('#servicios', -20, 'mobile-services.png');
-        await shotOffset('#angie', -40, 'mobile-angie.png');
+        await shotOffset('#historia', 160, 'mobile-sticky-deck.png');
+        await shotOffset('#galeria', 60, 'mobile-filmstrip.png');
+        await shotOffset('#servicios', 340, 'mobile-nail-visualizer.png');
+        await shotOffset('#angie', -20, 'mobile-angie.png');
         await shotOffset('footer', -240, 'mobile-footer.png');
       } else {
-        await shotOffset('#historia', 20, 'desktop-chapters.png');
-        await shotOffset('#galeria', -20, 'desktop-gallery-carousel.png');
-        await shotOffset('#servicios', -20, 'desktop-services.png');
-        await shotOffset('#angie', -40, 'desktop-angie.png');
+        // capture mid-scroll hero aperture morph proving live scroll animation
+        await page.evaluate(() => window.scrollTo(0, 420));
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `${SHOTS}\\desktop-hero-morph.png` });
+        await shotOffset('#historia', 320, 'desktop-sticky-deck.png');
+        await shotOffset('#galeria', 80, 'desktop-filmstrip.png');
+        await shotOffset('#servicios', 40, 'desktop-nail-visualizer.png');
+        await shotOffset('#angie', -20, 'desktop-angie.png');
         await shotOffset('footer', -280, 'desktop-footer.png');
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForTimeout(500);
