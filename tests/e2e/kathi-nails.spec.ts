@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v7';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v8';
 
 const SERVICES = [
   'Acrílicas',
@@ -315,6 +315,35 @@ for (const vp of VIEWPORTS) {
     });
 
     if (vp.isMobile) {
+      test('mobile sidebar opens/closes smoothly and navigates under OS reduced-motion', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const errors = await gotoClean(page);
+        await page.waitForTimeout(1350);
+        await acceptCookies(page);
+
+        const openBtn = page.getByRole('button', { name: 'Abrir menú de navegación' });
+        await openBtn.click();
+        const drawer = page.locator('#navbar-drawer');
+        await expect(drawer).toBeVisible();
+        await page.waitForTimeout(480);
+        await page.screenshot({ path: `${SHOTS}\\mobile-drawer-open.png` });
+
+        // Pressing Enter on close button or clicking it closes smoothly
+        await drawer.getByRole('button', { name: 'Cerrar menú de navegación' }).click();
+        await expect(drawer).toBeHidden({ timeout: 2000 });
+
+        // Open again and select Servicios to verify smooth scroll glide
+        await openBtn.click();
+        await expect(drawer).toBeVisible();
+        await page.waitForTimeout(300);
+        await drawer.getByRole('link', { name: /Servicios/i }).click();
+        await expect(drawer).toBeHidden({ timeout: 2000 });
+        await page.waitForTimeout(1600);
+        const scrollY = await page.evaluate(() => window.scrollY);
+        expect(scrollY).toBeGreaterThan(400);
+        expect(errors).toEqual([]);
+      });
+
       test('touch targets >= 44px', async ({ page }) => {
         await gotoClean(page);
         await acceptCookies(page);
