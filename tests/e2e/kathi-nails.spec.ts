@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v8';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v9';
 
 const SERVICES = [
   'Acrílicas',
@@ -341,6 +341,21 @@ for (const vp of VIEWPORTS) {
         await page.waitForTimeout(1600);
         const scrollY = await page.evaluate(() => window.scrollY);
         expect(scrollY).toBeGreaterThan(400);
+
+        // Verify dragging vertically on the 3D canvas locks page scroll on mobile
+        const canvas = page.locator('#servicios canvas').first();
+        await canvas.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(500);
+        const box = await canvas.boundingBox();
+        expect(box).not.toBeNull();
+        const beforeY = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(box!.x + box!.width / 2 + 40, box!.y + box!.height / 2 - 70, { steps: 8 });
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+        const afterY = await page.evaluate(() => window.scrollY);
+        expect(Math.abs(afterY - beforeY)).toBeLessThan(10);
         expect(errors).toEqual([]);
       });
 
