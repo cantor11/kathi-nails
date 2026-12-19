@@ -8,7 +8,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { animate, createDrawable, createScope } from 'animejs';
-import { ArrowDownRight, MessageCircle } from 'lucide-react';
+import { ArrowDownRight, Check, Home, MapPin, MessageCircle } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { PORTFOLIO_ITEMS } from '../data/portfolio';
 import { trackEvent } from '../lib/analytics';
@@ -71,11 +71,11 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
       });
 
       animate('.kathi-brush-nib', {
-        opacity: [0, 1],
-        translateX: [-12, 0],
-        translateY: [6, 0],
-        duration: 620,
-        delay: 460,
+        opacity: [0.45, 1],
+        translateX: [-8, 0],
+        translateY: [4, 0],
+        duration: 480,
+        delay: 220,
         ease: 'outCubic',
       });
     });
@@ -221,18 +221,19 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
             </a>
           </div>
 
-          <dl className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-[#C27C92]/35 pt-5 text-xs font-medium text-[#5B293B] sm:text-sm">
-            <div>
+          <dl className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-[#C27C92]/35 pt-5 text-xs font-medium text-[#5B293B] sm:text-sm">
+            <div className="inline-flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#6E2D40]" aria-hidden="true" />
               <dt className="sr-only">Ubicación</dt>
               <dd>{BRAND.city}</dd>
             </div>
-            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#98546D]" />
-            <div>
+            <div className="inline-flex items-center gap-1.5">
+              <Home className="h-3.5 w-3.5 shrink-0 text-[#6E2D40]" aria-hidden="true" />
               <dt className="sr-only">Modalidad</dt>
               <dd>Estudio privado y a domicilio</dd>
             </div>
-            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-[#98546D]" />
-            <div>
+            <div className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 shrink-0 text-[#6E2D40]" aria-hidden="true" />
               <dt className="sr-only">Durabilidad</dt>
               <dd>Hasta 3 semanas de duración</dd>
             </div>
@@ -244,38 +245,38 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
           ref={stageRef}
           onPointerMove={handleStagePointerMove}
           onPointerLeave={handleStagePointerLeave}
-          className="preserve-3d relative mx-auto w-full max-w-[440px] lg:col-span-6 lg:max-w-[520px]"
+          className="preserve-3d relative mx-auto w-full max-w-[440px] pb-8 sm:pb-10 lg:col-span-6 lg:max-w-[520px]"
         >
-          {/* Glossy stacked Velvet Palette arches behind the photographic capsule */}
+          {/* Glossy stacked Velvet Palette arches symmetrically crowning the photographic capsule */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-5 right-2 left-2 flex flex-col gap-2 sm:-top-7 sm:right-6 sm:left-6"
+            className="pointer-events-none absolute top-0 right-0 left-0 mx-auto flex w-[88%] flex-col items-center sm:w-[82%]"
           >
             <div
-              className="ml-auto h-10 w-[86%] rounded-full"
+              className="h-7 w-[68%] rounded-t-full"
               style={{
                 background:
                   'linear-gradient(180deg, #4D2436 0%, #381A27 100%)',
                 boxShadow:
-                  'inset 0 1px 0 rgba(255,249,251,0.32), 0 12px 24px -10px rgba(56,26,39,0.45)',
+                  'inset 0 1px 0 rgba(255,249,251,0.3), 0 10px 22px -10px rgba(56,26,39,0.4)',
               }}
             />
             <div
-              className="ml-auto h-10 w-[92%] rounded-full"
+              className="-mt-3.5 h-8 w-[80%] rounded-t-full"
               style={{
                 background:
                   'linear-gradient(180deg, #83384E 0%, #6E2D40 100%)',
                 boxShadow:
-                  'inset 0 1px 0 rgba(255,249,251,0.34), 0 12px 24px -10px rgba(110,45,64,0.4)',
+                  'inset 0 1px 0 rgba(255,249,251,0.34), 0 10px 22px -10px rgba(110,45,64,0.35)',
               }}
             />
             <div
-              className="ml-auto h-10 w-[96%] rounded-full"
+              className="-mt-3.5 h-8 w-[90%] rounded-t-full"
               style={{
                 background:
                   'linear-gradient(180deg, #AC6881 0%, #98546D 100%)',
                 boxShadow:
-                  'inset 0 1px 0 rgba(255,249,251,0.42), 0 12px 24px -10px rgba(152,84,109,0.34)',
+                  'inset 0 1px 0 rgba(255,249,251,0.42), 0 10px 22px -10px rgba(152,84,109,0.3)',
               }}
             />
           </div>
@@ -292,7 +293,7 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
                     transformStyle: 'preserve-3d',
                   }
             }
-            className="relative z-10 pt-10 sm:pt-12"
+            className="relative z-10 pt-10 sm:pt-11"
           >
             {/* Primary LCP Velvet Capsule */}
             <figure
@@ -319,9 +320,10 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#FFF9FB]/30 to-transparent"
                 />
-                <figcaption className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2 rounded-full bg-[#381A27]/88 px-4 py-2 text-xs font-medium text-[#FFF9FB] backdrop-blur-sm">
+                <figcaption className="absolute top-3.5 left-3.5 inline-flex max-w-[66%] items-center gap-2 rounded-full bg-[#381A27]/88 px-3.5 py-1.5 text-xs font-medium text-[#FFF9FB] backdrop-blur-sm">
                   <span className="truncate">{featuredSets.primary.styleTag}</span>
-                  <span className="shrink-0 text-[#E7A9BA]">Trabajo real</span>
+                  <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-[#E7A9BA]" />
+                  <span className="shrink-0 text-[#E7A9BA]">Real</span>
                 </figcaption>
               </div>
             </figure>
@@ -342,13 +344,13 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
               }
               whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
               aria-label={`Cotizar un diseño similar a ${featuredSets.wine.title}`}
-              className="group absolute top-4 right-0 z-20 flex w-[136px] flex-col overflow-hidden rounded-[1.75rem] border border-[#FFF9FB]/85 bg-[#FFF9FB] p-1.5 text-left shadow-[0_20px_40px_-16px_rgba(56,26,39,0.34)] transition-transform duration-300 hover:-translate-y-1 sm:top-6 sm:w-[154px]"
+              className="group absolute top-4 right-0 z-20 flex w-[132px] flex-col overflow-hidden rounded-[1.75rem] border border-[#FFF9FB]/85 bg-[#FFF9FB] p-1.5 text-left shadow-[0_20px_40px_-16px_rgba(56,26,39,0.34)] transition-transform duration-300 hover:-translate-y-1 sm:top-6 sm:w-[152px]"
             >
               <div className="aspect-square w-full overflow-hidden rounded-[1.35rem]">
                 <img
                   src={featuredSets.wine.src480}
                   srcSet={`${featuredSets.wine.src480} 480w, ${featuredSets.wine.src960} 960w`}
-                  sizes="154px"
+                  sizes="152px"
                   width={featuredSets.wine.width}
                   height={featuredSets.wine.height}
                   alt={featuredSets.wine.alt}
@@ -377,7 +379,7 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
               }
               whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
               aria-label={`Cotizar un diseño similar a ${featuredSets.lace.title}`}
-              className="group absolute -bottom-4 left-0 z-20 flex max-w-[235px] items-center gap-3 rounded-full border border-[#C27C92]/45 bg-[#381A27] p-2 pr-4 text-left text-[#F7E4E9] shadow-[0_20px_42px_-16px_rgba(56,26,39,0.5)] transition-transform duration-300 hover:-translate-y-1 sm:max-w-[258px]"
+              className="group absolute -bottom-7 left-0 z-20 flex max-w-[235px] items-center gap-3 rounded-full border border-[#C27C92]/45 bg-[#381A27] p-2 pr-4 text-left text-[#F7E4E9] shadow-[0_20px_42px_-16px_rgba(56,26,39,0.5)] transition-transform duration-300 hover:-translate-y-1 sm:-bottom-8 sm:max-w-[260px]"
             >
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#E7A9BA]/60">
                 <img
@@ -402,12 +404,12 @@ export function HeroSection({ onOpenBooking }: HeroSectionProps) {
             </motion.button>
 
             {/* Subtle desktop-only cat-eye accent capsule */}
-            <div className="absolute -right-2 bottom-10 z-20 hidden w-[112px] overflow-hidden rounded-full border border-[#FFF9FB]/85 bg-[#FFF9FB] p-1.5 shadow-[0_18px_36px_-14px_rgba(56,26,39,0.28)] sm:block">
+            <div className="absolute -right-1 bottom-4 z-20 hidden w-[108px] overflow-hidden rounded-full border border-[#FFF9FB]/85 bg-[#FFF9FB] p-1.5 shadow-[0_18px_36px_-14px_rgba(56,26,39,0.28)] sm:block">
               <div className="aspect-square overflow-hidden rounded-full">
                 <img
                   src={featuredSets.catEye.src480}
                   srcSet={`${featuredSets.catEye.src480} 480w, ${featuredSets.catEye.src960} 960w`}
-                  sizes="112px"
+                  sizes="108px"
                   width={featuredSets.catEye.width}
                   height={featuredSets.catEye.height}
                   alt={featuredSets.catEye.alt}

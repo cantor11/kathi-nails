@@ -21,12 +21,12 @@ export function CookieBanner({ open, onClose }: CookieBannerProps) {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs leading-relaxed text-[#381A27] sm:text-sm">
-          Usamos cookies esenciales y medicion opcional para mejorar tu experiencia. Consulta nuestra{' '}
+          Usamos cookies esenciales y medición opcional para mejorar tu experiencia. Consulta nuestra{' '}
           <Link
             to="/privacidad"
             className="font-semibold text-[#6E2D40] underline underline-offset-2"
           >
-            Politica de Privacidad
+            Política de Privacidad
           </Link>
           .
         </p>

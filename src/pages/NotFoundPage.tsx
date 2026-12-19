@@ -5,8 +5,8 @@ import { useDocumentMeta } from '../lib/useDocumentMeta';
 
 export function NotFoundPage() {
   useDocumentMeta({
-    title: 'Pagina no encontrada | Kathi Nails',
-    description: 'La pagina que buscas no esta disponible en Kathi Nails.',
+    title: 'Página no encontrada | Kathi Nails',
+    description: 'La página que buscas no está disponible en Kathi Nails.',
     path: '/404',
   });
 
@@ -16,7 +16,7 @@ export function NotFoundPage() {
         Error 404
       </span>
       <h1 className="mt-3 font-display text-5xl font-semibold text-[#381A27] sm:text-6xl">
-        Pagina no encontrada
+        Página no encontrada
       </h1>
       <p className="mt-4 max-w-md text-sm leading-relaxed text-[#98546D] sm:text-base">
         La ruta que intentas abrir no existe o fue movida. Puedes volver al

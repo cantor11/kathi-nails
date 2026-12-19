@@ -83,7 +83,6 @@ export function ScrollytellingCraft({
 }: ScrollytellingCraftProps) {
   const shouldReduceMotion = useReducedMotion();
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
-  const [supportsViewTimeline, setSupportsViewTimeline] = useState(false);
 
   const beatRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const timelineRef = useRef<HTMLDivElement | null>(null);
@@ -96,14 +95,6 @@ export function ScrollytellingCraft({
       }
     }
     return map;
-  }, []);
-
-  useEffect(() => {
-    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
-      setSupportsViewTimeline(
-        CSS.supports('(animation-timeline: view()) and (animation-range: entry)'),
-      );
-    }
   }, []);
 
   // Scroll-driven beat synchronization for Act 1 sticky stage
@@ -134,12 +125,12 @@ export function ScrollytellingCraft({
     return () => observer.disconnect();
   }, []);
 
-  // Scroll-linked timeline progress for Act 3 (fallback when CSS view() isn't used & motion allowed)
+  // Scroll-linked timeline progress for Act 3 (always starts visibly anchored at 0.24)
   const { scrollYProgress: timelineProgress } = useScroll({
     target: timelineRef,
-    offset: ['start 82%', 'end 52%'],
+    offset: ['start 85%', 'end 55%'],
   });
-  const lineScaleX = useTransform(timelineProgress, [0, 1], [0.12, 1]);
+  const lineScaleX = useTransform(timelineProgress, [0, 1], [0.24, 1]);
 
   const activeBeat = ACT_ONE_BEATS[activeBeatIndex] ?? ACT_ONE_BEATS[0];
   const activePortfolioItem =
@@ -147,9 +138,10 @@ export function ScrollytellingCraft({
     PORTFOLIO_ITEMS.find((item) => item.featuredHero) ??
     PORTFOLIO_ITEMS[0];
 
-  const useMotionFallbackReveal = !supportsViewTimeline && !shouldReduceMotion;
-  const cssScrollRevealClass =
-    supportsViewTimeline && !shouldReduceMotion ? 'scroll-reveal-card' : '';
+  // Exponential ease-out from an already-visible default (never opacity: 0 before entering range)
+  const cardInitial = shouldReduceMotion ? false : { opacity: 0.94, y: 14 };
+  const cardInView = shouldReduceMotion ? undefined : { opacity: 1, y: 0 };
+  const cardViewport = { once: true, amount: 'some' as const };
 
   return (
     <section
@@ -293,7 +285,7 @@ export function ScrollytellingCraft({
               {ACT_ONE_BEATS.map((beat, idx) => {
                 const isActive = idx === activeBeatIndex;
                 return (
-                  <button
+                  <motion.button
                     key={beat.id}
                     ref={(node) => {
                       beatRefs.current[idx] = node;
@@ -302,7 +294,16 @@ export function ScrollytellingCraft({
                     type="button"
                     onClick={() => setActiveBeatIndex(idx)}
                     aria-pressed={isActive}
-                    className={`w-full rounded-[1.5rem] border p-5 text-left transition-[background-color,border-color,box-shadow] duration-300 ${cssScrollRevealClass} ${
+                    initial={cardInitial}
+                    whileInView={cardInView}
+                    viewport={cardViewport}
+                    transition={{
+                      duration: 0.4,
+                      delay: idx * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                    className={`w-full rounded-[1.5rem] border p-5 text-left transition-[background-color,border-color,box-shadow] duration-300 ${
                       isActive
                         ? 'border-[#98546D]/60 bg-[#F7E4E9] shadow-[0_14px_32px_-18px_rgba(110,45,64,0.34)]'
                         : 'border-[#E7A9BA]/55 bg-[#FFF9FB] hover:border-[#C27C92]/70 hover:bg-[#F7E4E9]/45'
@@ -325,7 +326,7 @@ export function ScrollytellingCraft({
                     <p className="mt-2 text-sm leading-relaxed text-[#4A2232]">
                       {beat.copy}
                     </p>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -370,14 +371,12 @@ export function ScrollytellingCraft({
           {/* Asymmetrical 2.5D velvet + silk staggered composition */}
           <div className="mt-10 grid gap-5 lg:grid-cols-12">
             <motion.article
-              initial={useMotionFallbackReveal ? { opacity: 0, y: 20 } : false}
-              whileInView={
-                useMotionFallbackReveal ? { opacity: 1, y: 0 } : undefined
-              }
-              viewport={{ once: true, amount: 0.25 }}
+              initial={cardInitial}
+              whileInView={cardInView}
+              viewport={cardViewport}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-              className={`sheen-surface flex flex-col justify-between rounded-[2rem] border border-[#98546D]/40 bg-[#381A27] p-7 text-[#F7E4E9] shadow-[0_24px_48px_-20px_rgba(56,26,39,0.45)] sm:p-8 lg:col-span-6 ${cssScrollRevealClass}`}
+              className="sheen-surface flex flex-col justify-between rounded-[2rem] border border-[#98546D]/40 bg-[#381A27] p-7 text-[#F7E4E9] shadow-[0_24px_48px_-20px_rgba(56,26,39,0.45)] sm:p-8 lg:col-span-6"
             >
               <div>
                 <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#C27C92]/40 bg-[#6E2D40] text-[#F7E4E9]">
@@ -412,20 +411,16 @@ export function ScrollytellingCraft({
 
             <div className="grid gap-5 lg:col-span-6">
               <motion.article
-                initial={
-                  useMotionFallbackReveal ? { opacity: 0, y: 20 } : false
-                }
-                whileInView={
-                  useMotionFallbackReveal ? { opacity: 1, y: 0 } : undefined
-                }
-                viewport={{ once: true, amount: 0.25 }}
+                initial={cardInitial}
+                whileInView={cardInView}
+                viewport={cardViewport}
                 transition={{
                   duration: 0.45,
-                  delay: 0.08,
+                  delay: 0.06,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                className={`sheen-surface rounded-[2rem] border border-[#C27C92]/35 bg-[#F7E4E9] p-6 shadow-[0_18px_40px_-20px_rgba(110,45,64,0.22)] sm:p-7 ${cssScrollRevealClass}`}
+                className="sheen-surface rounded-[2rem] border border-[#C27C92]/35 bg-[#F7E4E9] p-6 shadow-[0_18px_40px_-20px_rgba(110,45,64,0.22)] sm:p-7"
               >
                 <div className="flex items-start gap-4">
                   <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF9FB] text-[#6E2D40] shadow-xs">
@@ -445,20 +440,16 @@ export function ScrollytellingCraft({
               </motion.article>
 
               <motion.article
-                initial={
-                  useMotionFallbackReveal ? { opacity: 0, y: 20 } : false
-                }
-                whileInView={
-                  useMotionFallbackReveal ? { opacity: 1, y: 0 } : undefined
-                }
-                viewport={{ once: true, amount: 0.25 }}
+                initial={cardInitial}
+                whileInView={cardInView}
+                viewport={cardViewport}
                 transition={{
                   duration: 0.45,
-                  delay: 0.14,
+                  delay: 0.12,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                className={`sheen-surface rounded-[2rem] border border-[#C27C92]/40 bg-[#FFF9FB] p-6 shadow-[0_18px_40px_-20px_rgba(56,26,39,0.16)] sm:p-7 ${cssScrollRevealClass}`}
+                className="sheen-surface rounded-[2rem] border border-[#C27C92]/40 bg-[#FFF9FB] p-6 shadow-[0_18px_40px_-20px_rgba(56,26,39,0.16)] sm:p-7"
               >
                 <div className="flex items-start gap-4">
                   <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F7E4E9] text-[#6E2D40]">
@@ -521,19 +512,15 @@ export function ScrollytellingCraft({
               {DURABILITY_WEEKS.map((item, idx) => (
                 <motion.li
                   key={item.week}
-                  initial={
-                    useMotionFallbackReveal ? { opacity: 0, y: 18 } : false
-                  }
-                  whileInView={
-                    useMotionFallbackReveal ? { opacity: 1, y: 0 } : undefined
-                  }
-                  viewport={{ once: true, amount: 0.25 }}
+                  initial={cardInitial}
+                  whileInView={cardInView}
+                  viewport={cardViewport}
                   transition={{
                     duration: 0.42,
-                    delay: idx * 0.08,
+                    delay: idx * 0.07,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`rounded-[1.6rem] border border-[#FFF9FB]/90 bg-[#FFF9FB] p-6 shadow-[0_14px_30px_-18px_rgba(56,26,39,0.16)] ${cssScrollRevealClass}`}
+                  className="rounded-[1.6rem] border border-[#FFF9FB]/90 bg-[#FFF9FB] p-6 shadow-[0_14px_30px_-18px_rgba(56,26,39,0.16)]"
                 >
                   <span className="inline-flex rounded-full bg-[#6E2D40] px-3.5 py-1 text-xs font-semibold text-[#F7E4E9]">
                     {item.week}

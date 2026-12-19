@@ -8,10 +8,10 @@ export const bookingFormSchema = z.object({
   nombre: z
     .string()
     .trim()
-    .min(2, 'Ingresa tu nombre para personalizar la cotizacion.')
+    .min(2, 'Ingresa tu nombre para personalizar la cotización.')
     .max(80, 'El nombre es demasiado largo.'),
   servicio: z.enum(BRAND.servicesList, {
-    errorMap: () => ({ message: 'Selecciona un servicio valido.' }),
+    errorMap: () => ({ message: 'Selecciona un servicio válido.' }),
   }),
   modalidad: z.enum(BRAND.modalities, {
     errorMap: () => ({ message: 'Selecciona una modalidad.' }),
@@ -29,7 +29,7 @@ export const bookingFormSchema = z.object({
     .default(''),
   website: z
     .string()
-    .max(0, 'Solicitud no valida.')
+    .max(0, 'Solicitud no válida.')
     .optional()
     .default(''),
 });
@@ -74,7 +74,7 @@ export function buildWhatsAppUrl(data: BookingSchemaOutput): string {
 
   const lines = [
     `Hola Angie, soy ${nombre}.`,
-    `Me gustaria cotizar y agendar: ${servicio}.`,
+    `Me gustaría cotizar y agendar: ${servicio}.`,
     `Modalidad: ${modalidad}.`,
     `Horario preferido: ${horario}.`,
   ];

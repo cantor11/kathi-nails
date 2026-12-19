@@ -145,7 +145,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#98546D]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Cotizacion personalizada
+            Cotización personalizada
           </span>
           <h2
             id="booking-drawer-title"
@@ -204,7 +204,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             htmlFor="booking-servicio"
             className="mb-1.5 block text-sm font-medium text-[#381A27]"
           >
-            Servicio de interes
+            Servicio de interés
           </label>
           <select
             id="booking-servicio"
@@ -323,7 +323,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             Cotizar y agendar por WhatsApp
           </button>
           <p className="mt-2.5 text-center text-xs text-[#98546D]">
-            Sin precios fijos: recibiras cotizacion exacta segun tu diseño y disponibilidad en Cali.
+            Sin precios fijos: recibirás cotización exacta según tu diseño y disponibilidad en Cali.
           </p>
         </div>
       </form>

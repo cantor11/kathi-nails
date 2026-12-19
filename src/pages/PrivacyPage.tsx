@@ -5,9 +5,9 @@ import { useDocumentMeta } from '../lib/useDocumentMeta';
 
 export function PrivacyPage() {
   useDocumentMeta({
-    title: 'Politica de Privacidad y Habeas Data | Kathi Nails',
+    title: 'Política de Privacidad y Habeas Data | Kathi Nails',
     description:
-      'Politica de tratamiento de datos personales bajo la Ley 1581 de 2012 de Colombia para Kathi Nails en Cali.',
+      'Política de tratamiento de datos personales bajo la Ley 1581 de 2012 de Colombia para Kathi Nails en Cali.',
     path: '/privacidad',
   });
 
@@ -22,7 +22,7 @@ export function PrivacyPage() {
       </Link>
 
       <h1 className="mt-6 font-display text-4xl font-semibold text-[#381A27] sm:text-5xl">
-        Politica de Privacidad y Habeas Data
+        Política de Privacidad y Habeas Data
       </h1>
       <p className="mt-3 text-sm text-[#98546D]">
         Kathi Nails — Responsable: {BRAND.owner} | Cali, Colombia
@@ -48,7 +48,7 @@ export function PrivacyPage() {
           </h2>
           <p className="mt-2">
             El formulario web prepara un mensaje directo hacia WhatsApp (
-            {BRAND.whatsappDisplay}) con tu nombre, servicio de interes,
+            {BRAND.whatsappDisplay}) con tu nombre, servicio de interés,
             modalidad y preferencia horaria. No vendemos ni cedemos tus datos a
             terceros.
           </p>
@@ -59,7 +59,7 @@ export function PrivacyPage() {
             3. Derechos del titular
           </h2>
           <p className="mt-2">
-            Puedes conocer, actualizar, rectificar o solicitar la supresion de
+            Puedes conocer, actualizar, rectificar o solicitar la supresión de
             tus datos personales escribiendo al correo{' '}
             <a
               href={`mailto:${BRAND.email}`}

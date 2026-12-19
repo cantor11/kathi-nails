@@ -9,4 +9,14 @@ export default defineConfig({
       '@': '/src',
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          motion: ['motion'],
+          router: ['react-router-dom'],
+        },
+      },
+    },
+  },
 });

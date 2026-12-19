@@ -30,6 +30,71 @@ const SHORT_TAB_LABELS: Record<PortfolioCategory, string> = {
   reels: 'Reels',
 };
 
+function getPhotoTileClasses(index: number, totalPhotos: number): {
+  spanClass: string;
+  sizes: string;
+} {
+  // Guarantee zero orphan tiles across 2-col mobile, 3-col tablet, and 4-col desktop:
+  // - 19 photos (Todos): item 0 spans 2 cols on mobile & desktop (2 + 18 = 20 -> 10 mobile rows, 5 desktop rows),
+  //   and items 0 & 1 span 2 cols on md 3-col (2 + 2 + 17 = 21 -> 7 tablet rows).
+  // - 8 photos (3D Floral): 8 is divisible by 2 and 4; on md 3-col item 0 spans 2 cols (9 -> 3 rows).
+  // - 6 photos (Coquette): 6 is divisible by 2 and 3; on lg 4-col items 0 & 1 span 2 cols (8 -> 2 rows).
+  // - 5 photos (Chrome & Gold): item 0 spans 2 cols on mobile (6 -> 3 rows), item 0 spans 2 cols on md (6 -> 2 rows),
+  //   and items 0, 1, 2 span 2 cols on lg 4-col (8 -> 2 rows).
+  if (totalPhotos === 19) {
+    if (index === 0) {
+      return {
+        spanClass:
+          'col-span-2 aspect-[16/10] md:col-span-2 md:aspect-auto md:min-h-[19rem] lg:col-span-2',
+        sizes: '(max-width: 767px) 92vw, (max-width: 1023px) 62vw, 47vw',
+      };
+    }
+    if (index === 1) {
+      return {
+        spanClass:
+          'col-span-1 aspect-[4/5] md:col-span-2 md:aspect-auto md:min-h-[19rem] lg:col-span-1 lg:aspect-[4/5] lg:min-h-0',
+        sizes: '(max-width: 767px) 46vw, (max-width: 1023px) 62vw, 23vw',
+      };
+    }
+  } else if (totalPhotos === 8) {
+    if (index === 0) {
+      return {
+        spanClass:
+          'col-span-1 aspect-[4/5] md:col-span-2 md:aspect-auto md:min-h-[19rem] lg:col-span-1 lg:aspect-[4/5] lg:min-h-0',
+        sizes: '(max-width: 767px) 46vw, (max-width: 1023px) 62vw, 23vw',
+      };
+    }
+  } else if (totalPhotos === 6) {
+    if (index === 0 || index === 1) {
+      return {
+        spanClass:
+          'col-span-1 aspect-[4/5] lg:col-span-2 lg:aspect-[16/10]',
+        sizes: '(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 47vw',
+      };
+    }
+  } else if (totalPhotos === 5) {
+    if (index === 0) {
+      return {
+        spanClass:
+          'col-span-2 aspect-[16/10] md:col-span-2 lg:col-span-2',
+        sizes: '(max-width: 767px) 92vw, (max-width: 1023px) 62vw, 47vw',
+      };
+    }
+    if (index === 1 || index === 2) {
+      return {
+        spanClass:
+          'col-span-1 aspect-[4/5] lg:col-span-2 lg:aspect-[16/10]',
+        sizes: '(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 47vw',
+      };
+    }
+  }
+
+  return {
+    spanClass: 'col-span-1 aspect-[4/5]',
+    sizes: '(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 23vw',
+  };
+}
+
 interface ReelTileProps {
   item: PortfolioItem;
   prefersReducedMotion: boolean;
@@ -105,7 +170,7 @@ function ReelTile({
   };
 
   return (
-    <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#E7A9BA]/55 bg-[#381A27] shadow-[0_14px_34px_-16px_rgba(56,26,39,0.2)] sm:rounded-3xl">
+    <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#E7A9BA]/55 bg-[#381A27] shadow-[0_14px_34px_-16px_rgba(56,26,39,0.2)] sm:aspect-[16/11] sm:rounded-3xl">
       <button
         type="button"
         onClick={() => onOpenLightbox(item)}
@@ -127,15 +192,15 @@ function ReelTile({
           {...({ loading: 'lazy' } as Record<string, unknown>)}
           className="h-full w-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-[1.03]"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#381A27]/85 via-[#381A27]/15 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#381A27]/95 via-[#381A27]/40 to-transparent" />
         <div className="pointer-events-none absolute top-2.5 left-2.5 sm:top-3.5 sm:left-3.5">
-          <span className="inline-flex items-center rounded-full bg-[#381A27]/85 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#F7E4E9]">
+          <span className="inline-flex items-center rounded-full bg-[#381A27]/88 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#FFF9FB]">
             Reel real
           </span>
         </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 pr-14 sm:p-4 sm:pr-16">
-          <p className="text-[11px] font-medium text-[#F7E4E9]/85">{item.styleTag}</p>
-          <p className="mt-0.5 line-clamp-2 font-display text-base font-semibold leading-snug text-[#FFF9FB] sm:text-lg">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-5">
+          <p className="text-[11px] font-medium text-[#F7E4E9]">{item.styleTag}</p>
+          <p className="mt-0.5 font-display text-[0.98rem] font-semibold leading-[1.22] text-[#FFF9FB] sm:text-xl sm:leading-snug">
             {item.title}
           </p>
         </div>
@@ -148,7 +213,7 @@ function ReelTile({
           isPlaying ? `Pausar video ${item.title}` : `Reproducir video ${item.title}`
         }
         aria-pressed={isPlaying}
-        className="absolute right-2.5 bottom-2.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F7E4E9]/35 bg-[#381A27]/85 text-[#FFF9FB] shadow-[0_8px_20px_-6px_rgba(56,26,39,0.5)] transition-colors hover:bg-[#6E2D40] sm:right-3.5 sm:bottom-3.5"
+        className="absolute top-2.5 right-2.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#F7E4E9]/40 bg-[#381A27]/88 text-[#FFF9FB] shadow-[0_8px_20px_-6px_rgba(56,26,39,0.5)] transition-colors hover:bg-[#6E2D40] sm:top-3.5 sm:right-3.5"
       >
         {isPlaying ? (
           <Pause className="h-4 w-4" aria-hidden="true" />
@@ -184,6 +249,9 @@ export function PortfolioGallery({ onOpenBooking }: PortfolioGalleryProps) {
     activeFilter === 'all'
       ? PORTFOLIO_ITEMS
       : PORTFOLIO_ITEMS.filter((item) => item.category === activeFilter);
+
+  const photoItems = filteredItems.filter((item) => item.type === 'image');
+  const reelItems = filteredItems.filter((item) => item.type === 'video');
 
   const selectedIndex =
     selectedId === null
@@ -279,7 +347,7 @@ export function PortfolioGallery({ onOpenBooking }: PortfolioGalleryProps) {
       dialog.close();
     }
     setSelectedId(null);
-    onOpenBooking({ notes: 'Me encanto el diseño: ' + item.title });
+    onOpenBooking({ notes: 'Me encantó el diseño: ' + item.title });
   };
 
   const filterTabs: { id: GalleryFilter; label: string; count: number }[] = [
@@ -372,75 +440,87 @@ export function PortfolioGallery({ onOpenBooking }: PortfolioGalleryProps) {
           </p>
         )}
 
-        <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-          {filteredItems.map((item) => {
-            if (item.type === 'video') {
-              return (
-                <ReelTile
-                  key={item.id}
-                  item={item}
-                  prefersReducedMotion={Boolean(
-                    prefersReducedMotion || shouldReduceMotion,
-                  )}
-                  onOpenLightbox={handleOpenLightbox}
-                />
+        {photoItems.length > 0 && (
+          <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+            {photoItems.map((item, index) => {
+              const srcSet =
+                item.src480 && item.src960
+                  ? `${item.src480} 480w, ${item.src960} 960w`
+                  : undefined;
+              const { spanClass, sizes } = getPhotoTileClasses(
+                index,
+                photoItems.length,
               );
-            }
 
-            const srcSet =
-              item.src480 && item.src960
-                ? `${item.src480} 480w, ${item.src960} 960w`
-                : undefined;
-
-            return (
-              <motion.div
-                key={item.id}
-                layout={!shouldReduceMotion}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0 }
-                    : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
-                }
-                className="group relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-[#E7A9BA]/55 bg-[#F7E4E9] shadow-[0_14px_34px_-16px_rgba(56,26,39,0.18)] sm:rounded-3xl"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleOpenLightbox(item)}
-                  aria-label={`Ver diseño en detalle: ${item.title}`}
-                  className="block h-full w-full text-left focus:outline-none"
+              return (
+                <motion.div
+                  key={item.id}
+                  layout={!shouldReduceMotion}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className={`group relative w-full overflow-hidden rounded-2xl border border-[#E7A9BA]/55 bg-[#F7E4E9] shadow-[0_14px_34px_-16px_rgba(56,26,39,0.18)] sm:rounded-3xl ${spanClass}`}
                 >
-                  <img
-                    src={item.src960 ?? item.src480}
-                    srcSet={srcSet}
-                    sizes="(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 23vw"
-                    alt={item.alt}
-                    width={item.width}
-                    height={item.height}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-[1.04]"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#381A27]/85 via-[#381A27]/15 to-transparent opacity-95 transition-opacity md:opacity-85 md:group-hover:opacity-100" />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-2.5 right-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9FB]/90 text-[#381A27] opacity-0 shadow-sm transition-opacity md:group-hover:opacity-100 sm:top-3.5 sm:right-3.5"
+                  <button
+                    type="button"
+                    onClick={() => handleOpenLightbox(item)}
+                    aria-label={`Ver diseño en detalle: ${item.title}`}
+                    className="block h-full w-full text-left focus:outline-none"
                   >
-                    <Expand className="h-4 w-4" />
-                  </span>
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                    <p className="text-[11px] font-medium text-[#F7E4E9]/90">
-                      {item.styleTag}
-                    </p>
-                    <p className="mt-0.5 line-clamp-2 font-display text-base font-semibold leading-snug text-[#FFF9FB] sm:text-lg">
-                      {item.title}
-                    </p>
-                  </div>
-                </button>
-              </motion.div>
-            );
-          })}
-        </div>
+                    <img
+                      src={item.src960 ?? item.src480}
+                      srcSet={srcSet}
+                      sizes={sizes}
+                      alt={item.alt}
+                      width={item.width}
+                      height={item.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out md:group-hover:scale-[1.04]"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#381A27]/95 via-[#381A27]/40 to-transparent opacity-95 transition-opacity md:opacity-90 md:group-hover:opacity-100" />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2.5 right-2.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9FB]/92 text-[#381A27] opacity-0 shadow-sm transition-opacity md:group-hover:opacity-100 sm:top-3.5 sm:right-3.5"
+                    >
+                      <Expand className="h-4 w-4" />
+                    </span>
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                      <p className="text-[11px] font-medium text-[#F7E4E9]">
+                        {item.styleTag}
+                      </p>
+                      <p className="mt-0.5 font-display text-[0.96rem] font-semibold leading-[1.2] text-[#FFF9FB] sm:text-lg sm:leading-snug">
+                        {item.title}
+                      </p>
+                    </div>
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+
+        {reelItems.length > 0 && (
+          <div
+            className={`${
+              photoItems.length > 0 ? 'mt-4 sm:mt-5' : 'mt-9'
+            } grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5`}
+          >
+            {reelItems.map((item) => (
+              <ReelTile
+                key={item.id}
+                item={item}
+                prefersReducedMotion={Boolean(
+                  prefersReducedMotion || shouldReduceMotion,
+                )}
+                onOpenLightbox={handleOpenLightbox}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       <dialog
