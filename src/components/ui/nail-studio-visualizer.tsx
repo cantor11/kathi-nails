@@ -46,7 +46,7 @@ const MAX_ZOOM_STEP = 3;
 const ZOOM_INCREMENT = 0.14;
 
 const viewButtonClass =
-  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-[#4B1528] transition-colors hover:bg-[#F4DCE5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6E2D40] disabled:cursor-default disabled:text-[#765A66] disabled:hover:bg-transparent';
+  'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-[#4B1528] transition-colors hover:bg-[#F4DCE5]/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6E2D40] disabled:cursor-default disabled:text-[#765A66] disabled:hover:bg-transparent';
 
 const fieldLabelClass =
   'mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#4B1528]';
@@ -150,9 +150,33 @@ export function NailStudioVisualizer({
 }: NailStudioVisualizerProps) {
   const headingId = React.useId();
   const lightId = React.useId();
+  const stageRef = React.useRef<HTMLDivElement>(null);
+  const [stageReady, setStageReady] = React.useState(
+    () => typeof IntersectionObserver === 'undefined',
+  );
   const [lightAngle, setLightAngle] = React.useState(0);
   const [zoomStep, setZoomStep] = React.useState(DEFAULT_ZOOM_STEP);
   const [resetSignal, setResetSignal] = React.useState(0);
+
+  React.useEffect(() => {
+    if (stageReady) return;
+    const node = stageRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setStageReady(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setStageReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '700px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [stageReady]);
 
   const activeColor =
     NAIL_COLORS.find((color) => color.id === colorId) ?? NAIL_COLORS[0];
@@ -193,45 +217,65 @@ export function NailStudioVisualizer({
         </div>
       </header>
 
-      <div className="relative isolate h-[270px] overflow-hidden rounded-2xl border border-[#8E5065] bg-[#452131] bg-[radial-gradient(ellipse_at_48%_40%,#83465C_0%,#522839_62%,#321520_100%)] sm:h-[315px]">
+      <div
+        ref={stageRef}
+        data-lenis-prevent=""
+        data-lenis-prevent-touch=""
+        className="relative isolate h-[270px] touch-none overflow-hidden rounded-2xl border border-[#8E5065] bg-[#452131] bg-[radial-gradient(ellipse_at_48%_40%,#83465C_0%,#522839_62%,#321520_100%)] sm:h-[315px]"
+      >
         <StageErrorBoundary>
-          <React.Suspense
-            fallback={
-              <div
-                role="status"
-                className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-medium text-[#FAE5ED]"
-              >
-                <span className="flex items-center gap-2 rounded-full bg-[#381A27] px-3.5 py-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 rounded-full bg-[#DF95AE] motion-safe:animate-pulse"
-                  />
-                  Cargando modelo 3D…
-                </span>
-              </div>
-            }
-          >
-            <NailStudio3D
-              shape={shape}
-              length={length}
-              finish={finish}
-              colorHex={activeColor?.hex ?? '#F4C9D6'}
-              lightAngle={lightAngle}
-              zoom={1 + zoomStep * ZOOM_INCREMENT}
-              resetSignal={resetSignal}
-              className="absolute inset-0 h-full w-full"
-            />
-          </React.Suspense>
+          {stageReady ? (
+            <React.Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-medium text-[#FAE5ED]"
+                >
+                  <span className="flex items-center gap-2 rounded-full bg-[#381A27] px-3.5 py-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 rounded-full bg-[#DF95AE] animate-pulse"
+                    />
+                    Cargando modelo 3D...
+                  </span>
+                </div>
+              }
+            >
+              <NailStudio3D
+                shape={shape}
+                length={length}
+                finish={finish}
+                colorHex={activeColor?.hex ?? '#F4C9D6'}
+                lightAngle={lightAngle}
+                zoom={1 + zoomStep * ZOOM_INCREMENT}
+                resetSignal={resetSignal}
+                className="absolute inset-0 h-full w-full"
+              />
+            </React.Suspense>
+          ) : (
+            <div
+              role="status"
+              className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-medium text-[#FAE5ED]"
+            >
+              <span className="flex items-center gap-2 rounded-full bg-[#381A27] px-3.5 py-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 rounded-full bg-[#DF95AE]"
+                />
+                Estudio 3D listo al acercarte
+              </span>
+            </div>
+          )}
         </StageErrorBoundary>
 
-        <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full bg-[#381A27]/90 px-3 py-1 text-xs font-medium text-[#FAE5ED] backdrop-blur-sm">
-          Arrastra para rotar
+        <span className="liquid-glass-dark pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full border border-[#F7E4E9]/25 px-3 py-1 text-xs font-medium text-[#FAE5ED]">
+          Arrastra en 360° · Pellizca para zoom
         </span>
 
         <div
           role="group"
           aria-label="Controles de vista"
-          className="absolute bottom-2 right-2 z-10 flex gap-0.5 rounded-xl border border-[#BC8193] bg-[#FFF5F8]/95 p-0.5 shadow-md backdrop-blur-sm"
+          className="liquid-glass-pill absolute bottom-2 right-2 z-10 flex gap-0.5 rounded-full border border-[#BC8193]/60 p-0.5"
         >
           <button
             type="button"
