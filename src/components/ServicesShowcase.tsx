@@ -1,224 +1,207 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { ArrowRight, Check, Clock3 } from 'lucide-react';
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
+import {
+  NAIL_FINISH_LABELS,
+  NAIL_SHAPE_LABELS,
+  NailStudioVisualizer,
+  type NailFinishId,
+  type NailShapeId,
+} from '@/components/ui/nail-studio-visualizer';
 import { BRAND } from '@/config/brand';
 import { SERVICES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
 import { playSfx } from '@/lib/soundFx';
-import type { BookingPreset } from '@/types/kathi';
+import type { BookingPreset, ServiceItem } from '@/types/kathi';
 
-const FILTERS = [
+type CategoryFilter = 'all' | ServiceItem['category'];
+type Modality = (typeof BRAND.modalities)[number];
+
+type ServicesShowcaseProps = {
+  onOpenBooking: (preset?: BookingPreset) => void;
+};
+
+const FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: 'all', label: 'Todas' },
   { value: 'esculpidas-gel', label: 'Uñas Esculpidas & Gel' },
   { value: 'esmaltado', label: 'Esmaltado' },
   { value: 'mirada-belleza', label: 'Mirada & Belleza' },
-] as const;
+];
 
-const VIBES = [
-  'Relieve 3D Floral',
-  'Chrome & Oro',
-  'Coquette & Lazos',
-  'Brillo Espejo Clásico',
-] as const;
+const NUMBER_FORMAT = new Intl.NumberFormat('es-CO', {
+  minimumIntegerDigits: 2,
+  useGrouping: false,
+});
 
-const SERVICE_INDEX = SERVICES.map((service, index) => ({ service, index }));
-const formatNumber = (value: number) => String(value).padStart(2, '0');
-
-const focusRing =
+const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]';
 
-function preferenceClass(selected: boolean) {
-  return `min-h-11 min-w-11 max-w-full cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${focusRing} ${
-    selected
-      ? 'border-[#6E2D40] bg-[#6E2D40] text-[#FFF7FA]'
-      : 'border-[#E4C8D2] bg-white text-[#5B293C] hover:border-[#6E2D40] hover:bg-[#FAF0F4]'
-  }`;
-}
+export function ServicesShowcase({ onOpenBooking }: ServicesShowcaseProps) {
+  const reducedMotion = useReducedMotion();
+  const [filter, setFilter] = useState<CategoryFilter>('all');
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [shape, setShape] = useState<NailShapeId>('almond');
+  const [finish, setFinish] = useState<NailFinishId>('cat-eye');
+  const [modality, setModality] = useState<Modality>(BRAND.modalities[0]);
 
-export function ServicesShowcase({
-  onOpenBooking,
-}: {
-  onOpenBooking: (preset?: BookingPreset) => void;
-}) {
-  const instanceId = useId();
-  const panelId = `${instanceId}-services`;
-  const tabsRef = useRef<Array<HTMLButtonElement | null>>([]);
-  const reduceMotion = useReducedMotion();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('all');
-  const [selectedId, setSelectedId] = useState(SERVICES[0]?.id);
-  const [selectedVibe, setSelectedVibe] = useState<(typeof VIBES)[number]>(VIBES[0]);
-  const [modality, setModality] = useState<(typeof BRAND.modalities)[number]>(
-    BRAND.modalities[0],
-  );
+  const activeService = SERVICES[selectedIndex];
 
-  const visibleServices = SERVICE_INDEX.filter(
-    ({ service }) => filter === 'all' || service.category === filter,
-  );
-  const activeEntry =
-    visibleServices.find(({ service }) => service.id === selectedId) ??
-    visibleServices[0];
-  const activeService = activeEntry?.service;
+  function selectFilter(nextFilter: CategoryFilter) {
+    playSfx('tap');
+    setFilter(nextFilter);
+    if (nextFilter === 'all' || activeService.category === nextFilter) return;
 
-  function selectService(id: string) {
-    if (id === activeService?.id) return;
-    setSelectedId(id);
-    playSfx('chime');
+    const firstMatch = SERVICES.findIndex(
+      (service) => service.category === nextFilter,
+    );
+    if (firstMatch !== -1) setSelectedIndex(firstMatch);
   }
 
-  function moveFilterFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    let nextIndex: number;
-    switch (event.key) {
-      case 'ArrowLeft':
-        nextIndex = (index + FILTERS.length - 1) % FILTERS.length;
-        break;
-      case 'ArrowRight':
-        nextIndex = (index + 1) % FILTERS.length;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = FILTERS.length - 1;
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-    playSfx('tap');
-    setFilter(FILTERS[nextIndex].value);
-    tabsRef.current[nextIndex]?.focus();
+  function bookCombination() {
+    playSfx('confirm');
+    trackEvent('service_select', {
+      service: activeService.name,
+      modality,
+      shape: NAIL_SHAPE_LABELS[shape],
+      finish: NAIL_FINISH_LABELS[finish],
+    });
+    onOpenBooking({
+      service: activeService.name,
+      modality,
+      notes: `Forma: ${NAIL_SHAPE_LABELS[shape]} · Acabado: ${NAIL_FINISH_LABELS[finish]}`,
+    });
   }
 
   return (
     <section
       id="servicios"
       aria-labelledby="carta-heading"
-      className="relative scroll-mt-20 overflow-x-clip bg-gradient-to-b from-[#FAF0F4] to-[#FFF8FA] py-16 text-[#381A27] sm:py-24"
+      className="relative scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#F5DDE6] via-[#F9E9EF] to-[#F4D9E3] py-16 text-[#381A27] sm:py-24"
     >
-      <LayoutGroup id={instanceId}>
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[#E4C8D2] pb-5">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#6E2D40]">
-                Carta del estudio · Cali
-              </p>
-              <div id="carta-heading" className="mt-3">
-                <MaskedSplitText
-                  as="h2"
-                  text="Servicios"
-                  accentText="a tu medida"
-                  className="text-balance font-display text-4xl leading-tight text-[#381A27] sm:text-6xl"
-                  accentClassName="italic text-[#6E2D40]"
-                />
-              </div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-10">
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-[#C7899A] pb-6 sm:pb-8">
+          <div className="min-w-0">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#6E2D40]">
+              Carta del estudio · Cali
+            </p>
+            <div id="carta-heading">
+              <MaskedSplitText
+                as="h2"
+                text="Servicios"
+                accentText="y probador de estilo"
+                accentClassName="italic text-[#6E2D40]"
+                className="max-w-4xl font-display text-[clamp(2.35rem,6vw,5rem)] leading-[1.04] tracking-tight"
+              />
             </div>
-            {activeEntry && (
-              <p
-                aria-hidden="true"
-                className="font-display text-2xl font-medium tabular-nums tracking-wider text-[#6E2D40]"
-              >
-                {formatNumber(activeEntry.index + 1)} / {formatNumber(SERVICES.length)}
-              </p>
-            )}
-          </header>
-
-          <div
-            role="tablist"
-            aria-label="Categorías de servicios"
-            className="my-5 flex flex-wrap gap-2 sm:my-7"
-          >
-            {FILTERS.map(({ value, label }, index) => {
-              const selected = filter === value;
-              return (
-                <button
-                  key={value}
-                  ref={(node) => {
-                    tabsRef.current[index] = node;
-                  }}
-                  id={`${instanceId}-tab-${value}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-controls={panelId}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => {
-                    playSfx('tap');
-                    setFilter(value);
-                  }}
-                  onKeyDown={(event) => moveFilterFocus(event, index)}
-                  className={`relative isolate min-h-11 min-w-11 max-w-full cursor-pointer rounded-full border border-transparent px-4 py-2 text-xs font-semibold text-[#5B293C] transition hover:border-[#E4C8D2] sm:text-sm ${focusRing}`}
-                >
-                  {selected && (
-                    <motion.span
-                      aria-hidden="true"
-                      layoutId={reduceMotion ? undefined : 'studio-filter-pill'}
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-full border border-[#E4C8D2] bg-white shadow-xs"
-                    />
-                  )}
-                  <span className="relative">{label}</span>
-                </button>
-              );
-            })}
           </div>
-
-          <div
-            id={panelId}
-            role="tabpanel"
-            aria-labelledby={`${instanceId}-tab-${filter}`}
-            className="grid gap-8 lg:grid-cols-12 lg:gap-12"
+          <p
+            aria-live="polite"
+            aria-atomic="true"
+            aria-label={`Servicio ${selectedIndex + 1} de ${SERVICES.length}`}
+            className="shrink-0 font-display text-2xl tabular-nums text-[#6E2D40]"
           >
-            <ul className="min-w-0 divide-y divide-[#E4C8D2] border-y border-[#E4C8D2] lg:col-span-7">
-              {visibleServices.map(({ service, index }) => {
-                const selected = service.id === activeService?.id;
-                return (
-                  <motion.li
-                    key={service.id}
-                    initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 'some' }}
+            {NUMBER_FORMAT.format(selectedIndex + 1)} /{' '}
+            {NUMBER_FORMAT.format(SERVICES.length)}
+          </p>
+        </header>
+
+        <div
+          role="group"
+          aria-label="Filtrar servicios por categoría"
+          className="my-6 flex flex-wrap gap-2 sm:my-8"
+        >
+          {FILTERS.map(({ value, label }) => {
+            const isActive = filter === value;
+
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={isActive}
+                aria-controls="studio-services"
+                onClick={() => selectFilter(value)}
+                className={`relative isolate min-h-11 max-w-full cursor-pointer rounded-full border border-[#BD8295] px-4 py-2 text-xs font-semibold transition-colors sm:px-5 sm:text-sm ${FOCUS_RING} ${
+                  isActive ? 'text-[#FFF8FA]' : 'text-[#552438] hover:bg-[#F0CBD9]'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId="studio-filter-pill"
                     transition={
-                      reduceMotion
+                      reducedMotion
                         ? { duration: 0 }
-                        : {
-                            duration: 0.45,
-                            delay: Math.min(index * 0.04, 0.24),
-                            ease: [0.16, 1, 0.3, 1],
-                          }
+                        : { type: 'spring', stiffness: 410, damping: 34 }
                     }
-                    className={`relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2 pr-2 transition-colors sm:gap-4 sm:pr-3 ${
-                      selected ? 'bg-white/80' : 'hover:bg-white/45'
+                    className="absolute -inset-px -z-10 rounded-full bg-[#6E2D40]"
+                  />
+                )}
+                <span className="relative">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          <ol id="studio-services" className="m-0 min-w-0 list-none p-0 lg:col-span-6">
+            {SERVICES.map((service, index) => {
+              const isSelected = index === selectedIndex;
+              const isVisible = filter === 'all' || service.category === filter;
+
+              return (
+                <motion.li
+                  key={service.id}
+                  hidden={!isVisible}
+                  initial={reducedMotion ? false : { y: 32, opacity: 0 }}
+                  whileInView={{ y: 0, opacity: 1 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.44,
+                    delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.24),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="mb-2.5 last:mb-0"
+                >
+                  <div
+                    className={`grid min-w-0 grid-cols-[minmax(0,1fr)_44px] items-center gap-1 rounded-2xl border pr-2 transition-colors sm:gap-2 sm:rounded-[1.25rem] sm:pr-3 ${
+                      isSelected
+                        ? 'border-[#381A27] bg-[#381A27] text-[#FFF7FA] shadow-[0_14px_30px_-14px_rgba(56,26,39,0.6)]'
+                        : 'border-[#CD9AAB] bg-[#FFF4F7]/75 text-[#381A27] hover:bg-[#F5DCE6]'
                     }`}
                   >
-                    {selected && (
-                      <motion.span
-                        aria-hidden="true"
-                        layoutId={reduceMotion ? undefined : 'service-active-bar'}
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="pointer-events-none absolute inset-y-2 left-0 w-0.5 rounded-full bg-[#6E2D40]"
-                      />
-                    )}
-
                     <button
                       type="button"
-                      aria-pressed={selected}
-                      onFocus={() => selectService(service.id)}
-                      onClick={() => selectService(service.id)}
-                      className={`grid min-h-11 min-w-11 cursor-pointer grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-2 rounded-md py-3 pl-3 text-left sm:gap-4 sm:pl-4 ${focusRing}`}
+                      aria-pressed={isSelected}
+                      aria-controls="studio-service-preview"
+                      onClick={() => {
+                        playSfx('chime');
+                        setSelectedIndex(index);
+                      }}
+                      className={`grid min-h-16 min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-baseline gap-2.5 rounded-[inherit] px-3 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 sm:gap-4 sm:px-4 ${
+                        isSelected
+                          ? 'focus-visible:outline-[#FFDCE8]'
+                          : 'focus-visible:outline-[#6E2D40]'
+                      }`}
                     >
                       <span
                         aria-hidden="true"
-                        className="text-xs font-semibold tabular-nums text-[#6E2D40]"
+                        className={`text-xs font-semibold tabular-nums ${
+                          isSelected ? 'text-[#F6BFD3]' : 'text-[#6E2D40]'
+                        }`}
                       >
-                        {formatNumber(index + 1)}
+                        {NUMBER_FORMAT.format(index + 1)}
                       </span>
                       <span className="min-w-0">
-                        <span className="block break-words font-display text-xl leading-tight text-[#381A27] sm:text-2xl">
+                        <span className="block break-words font-display text-xl leading-tight sm:text-2xl">
                           {service.name}
                         </span>
-                        <span className="mt-0.5 block text-xs text-[#71374D]">
-                          {service.categoryLabel}
+                        <span
+                          className={`mt-1 block break-words text-xs leading-relaxed sm:text-sm ${
+                            isSelected ? 'text-[#F6D7E2]' : 'text-[#66394A]'
+                          }`}
+                        >
+                          {service.tagline}
                         </span>
                       </span>
                     </button>
@@ -231,152 +214,122 @@ export function ServicesShowcase({
                         trackEvent('service_select', { service: service.name });
                         onOpenBooking({ service: service.name });
                       }}
-                      className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E4C8D2] bg-white px-3.5 text-xs font-semibold text-[#6E2D40] transition hover:border-[#6E2D40] hover:bg-[#381A27] hover:text-[#FFF7FA] active:scale-95 sm:text-sm ${focusRing}`}
+                      className={`grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                        isSelected
+                          ? 'border-[#E8AABC] bg-[#FFF7FA] text-[#381A27] hover:bg-[#F3CBD9] focus-visible:outline-[#FFF7FA]'
+                          : 'border-[#BD8295] text-[#6E2D40] hover:bg-[#6E2D40] hover:text-[#FFF7FA] focus-visible:outline-[#6E2D40]'
+                      }`}
                     >
-                      <span className="hidden sm:inline">Cotizar</span>
-                      <ArrowRight aria-hidden="true" size={16} />
+                      <ArrowRight aria-hidden="true" className="h-[18px] w-[18px]" />
                     </button>
-                  </motion.li>
-                );
-              })}
-            </ul>
+                  </div>
+                </motion.li>
+              );
+            })}
+          </ol>
 
-            {activeService && (
-              <article
-                aria-labelledby={`${instanceId}-detail-title`}
-                className="min-w-0 self-start rounded-[1.75rem] border border-[#E4C8D2] bg-white/95 p-5 shadow-[0_24px_56px_-30px_rgba(56,26,39,0.2)] sm:p-6 lg:sticky lg:top-24 lg:col-span-5"
-              >
-                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[#FAF0F4]">
+          <aside
+            id="studio-service-preview"
+            aria-label="Vista del servicio y reserva"
+            className="order-first min-w-0 self-start lg:order-none lg:sticky lg:top-24 lg:col-span-6"
+          >
+            <div className="space-y-4 rounded-[2rem] border border-[#C27C92]/45 bg-[#FFF8FA]/94 p-5 shadow-[0_28px_64px_-28px_rgba(56,26,39,0.28)] sm:p-6">
+              <figure className="m-0">
+                <div className="relative aspect-[2.2] overflow-hidden rounded-[1.25rem] bg-[#ECC2D1]">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.img
                       key={activeService.image}
                       src={activeService.image}
-                      alt={activeService.imageAlt}
                       width={activeService.imageWidth}
                       height={activeService.imageHeight}
+                      alt={activeService.imageAlt}
+                      loading={selectedIndex === 0 ? 'eager' : 'lazy'}
                       decoding="async"
-                      initial={reduceMotion ? false : { opacity: 0, scale: 1.05 }}
+                      initial={reducedMotion ? false : { opacity: 0, scale: 1.05 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      exit={reduceMotion ? undefined : { opacity: 0 }}
-                      transition={{ duration: reduceMotion ? 0 : 0.28 }}
-                      className="absolute inset-0 h-full w-full object-cover"
+                      exit={reducedMotion ? undefined : { opacity: 0 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.25 }}
+                      className="absolute inset-0 block h-full w-full object-cover"
                     />
                   </AnimatePresence>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-[#6E2D40] sm:text-sm">
-                  <span className="rounded-full border border-[#E4C8D2] bg-[#FAF0F4] px-3 py-1">
-                    {activeService.categoryLabel}
-                  </span>
-                  <span className="inline-flex max-w-full items-center gap-1.5">
-                    <Clock3 aria-hidden="true" size={15} className="shrink-0" />
-                    {activeService.durationHint}
+                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#381A27]/90 px-3 py-1 text-xs font-semibold text-[#FFF7FA] backdrop-blur-sm">
+                    Vista real
                   </span>
                 </div>
-
-                <h3
-                  id={`${instanceId}-detail-title`}
-                  className="mt-3 break-words font-display text-3xl italic leading-tight text-[#381A27] sm:text-4xl"
-                >
-                  {activeService.name}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#5B293C] sm:text-base">
-                  {activeService.tagline}
-                </p>
-
-                <ul className="mt-4 grid gap-2">
-                  {activeService.benefits.slice(0, 3).map((benefit, index) => (
-                    <li
-                      key={`${index}-${benefit}`}
-                      className="flex gap-2 text-sm leading-relaxed text-[#4B2133]"
-                    >
-                      <Check
-                        aria-hidden="true"
-                        size={16}
-                        className="mt-0.5 shrink-0 text-[#6E2D40]"
-                      />
-                      <span className="min-w-0 break-words">{benefit}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-5 space-y-4 border-t border-[#E4C8D2] pt-4">
-                  <div role="group" aria-labelledby={`${instanceId}-vibe-label`}>
-                    <p
-                      id={`${instanceId}-vibe-label`}
-                      className="mb-2 text-xs font-semibold tracking-wider text-[#6E2D40] uppercase"
-                    >
-                      Acabado sugerido
+                <figcaption className="mt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <p className="text-xs font-semibold text-[#6E2D40]">
+                      {activeService.categoryLabel}
                     </p>
-                    <div className="flex flex-wrap gap-2">
-                      {VIBES.map((vibe) => (
-                        <button
-                          key={vibe}
-                          type="button"
-                          aria-pressed={selectedVibe === vibe}
-                          className={preferenceClass(selectedVibe === vibe)}
-                          onClick={() => {
-                            setSelectedVibe(vibe);
-                            playSfx('tap');
-                          }}
-                        >
-                          {vibe}
-                        </button>
-                      ))}
-                    </div>
+                    {activeService.durationHint && (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-[#66394A]">
+                        <Clock3 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                        {activeService.durationHint}
+                      </p>
+                    )}
                   </div>
+                  <h3 className="mt-1 break-words font-display text-3xl italic leading-tight">
+                    {activeService.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#66394A]">
+                    {activeService.description}
+                  </p>
+                </figcaption>
+              </figure>
 
-                  <div role="group" aria-labelledby={`${instanceId}-modality-label`}>
-                    <p
-                      id={`${instanceId}-modality-label`}
-                      className="mb-2 text-xs font-semibold tracking-wider text-[#6E2D40] uppercase"
-                    >
-                      Modalidad
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {BRAND.modalities.map((option) => (
-                        <button
-                          key={option}
-                          type="button"
-                          aria-pressed={modality === option}
-                          className={preferenceClass(modality === option)}
-                          onClick={() => {
-                            setModality(option);
-                            playSfx('tap');
-                          }}
-                        >
-                          {option}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              <NailStudioVisualizer
+                shape={shape}
+                finish={finish}
+                onShapeChange={setShape}
+                onFinishChange={setFinish}
+              />
 
-                  <button
-                    type="button"
-                    className={`inline-flex min-h-12 min-w-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-5 py-3 text-center text-sm font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] active:scale-[0.98] ${focusRing}`}
-                    onClick={() => {
-                      playSfx('confirm');
-                      trackEvent('service_select', {
-                        service: activeService.name,
-                        modality,
-                        vibe: selectedVibe,
-                      });
-                      onOpenBooking({
-                        service: activeService.name,
-                        modality,
-                        notes: `Estilo deseado: ${selectedVibe}`,
-                      });
-                    }}
-                  >
-                    <span className="min-w-0">Reservar esta combinación por WhatsApp</span>
-                    <ArrowRight aria-hidden="true" size={17} className="shrink-0" />
-                  </button>
+              <fieldset className="m-0 min-w-0 border-0 p-0">
+                <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6E2D40]">
+                  Modalidad en Cali
+                </legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {BRAND.modalities.map((option) => {
+                    const isSelected = modality === option;
+
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          playSfx('tap');
+                          setModality(option);
+                        }}
+                        className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold leading-snug transition-colors ${FOCUS_RING} ${
+                          isSelected
+                            ? 'border-[#6E2D40] bg-[#F0CFDB] text-[#381A27]'
+                            : 'border-[#C7899A] bg-[#FFF4F7] text-[#552438] hover:bg-[#F7DDE7]'
+                        }`}
+                      >
+                        <Check
+                          aria-hidden="true"
+                          className={`h-4 w-4 shrink-0 ${isSelected ? '' : 'invisible'}`}
+                        />
+                        <span>{option}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              </article>
-            )}
-          </div>
+              </fieldset>
+
+              <button
+                type="button"
+                onClick={bookCombination}
+                className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-4 py-3 text-center text-sm font-semibold leading-snug text-[#FFF8FA] transition-colors hover:bg-[#381A27] active:scale-[0.98] ${FOCUS_RING}`}
+              >
+                <span>Reservar esta combinación por WhatsApp</span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </button>
+            </div>
+          </aside>
         </div>
-      </LayoutGroup>
+      </div>
     </section>
   );
 }

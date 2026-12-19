@@ -166,10 +166,10 @@
     scroll-behavior: auto;
   }
 
-  *,
-  *::before,
-  *::after {
+  .kathi-aurora-layer,
+  .kathi-aurora-layer::after,
+  .animate-shimmer-slide,
+  .animate-spin-around {
     animation: none !important;
-    transition-duration: 0.01ms !important;
   }
 }

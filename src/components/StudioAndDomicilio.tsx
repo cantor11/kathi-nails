@@ -5,46 +5,60 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
+import { Magnetic } from '@/components/ui/magnetic';
 import { BRAND } from '@/config/brand';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
-const options = [
+const MODALITIES = [
   {
+    id: 'studio',
     label: 'Estudio privado',
     modality: BRAND.modalities[0],
+    title: 'Tu cita en el estudio',
     description:
-      'Te recibo en mi estudio privado en Cali. Revisamos tu referencia con calma y elegimos juntas el largo, la forma y el acabado de tu set con instrumental esterilizado.',
+      'Un espacio privado en Cali para elegir el color, revisar tu referencia y realizar tu set con calma e instrumental esterilizado.',
     action: 'Agendar en estudio',
   },
   {
+    id: 'domicilio',
     label: 'Domicilio en Cali',
     modality: BRAND.modalities[1],
+    title: 'Tu cita en casa',
     description:
-      'Llevo mi maletín profesional e instrumental sellado hasta tu casa en Cali. Al agendar confirmamos la cobertura para tu dirección y acordamos la hora.',
+      'Angie lleva el maletín profesional e instrumental sellado hasta tu hogar en Cali. Confirmamos cobertura y horario al agendar.',
     action: 'Agendar a domicilio',
   },
 ] as const;
 
-const pillars = [
+const PILLARS = [
   {
+    number: '01',
     title: 'Hasta 3 semanas intactas',
-    detail: 'Estructura firme y brillo espejo diseñados para acompañarte en óptimas condiciones.',
+    description:
+      'Estructura firme y brillo espejo diseñados para acompañarte en óptimas condiciones.',
   },
   {
+    number: '02',
     title: 'Tal cual tu referencia',
-    detail: 'Partimos de tus ideas y cuidamos la forma, el color y cada relieve artesanal.',
+    description:
+      'Revisamos juntas tu inspiración para cuidar el color, la forma y cada relieve artesanal.',
   },
   {
+    number: '03',
     title: 'Atención cercana y sin afán',
-    detail: 'Turnos personalizados en estudio o a domicilio con estrictos protocolos de higiene.',
+    description:
+      'Turnos personalizados en estudio privado o a domicilio con estrictos protocolos de higiene.',
   },
 ] as const;
+
+type ModalityId = (typeof MODALITIES)[number]['id'];
 
 export function StudioAndDomicilio({
   onOpenBooking,
@@ -52,166 +66,226 @@ export function StudioAndDomicilio({
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
-  const groupName = useId();
-  const [selected, setSelected] = useState<0 | 1>(0);
+  const panelId = useId();
   const reduceMotion = useReducedMotion();
+  const [selected, setSelected] = useState<ModalityId>('studio');
+  const modality = selected === 'studio' ? MODALITIES[0] : MODALITIES[1];
+
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],
   });
-  const imgY = useTransform(scrollYProgress, [0, 1], [44, -28]);
-  const imgScale = useTransform(scrollYProgress, [0, 1], [1.09, 1]);
-  const active = options[selected];
+
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 28,
+    mass: 0.45,
+  });
+  const archScale = useTransform(progress, [0, 0.46], [0.88, 1]);
+  const archY = useTransform(progress, [0, 0.46], [56, 0]);
+  const archRotate = useTransform(progress, [0, 0.46], [-2, 0]);
+  const archClip = useTransform(
+    progress,
+    [0, 0.46],
+    [
+      'inset(9% 7% 10% 7% round 50% 50% 24px 24px / 38% 38% 24px 24px)',
+      'inset(0% 0% 0% 0% round 50% 50% 24px 24px / 38% 38% 24px 24px)',
+    ],
+  );
+  const imgY = useTransform(progress, [0, 1], [54, -44]);
+  const imgScale = useTransform(progress, [0, 1], [1.14, 1]);
 
   return (
     <section
       ref={sectionRef}
       id="angie"
       aria-labelledby="angie-heading"
-      className="relative scroll-mt-20 overflow-x-clip bg-[#240E18] px-5 py-20 text-[#FFF2F6] sm:px-8 sm:py-28"
+      className="relative scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#301320] via-[#260E19] to-[#1D0A13] px-5 py-20 text-[#FFF2F6] sm:px-8 sm:py-28"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_25%_20%,rgba(110,45,64,0.34),transparent_60%)]"
-      />
-      <div className="relative mx-auto max-w-6xl">
-        <div className="grid items-center gap-10 lg:grid-cols-[0.86fr_1.14fr] lg:gap-16">
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-sm min-w-0 overflow-hidden rounded-t-full border border-[#E7A9BA]/25 shadow-[0_32px_72px_-26px_rgba(0,0,0,0.65)]">
-            <motion.img
-              src={EDITORIAL_IMAGES.domicilioCali}
-              alt={EDITORIAL_IMAGES.domicilioCaliAlt}
-              width={1200}
-              height={900}
-              loading="lazy"
-              decoding="async"
-              className="absolute -top-12 left-0 h-[calc(100%+6rem)] w-full max-w-none object-cover object-[42%_50%] will-change-transform"
-              style={reduceMotion ? undefined : { y: imgY, scale: imgScale }}
+      <div className="mx-auto max-w-6xl">
+        <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
+          <div className="relative isolate mx-auto w-full max-w-[28rem] min-w-0">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 bg-[radial-gradient(ellipse_at_50%_46%,#A94463_0%,#742743_30%,transparent_70%)] opacity-50 blur-3xl"
             />
+            <motion.div
+              className="relative aspect-[5/6] origin-bottom overflow-hidden border border-[#D496A8]/40 bg-[#4D2333] shadow-2xl shadow-[#17070E]/60 [border-radius:50%_50%_24px_24px/38%_38%_24px_24px] will-change-transform"
+              style={
+                reduceMotion
+                  ? undefined
+                  : {
+                      scale: archScale,
+                      y: archY,
+                      rotate: archRotate,
+                      clipPath: archClip,
+                    }
+              }
+            >
+              <motion.img
+                src={EDITORIAL_IMAGES.domicilioCali}
+                alt={EDITORIAL_IMAGES.domicilioCaliAlt}
+                width={1200}
+                height={900}
+                loading="lazy"
+                decoding="async"
+                className={
+                  reduceMotion
+                    ? 'absolute inset-0 h-full w-full object-cover object-[42%_50%]'
+                    : 'absolute inset-x-0 -top-14 h-[calc(100%+7rem)] w-full object-cover object-[42%_50%] will-change-transform'
+                }
+                style={reduceMotion ? undefined : { y: imgY, scale: imgScale }}
+              />
+            </motion.div>
           </div>
 
           <div className="min-w-0">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#E7A9BA]">
-              Atención personalizada 1 a 1
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F1BDC9]">
+              {BRAND.owner} · {BRAND.city}
             </p>
             <div id="angie-heading">
               <MaskedSplitText
                 as="h2"
                 text="Angie Diaz ·"
                 accentText="Cali"
-                className="font-display text-4xl font-medium leading-tight text-[#FFF7FA] sm:text-6xl"
-                accentClassName="italic text-[#E7A9BA]"
+                className="font-display text-4xl font-medium leading-[1.02] tracking-tight sm:text-6xl"
+                accentClassName="italic text-[#F1BDC9]"
               />
             </div>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#EBCDD7] sm:text-base">
+              Elige dónde prefieres vivir tu cita de manicura personalizada en Cali.
+            </p>
 
-            <fieldset className="mt-7 min-w-0">
-              <legend className="sr-only">Modalidad de atención</legend>
-              <div className="inline-flex max-w-full flex-wrap gap-1 rounded-full border border-[#E7A9BA]/25 bg-[#1B0911]/60 p-1">
-                {options.map((option, index) => (
-                  <label
-                    key={option.modality}
-                    className="relative isolate inline-flex cursor-pointer"
-                  >
-                    <input
-                      type="radio"
-                      name={groupName}
-                      value={option.modality}
-                      checked={selected === index}
-                      className="peer sr-only"
-                      onChange={() => {
-                        setSelected(index === 0 ? 0 : 1);
-                        playSfx('tap');
-                        trackEvent('modality_selected', {
-                          modality: option.modality,
-                        });
-                      }}
-                    />
-                    {selected === index && (
-                      <motion.span
+            <div
+              role="group"
+              aria-label="Modalidad de la cita"
+              className="mt-7 grid w-full max-w-md grid-cols-2 gap-1 rounded-full border border-[#9D6578] bg-[#1D0A13] p-1"
+            >
+              {MODALITIES.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected === option.id}
+                  aria-controls={panelId}
+                  onClick={() => {
+                    if (selected === option.id) return;
+                    playSfx('tap');
+                    trackEvent('modality_selected', { modality: option.modality });
+                    setSelected(option.id);
+                  }}
+                  className={`relative isolate min-h-11 cursor-pointer rounded-full px-3 py-2 text-center text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D6E1] ${
+                    selected === option.id ? 'text-[#381A27]' : 'text-[#FFF2F6]'
+                  }`}
+                >
+                  {selected === option.id &&
+                    (reduceMotion ? (
+                      <span
                         aria-hidden="true"
-                        layoutId={reduceMotion ? undefined : 'modality-pill'}
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                         className="absolute inset-0 -z-10 rounded-full bg-[#FFF7FA]"
                       />
-                    )}
-                    <span className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-xs font-semibold text-[#F7E4E9] transition-colors peer-checked:text-[#381A27] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#E7A9BA] sm:px-5 sm:text-sm">
-                      {option.label}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+                    ) : (
+                      <motion.span
+                        aria-hidden="true"
+                        layoutId="modality-pill"
+                        className="absolute inset-0 -z-10 rounded-full bg-[#FFF7FA]"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      />
+                    ))}
+                  {option.label}
+                </button>
+              ))}
+            </div>
 
-            <div className="mt-5 rounded-3xl border border-[#E7A9BA]/20 bg-[#2F1421]/85 p-6 sm:p-8">
+            <div
+              id={panelId}
+              aria-live="polite"
+              className="mt-4 min-h-36 rounded-[1.75rem] border border-[#9D6578]/60 bg-[#3C1929]/90 p-5 sm:p-6"
+            >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={active.modality}
-                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                  key={selected}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
                 >
                   <h3 className="font-display text-3xl italic text-[#FFF7FA]">
-                    {active.modality}
+                    {modality.title}
                   </h3>
-                  <p className="mt-3 max-w-prose text-sm leading-relaxed text-[#F7E4E9] sm:text-base">
-                    {active.description}
+                  <p className="mt-2 max-w-md text-sm leading-relaxed text-[#EBCDD7] sm:text-base">
+                    {modality.description}
                   </p>
-                  <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <button
-                      type="button"
-                      className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FFF7FA] px-6 py-2.5 text-sm font-semibold text-[#381A27] transition hover:bg-[#F7E4E9] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E7A9BA]"
-                      onClick={() => {
-                        playSfx('confirm');
-                        trackEvent('booking_open', {
-                          source: 'studio_and_domicilio',
-                          modality: active.modality,
-                        });
-                        onOpenBooking({ modality: active.modality });
-                      }}
-                    >
-                      {active.action}
-                      <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
-                    </button>
-                    <a
-                      href={BRAND.mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center rounded text-sm font-medium text-[#F7E4E9] underline decoration-[#E7A9BA]/55 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E7A9BA]"
-                    >
-                      Ver zona en Google Maps
-                    </a>
-                  </div>
                 </motion.div>
               </AnimatePresence>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Magnetic>
+                <button
+                  type="button"
+                  className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
+                  onClick={() => {
+                    playSfx('confirm');
+                    trackEvent('booking_open', {
+                      source: 'studio_and_domicilio',
+                      modality: modality.modality,
+                    });
+                    onOpenBooking({ modality: modality.modality });
+                  }}
+                >
+                  {modality.action}
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+                </button>
+              </Magnetic>
+              <a
+                href={BRAND.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-[#F1BDC9] underline decoration-[#E5A6B7] underline-offset-4 hover:text-[#FFF7FA] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
+              >
+                Ver zona en Google Maps
+              </a>
             </div>
           </div>
         </div>
 
-        <ol className="mt-16 grid gap-6 sm:grid-cols-3">
-          {pillars.map((pillar, index) => (
+        <ol className="mt-16 grid list-none gap-8 md:mt-24 md:grid-cols-3">
+          {PILLARS.map((pillar, index) => (
             <motion.li
-              key={pillar.title}
-              initial={reduceMotion ? false : { opacity: 0, y: 38 }}
+              key={pillar.number}
+              className="relative min-w-0 pt-6"
+              initial={reduceMotion ? false : { opacity: 0, y: 48 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
               transition={{
-                duration: reduceMotion ? 0 : 0.5,
-                delay: reduceMotion ? 0 : index * 0.1,
-                ease: [0.16, 1, 0.3, 1],
+                duration: reduceMotion ? 0 : 0.66,
+                delay: reduceMotion ? 0 : index * 0.12,
+                ease: [0.22, 1, 0.36, 1],
               }}
-              className="min-w-0 border-t border-[#E7A9BA]/30 pt-5"
             >
-              <span
+              <motion.span
                 aria-hidden="true"
-                className="block font-display text-2xl italic tabular-nums text-[#E7A9BA]"
-              >
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <h3 className="mt-2 font-display text-2xl text-[#FFF7FA]">
+                className="absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-[#F2BEC6] to-[#B56D84]/45"
+                initial={reduceMotion ? false : { scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.72,
+                  delay: reduceMotion ? 0 : index * 0.12,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              />
+              <h3 className="flex items-baseline gap-3 font-display text-2xl text-[#FFF7FA]">
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 text-base italic tabular-nums text-[#F1BDC9]"
+                >
+                  {pillar.number}
+                </span>
                 {pillar.title}
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#E5C6D0]">
-                {pillar.detail}
+              <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#EBCDD7]">
+                {pillar.description}
               </p>
             </motion.li>
           ))}

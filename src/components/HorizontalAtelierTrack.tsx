@@ -1,211 +1,421 @@
-import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
+import { ArrowRight, MoveHorizontal } from 'lucide-react';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'motion/react';
 import { ScrollWordReveal } from '@/components/ui/kinetic-text';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
-const CHAPTERS = [
+type HorizontalAtelierTrackProps = {
+  onOpenBooking: (preset?: BookingPreset) => void;
+};
+
+const chapters = [
   {
+    id: 'orquideas-3d-french-rosa',
     number: '01',
     title: 'Relieve 3D Esculpido',
-    photoId: 'orquideas-3d-french-rosa',
-    note: 'Cada pétalo se moldea a mano. El relieve y la composición se ajustan a la forma de tus uñas.',
-    metric: '100% artesanal',
+    detail: 'Flores esculpidas pétalo a pétalo',
+    description:
+      'Las orquídeas toman volumen sobre un french rosa. Cada pétalo se esculpe a mano para que el relieve acompañe la forma de tu uña.',
+    surface: '#381A27',
+    accent: '#F3DFC8',
+    petal: '#E7A9BA',
+    imagePosition: '50% 48%',
   },
   {
+    id: 'ojo-de-gato-perla-oro-3d',
     number: '02',
     title: 'Chrome, Cat-Eye & Oro',
-    photoId: 'ojo-de-gato-perla-oro-3d',
-    note: 'El efecto ojo de gato cambia con la luz. Los detalles dorados acompañan el reflejo nacarado.',
-    metric: 'Brillo espejo',
+    detail: 'Pigmento magnético, perla y oro',
+    description:
+      'El pigmento magnético dibuja una línea de luz que cambia con cada ángulo. El cromo, las perlas y el oro marcan distintos puntos de brillo.',
+    surface: '#562034',
+    accent: '#F7E4E9',
+    petal: '#E7A9BA',
+    imagePosition: '50% 50%',
   },
   {
+    id: 'coquette-pastel-conejito-lazo-3d',
     number: '03',
     title: 'Coquette & Arte a Mano',
-    photoId: 'coquette-pastel-conejito-lazo-3d',
-    note: 'Lazos, tonos pastel y detalles pintados a mano. Cada motivo se adapta al tamaño de la uña.',
-    metric: 'Diseño único',
+    detail: 'Tonos pastel y detalles personalizados',
+    description:
+      'Lazos translúcidos, capas pastel y figuras en miniatura adaptadas al espacio de cada uña y a la referencia que traigas.',
+    surface: '#6E2D40',
+    accent: '#FFF4F7',
+    petal: '#F7E4E9',
+    imagePosition: '50% 48%',
   },
   {
+    id: 'vino-cromo-dorado-lazos',
     number: '04',
     title: 'Bioseguridad · 21 Días',
-    photoId: 'vino-cromo-dorado-lazos',
-    note: 'Instrumental higienizado antes de cada cita y preparación cuidadosa para una duración de hasta tres semanas.',
-    metric: 'Hasta 3 semanas',
+    detail: 'Preparación respetuosa y sellado profesional',
+    description:
+      'Cada cita inicia con instrumental desinfectado y preparación cuidadosa de la lámina natural para disfrutar hasta tres semanas de brillo intacto.',
+    surface: '#260E18',
+    accent: '#E7A9BA',
+    petal: '#F3DFC8',
+    imagePosition: '50% 52%',
   },
 ] as const;
 
-type Chapter = (typeof CHAPTERS)[number];
+type Chapter = (typeof chapters)[number];
+const chapterCount = chapters.length;
 
-function ChapterSpread({
+function ChapterMedia({
   chapter,
-  reversed,
+  index,
+  zoom,
+  reducedMotion,
 }: {
   chapter: Chapter;
-  reversed: boolean;
+  index: number;
+  zoom: MotionValue<number>;
+  reducedMotion: boolean;
 }) {
-  const cardRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ['start end', 'end start'],
-  });
+  const lightPosition = useMotionValue(50);
+  const lightStrength = useMotionValue(0);
+  const sheenOpacity = useSpring(lightStrength, { stiffness: 260, damping: 32 });
+  const sheen = useMotionTemplate`linear-gradient(112deg,
+    transparent calc(${lightPosition}% - 22%),
+    rgba(231, 169, 186, 0.16) calc(${lightPosition}% - 11%),
+    rgba(243, 223, 200, 0.52) calc(${lightPosition}% - 3%),
+    rgba(255, 244, 247, 0.74) ${lightPosition}%,
+    rgba(243, 223, 200, 0.28) calc(${lightPosition}% + 5%),
+    transparent calc(${lightPosition}% + 20%))`;
 
-  const cardY = useTransform(scrollYProgress, [0, 0.45, 1], [64, 0, -18]);
-  const cardScale = useTransform(scrollYProgress, [0, 0.45, 1], [0.95, 1, 0.99]);
-  const cardOpacity = useTransform(scrollYProgress, [0, 0.42, 1], [0.35, 1, 0.96]);
-  const imgY = useTransform(scrollYProgress, [0, 1], [-36, 36]);
-  const imgScale = useTransform(scrollYProgress, [0, 1], [1.16, 1.02]);
-
-  const photo = PORTFOLIO_ITEMS.find(
-    (item) => item.id === chapter.photoId && item.type === 'image',
+  const media = PORTFOLIO_ITEMS.find(
+    (item) => item.id === chapter.id && item.type === 'image',
   );
-  const photoSrc = photo?.src960 || photo?.src480 || photo?.src;
-  const srcSet = [
-    photo?.src480 ? `${photo.src480} 480w` : '',
-    photo?.src960 ? `${photo.src960} 960w` : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const source = media?.src960 || media?.src || media?.src480;
+  const sourceSet =
+    media?.src480 && media.src960 && media.src480 !== media.src960
+      ? `${media.src480} 480w, ${media.src960} 960w`
+      : undefined;
+  const showHint = index === 0 && !reducedMotion && Boolean(source);
+
+  useEffect(() => {
+    if (reducedMotion) lightStrength.jump(0);
+  }, [lightStrength, reducedMotion]);
+
+  function moveLight(event: PointerEvent<HTMLDivElement>) {
+    if (reducedMotion || !source) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    lightPosition.set(8 + x * 84 + (y - 0.5) * 12);
+    lightStrength.set(0.76);
+  }
+
+  function clearLight() {
+    lightStrength.set(0);
+  }
 
   return (
-    <article ref={cardRef} aria-labelledby={`atelier-chapter-${chapter.number}`}>
+    <div
+      className={`relative isolate min-h-0 overflow-hidden bg-[#562034] ${
+        reducedMotion ? '' : 'touch-pan-y'
+      }`}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') moveLight(event);
+      }}
+      onPointerDown={moveLight}
+      onPointerMove={moveLight}
+      onPointerUp={(event) => {
+        if (event.pointerType !== 'mouse') clearLight();
+      }}
+      onPointerLeave={clearLight}
+      onPointerCancel={clearLight}
+      onLostPointerCapture={clearLight}
+    >
       <motion.div
-        className="grid min-w-0 items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-12 will-change-transform"
-        style={
-          reduceMotion ? undefined : { y: cardY, scale: cardScale, opacity: cardOpacity }
-        }
+        className="absolute inset-0 will-change-transform"
+        style={{ scale: reducedMotion ? 1 : zoom }}
       >
-        {photo && photoSrc && (
-          <div
-            className={`relative aspect-[4/3] min-w-0 overflow-hidden rounded-[1.75rem] bg-[#FAF0F4] shadow-[0_24px_56px_-32px_rgba(56,26,39,0.32)] sm:aspect-[16/10] lg:col-span-7 ${
-              reversed ? 'lg:col-start-6 lg:row-start-1' : ''
-            }`}
-          >
-            <motion.div
-              className={
-                reduceMotion ? 'absolute inset-0' : 'absolute inset-x-0 -inset-y-10 will-change-transform'
-              }
-              style={reduceMotion ? undefined : { y: imgY, scale: imgScale }}
-            >
-              <img
-                src={photoSrc}
-                srcSet={srcSet || undefined}
-                sizes="(min-width: 1280px) 670px, (min-width: 1024px) 56vw, calc(100vw - 40px)"
-                alt={photo.alt}
-                width={photo.width}
-                height={photo.height}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            </motion.div>
-          </div>
-        )}
+        {source && media ? (
+          <img
+            alt={media.alt}
+            className="h-full w-full select-none object-cover"
+            decoding="async"
+            draggable={false}
+            height={media.height}
+            loading={index < 2 ? 'eager' : 'lazy'}
+            sizes="(min-width: 1280px) 640px, (min-width: 768px) 55vw, calc(100vw - 2rem)"
+            src={source}
+            srcSet={sourceSet}
+            style={{ objectPosition: chapter.imagePosition }}
+            width={media.width}
+          />
+        ) : null}
+      </motion.div>
 
+      {!reducedMotion && source && (
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 mix-blend-screen"
+          style={{ backgroundImage: sheen, opacity: sheenOpacity }}
+        />
+      )}
+
+      {showHint && (
+        <p className="pointer-events-none absolute inset-x-3 bottom-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full border border-[#E7A9BA]/45 bg-[#260E18]/88 px-3.5 py-2 text-[0.6875rem] leading-snug text-[#FFF4F7] backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:text-xs">
+          <MoveHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span>Mueve el cursor o desliza sobre la foto para ver el brillo</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ChapterCard({
+  chapter,
+  index,
+  progress,
+  reducedMotion,
+}: {
+  chapter: Chapter;
+  index: number;
+  progress: MotionValue<number>;
+  reducedMotion: boolean;
+}) {
+  const hasNext = index < chapterCount - 1;
+  const exitRange = [index / chapterCount, (index + 1) / chapterCount];
+  const entryRange =
+    index === 0 ? [0, 0.16] : [(index - 1) / chapterCount, index / chapterCount];
+  const depthScale = useTransform(progress, exitRange, [
+    1,
+    hasNext ? 0.9 - (2 - index) * 0.02 : 1,
+  ]);
+  const tilt = useTransform(progress, exitRange, [0, hasNext ? 3.5 : 0]);
+  const shade = useTransform(progress, exitRange, [0, hasNext ? 0.28 : 0]);
+  const rise = useTransform(progress, entryRange, [index === 0 ? 0 : 28, 0]);
+  const zoom = useTransform(progress, entryRange, [1.14, 1]);
+  const headingId = `historia-capitulo-${chapter.number}`;
+
+  const frameStyle = {
+    '--chapter-offset': `${index * 16}px`,
+    zIndex: index + 1,
+    perspective: reducedMotion ? undefined : '1100px',
+  } as CSSProperties;
+
+  return (
+    <div
+      className={`relative mb-8 last:mb-0 sm:mb-12 ${
+        reducedMotion
+          ? ''
+          : 'sticky top-[calc(7.25rem+var(--chapter-offset))] sm:top-[calc(8rem+var(--chapter-offset))] [@media(max-height:680px)]:static'
+      }`}
+      style={frameStyle}
+    >
+      <motion.article
+        aria-labelledby={headingId}
+        className="relative isolate grid origin-top overflow-hidden rounded-[1.5rem] border border-[#E7A9BA]/45 shadow-[0_18px_42px_-16px_rgba(56,26,39,0.6)] md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:rounded-[2rem] will-change-transform"
+        style={{
+          backgroundColor: chapter.surface,
+          color: chapter.accent,
+          scale: reducedMotion ? 1 : depthScale,
+          rotateX: reducedMotion ? 0 : tilt,
+          y: reducedMotion ? 0 : rise,
+        }}
+      >
         <div
-          className={`min-w-0 border-t border-[#E4C8D2] pt-4 lg:col-span-5 lg:pt-6 ${
-            reversed ? 'lg:col-start-1 lg:row-start-1' : ''
-          }`}
+          className="relative z-20 flex min-w-0 flex-col justify-center border-b px-5 py-6 sm:px-8 sm:py-8 md:border-b-0 md:border-r md:px-9 lg:px-12"
+          style={{ borderColor: `${chapter.petal}50` }}
         >
-          <span
-            aria-hidden="true"
-            className="font-display text-5xl leading-none italic text-[#6E2D40] sm:text-7xl"
-          >
-            {chapter.number}
-          </span>
+          <div className="mb-3 flex items-center gap-3 md:mb-6" aria-hidden="true">
+            <span
+              className="font-mono text-xs font-semibold tracking-[0.18em] tabular-nums"
+              style={{ color: chapter.petal }}
+            >
+              {chapter.number}
+            </span>
+            <span className="h-px w-9" style={{ backgroundColor: chapter.petal }} />
+          </div>
+
           <h3
-            id={`atelier-chapter-${chapter.number}`}
-            className="mt-2 text-balance font-display text-3xl leading-tight text-[#381A27] sm:text-4xl"
+            id={headingId}
+            className="max-w-[15ch] text-balance font-display text-[clamp(2rem,4.1vw,4rem)] font-medium italic leading-[1.02] tracking-tight"
           >
             {chapter.title}
           </h3>
-          <p className="mt-3 max-w-sm text-pretty text-base leading-relaxed text-[#5B293C]">
-            {chapter.note}
+
+          <p
+            className="mt-3 text-sm font-semibold leading-snug md:mt-5"
+            style={{ color: chapter.petal }}
+          >
+            {chapter.detail}
           </p>
-          <div className="mt-5 border-t border-[#E4C8D2] pt-4">
-            <span className="inline-block rounded-full border border-[#E4C8D2] bg-[#FAF0F4] px-3.5 py-1 text-xs font-semibold tracking-wide text-[#6E2D40] uppercase">
-              {chapter.metric}
-            </span>
-          </div>
+
+          <p className="mt-2 max-w-[35ch] text-sm leading-relaxed md:mt-3 md:text-base">
+            {chapter.description}
+          </p>
         </div>
-      </motion.div>
-    </article>
+
+        <div className="grid h-[clamp(13rem,30svh,18rem)] min-w-0 md:h-auto md:min-h-[clamp(22rem,48svh,30rem)]">
+          <ChapterMedia
+            chapter={chapter}
+            index={index}
+            zoom={zoom}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+
+        {!reducedMotion && hasNext && (
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 bg-[#260E18]"
+            style={{ opacity: shade }}
+          />
+        )}
+      </motion.article>
+    </div>
   );
 }
 
 export function HorizontalAtelierTrack({
   onOpenBooking,
-}: {
-  onOpenBooking: (preset?: BookingPreset) => void;
-}) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion();
+}: HorizontalAtelierTrackProps) {
+  const deckRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion() === true;
+  const [activeChapter, setActiveChapter] = useState(0);
   const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end end'],
+    target: deckRef,
+    offset: ['start start', 'end end'],
   });
+
+  useEffect(() => {
+    function updateChapter(value: number) {
+      const index = Math.max(
+        0,
+        Math.min(chapterCount - 1, Math.floor(value * chapterCount)),
+      );
+      setActiveChapter(index);
+    }
+
+    updateChapter(scrollYProgress.get());
+    return scrollYProgress.on('change', updateChapter);
+  }, [scrollYProgress]);
+
+  function openBooking() {
+    playSfx('confirm');
+    trackEvent('cta_click', { location: 'atelier_deck' });
+    onOpenBooking();
+  }
 
   return (
     <section
-      ref={sectionRef}
       id="historia"
       aria-labelledby="historia-heading"
-      className="relative scroll-mt-24 overflow-x-clip bg-[#FFF8FA] pt-24 pb-16 text-[#381A27] sm:py-24"
+      className="relative isolate scroll-mt-24 bg-gradient-to-b from-[#F7E4E9] via-[#F2D5DF] to-[#F7E4E9] px-4 pb-16 pt-20 text-[#381A27] sm:px-8 sm:pb-24 sm:pt-24"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-        <header className="mb-10 sm:mb-14">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#6E2D40]">
-            Esencia del estudio
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_10%_8%,#E7A9BA_0%,transparent_36%),radial-gradient(ellipse_at_93%_54%,#E7A9BA_0%,transparent_44%)] opacity-75"
+      />
+
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#6E2D40]">
+              Esencia Kathi Nails
+            </p>
+            <div
+              id="historia-heading"
+              className="text-balance font-display text-[clamp(2.5rem,7vw,5.5rem)] font-medium leading-[0.98] tracking-tight"
+            >
+              {reducedMotion ? (
+                <h2>El arte detrás de tus uñas</h2>
+              ) : (
+                <div role="heading" aria-level={2}>
+                  <ScrollWordReveal text="El arte detrás de tus uñas" />
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="max-w-[32ch] text-sm leading-relaxed text-[#562034] sm:text-base">
+            Cuatro capítulos interactivos sobre nuestros relieves, pigmentos y
+            cuidado profesional en Cali.
           </p>
-          <div id="historia-heading" className="mt-3">
-            {reduceMotion ? (
-              <h2 className="max-w-4xl text-balance font-display text-4xl leading-tight sm:text-6xl">
-                Cada set se diseña desde cero.
-              </h2>
-            ) : (
-              <div role="heading" aria-level={2}>
-                <ScrollWordReveal
-                  text="Cada set se diseña desde cero."
-                  className="max-w-4xl text-balance font-display text-4xl leading-tight sm:text-6xl"
-                />
-              </div>
-            )}
-          </div>
-          <div aria-hidden="true" className="mt-6 h-px bg-[#E4C8D2]">
-            <motion.div
-              className="h-full origin-left bg-[#6E2D40]"
-              style={{ scaleX: reduceMotion ? 1 : scrollYProgress }}
-            />
-          </div>
         </header>
 
-        <div className="grid gap-12 sm:gap-16 lg:gap-24">
-          {CHAPTERS.map((chapter, index) => (
-            <ChapterSpread
-              key={chapter.photoId}
+        <div
+          className={`relative z-20 mb-5 flex min-w-0 items-center gap-3 rounded-full border border-[#6E2D40]/30 bg-[#FFF4F7]/92 px-2.5 py-1.5 shadow-[0_8px_24px_-10px_rgba(86,32,52,0.28)] backdrop-blur-md sm:gap-5 sm:px-3.5 ${
+            reducedMotion
+              ? ''
+              : 'sticky top-[4.5rem] sm:top-[4.85rem] [@media(max-height:680px)]:static'
+          }`}
+        >
+          <ol aria-label="Capítulos del atelier" className="flex shrink-0 gap-1 sm:gap-2">
+            {chapters.map((chapter, index) => (
+              <li
+                key={chapter.id}
+                aria-current={activeChapter === index ? 'step' : undefined}
+                className={`min-w-7 rounded-full px-2 py-1 text-center font-mono text-[0.625rem] font-semibold leading-none tabular-nums transition-colors sm:min-w-9 ${
+                  activeChapter === index
+                    ? 'bg-[#562034] text-[#FFF4F7]'
+                    : 'bg-[#F2D5DF] text-[#562034]'
+                }`}
+              >
+                {chapter.number}
+                <span className="sr-only"> {chapter.title}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div aria-hidden="true" className="h-px min-w-0 flex-1 bg-[#E7A9BA]">
+            <motion.div
+              className="h-full origin-left bg-[#562034]"
+              style={{
+                scaleX: reducedMotion
+                  ? (activeChapter + 1) / chapterCount
+                  : scrollYProgress,
+              }}
+            />
+          </div>
+        </div>
+
+        <div ref={deckRef} className="relative isolate">
+          {chapters.map((chapter, index) => (
+            <ChapterCard
+              key={chapter.id}
               chapter={chapter}
-              reversed={index % 2 === 1}
+              index={index}
+              progress={scrollYProgress}
+              reducedMotion={reducedMotion}
             />
           ))}
         </div>
 
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[#E4C8D2] pt-6 sm:mt-16">
-          <p className="font-display text-2xl italic leading-tight text-[#381A27] sm:text-3xl">
-            ¿Tienes una referencia o idea especial?
+        <div className="mt-10 flex flex-col items-start gap-4 rounded-[1.5rem] border border-[#6E2D40] bg-[#562034] p-5 text-[#FFF4F7] shadow-[0_22px_50px_-24px_rgba(56,26,39,0.65)] sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-6">
+          <p className="text-balance font-display text-[clamp(1.65rem,4vw,2.75rem)] italic leading-tight">
+            ¿Tienes una referencia en mente?
           </p>
           <button
             type="button"
-            className="min-h-12 min-w-11 max-w-full cursor-pointer rounded-full bg-[#6E2D40] px-6 py-3 text-sm font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2D40]"
-            onClick={() => {
-              playSfx('confirm');
-              trackEvent('cta_click', { location: 'atelier_chapters' });
-              onOpenBooking();
-            }}
+            onClick={openBooking}
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#F7E4E9] px-5 py-3 text-center text-sm font-semibold leading-snug text-[#381A27] transition-colors hover:bg-[#F3DFC8] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF4F7] sm:w-auto sm:shrink-0 sm:px-6"
           >
             Cotizar mi diseño por WhatsApp
+            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
           </button>
         </div>
       </div>

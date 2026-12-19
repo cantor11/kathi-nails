@@ -1,7 +1,15 @@
-import { useRef } from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { ArrowUpRight, ZoomIn } from 'lucide-react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
+import { Magnetic } from '@/components/ui/magnetic';
 import {
   ScrollVelocityContainer,
   ScrollVelocityRow,
@@ -12,210 +20,481 @@ import { isPlainAnchorClick, smoothScrollToHash } from '@/lib/smoothScroll';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
-const COVER_PHOTOS = [
-  'orquideas-3d-french-rosa',
-  'vino-cromo-dorado-lazos',
-  'ojo-de-gato-perla-oro-3d',
-].map((id) => PORTFOLIO_ITEMS.find((item) => item.id === id && item.type === 'image'));
-
-const [coverPhoto, upperPhoto, lowerPhoto] = COVER_PHOTOS;
-const EDITORIAL_STRIP =
-  'Acrílicas · Press On · Builder Gel · Base Ruber · Semipermanente · Cejas · Pestañas · Cali, Colombia';
-
-const CTA_CLASS =
-  'inline-flex min-h-12 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-3 text-center text-sm font-semibold transition-all duration-300 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF7FA]';
-
-function EditorialPhoto({
-  photo,
-  sizes,
-  priority = false,
-  className,
-}: {
-  photo: (typeof COVER_PHOTOS)[number];
-  sizes: string;
-  priority?: boolean;
-  className: string;
-}) {
-  const src = photo?.src960 ?? photo?.src ?? photo?.src480;
-  if (!photo || !src) return null;
-
-  const srcSet =
-    [
-      photo.src480 && `${photo.src480} 480w`,
-      photo.src960 && `${photo.src960} 960w`,
-    ]
-      .filter(Boolean)
-      .join(', ') || undefined;
-
-  return (
-    <img
-      src={src}
-      srcSet={srcSet}
-      sizes={sizes}
-      width={photo.width}
-      height={photo.height}
-      alt={photo.alt}
-      fetchPriority={priority ? 'high' : undefined}
-      loading={priority ? 'eager' : 'lazy'}
-      decoding="async"
-      className={`h-full w-full object-cover ${className}`}
-    />
+function getCoverPhoto(id: string) {
+  const item = PORTFOLIO_ITEMS.find(
+    (entry) => entry.id === id && entry.type === 'image',
   );
+  const src = item?.src960 || item?.src || item?.src480;
+  if (!item || !src) return null;
+
+  return {
+    src,
+    srcSet:
+      item.src480 && item.src960
+        ? `${item.src480} 480w, ${item.src960} 960w`
+        : undefined,
+    alt: item.alt,
+    width: item.width,
+    height: item.height,
+  };
 }
+
+const centerpiece = getCoverPhoto('orquideas-3d-french-rosa');
+const upperPhoto = getCoverPhoto('vino-cromo-dorado-lazos');
+const lowerPhoto = getCoverPhoto('ojo-de-gato-perla-oro-3d');
+
+const LOUPE_DIAMETER = 152;
+const LOUPE_RADIUS = LOUPE_DIAMETER / 2;
+const LOUPE_ZOOM = 2.2;
+const LOUPE_FORMAT = '(min-width: 64rem) and (any-hover: hover)';
+
+const marqueeTop = 'Acrílicas 3D · Builder Gel · Press On · Base Ruber · ';
+const marqueeBottom =
+  'Efecto ojo de gato · French de autor · Estudio & Domicilio · Cali, Colombia · ';
 
 export function HeroSection({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
-  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const reduceMotion = useReducedMotion();
+  const [loupeImage, setLoupeImage] = useState(centerpiece?.src ?? '');
+
   const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
+    target: trackRef,
+    offset: ['start start', 'end end'],
+  });
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 });
+
+  const frameScale = useTransform(progress, [0, 1], [1, 0.88]);
+  const frameRadius = useTransform(progress, [0, 1], ['0px', '36px']);
+  const frameY = useTransform(progress, [0, 1], [0, 18]);
+  const mainScale = useTransform(progress, [0, 1], [1, 1.18]);
+  const mainY = useTransform(progress, [0, 1], [0, -54]);
+  const upperX = useTransform(progress, [0, 1], [0, 24]);
+  const upperY = useTransform(progress, [0, 1], [0, -72]);
+  const lowerX = useTransform(progress, [0, 1], [0, -18]);
+  const lowerY = useTransform(progress, [0, 1], [0, 64]);
+  const foregroundY = useTransform(progress, [0, 1], [0, -84]);
+  const foregroundOpacity = useTransform(progress, [0, 1], [1, 0]);
+  const foregroundVisibility = useTransform(() =>
+    progress.get() >= 0.99 ? 'hidden' : 'visible',
+  );
+  const indicatorOpacity = useTransform(progress, [0, 0.28], [1, 0]);
+  const captionOpacity = useTransform(progress, [0.55, 0.95], [0, 1]);
+  const captionY = useTransform(progress, [0.55, 0.95], [10, 0]);
+
+  const loupeTargetX = useMotionValue(0);
+  const loupeTargetY = useMotionValue(0);
+  const loupeX = useSpring(loupeTargetX, { stiffness: 500, damping: 42 });
+  const loupeY = useSpring(loupeTargetY, { stiffness: 500, damping: 42 });
+  const loupeOpacity = useMotionValue(0);
+  const photoLeft = useMotionValue(0);
+  const photoTop = useMotionValue(0);
+  const photoWidth = useMotionValue(0);
+  const photoHeight = useMotionValue(0);
+
+  const loupeBackgroundSize = useTransform(
+    () => `${photoWidth.get() * LOUPE_ZOOM}px ${photoHeight.get() * LOUPE_ZOOM}px`,
+  );
+  const loupeBackgroundPosition = useTransform(() => {
+    const x = LOUPE_RADIUS + (photoLeft.get() - loupeX.get()) * LOUPE_ZOOM;
+    const y = LOUPE_RADIUS + (photoTop.get() - loupeY.get()) * LOUPE_ZOOM;
+    return `${x}px ${y}px`;
   });
 
-  const coverScale = useTransform(scrollYProgress, [0, 1], [1, 1.14]);
-  const coverY = useTransform(scrollYProgress, [0, 1], [0, 90]);
-  const upperY = useTransform(scrollYProgress, [0, 1], [0, -55]);
-  const lowerY = useTransform(scrollYProgress, [0, 1], [0, 45]);
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, -56]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.2]);
+  function hideLoupe() {
+    pointerRef.current = null;
+    loupeOpacity.set(0);
+  }
+
+  function positionLoupe(clientX: number, clientY: number) {
+    const panel = panelRef.current;
+    const photo = imageRef.current;
+    if (!panel || !photo || !photo.complete || !photo.naturalWidth) return;
+
+    const panelRect = panel.getBoundingClientRect();
+    const imageRect = photo.getBoundingClientRect();
+    if (!panelRect.width || !panelRect.height) return;
+
+    if (
+      clientX < panelRect.left ||
+      clientX > panelRect.right ||
+      clientY < panelRect.top ||
+      clientY > panelRect.bottom
+    ) {
+      hideLoupe();
+      return;
+    }
+
+    const localX = panel.clientWidth / panelRect.width;
+    const localY = panel.clientHeight / panelRect.height;
+    const coverScale = Math.max(
+      imageRect.width / photo.naturalWidth,
+      imageRect.height / photo.naturalHeight,
+    );
+    const coverWidth = photo.naturalWidth * coverScale;
+    const coverHeight = photo.naturalHeight * coverScale;
+
+    photoLeft.set(
+      (imageRect.left + (imageRect.width - coverWidth) / 2 - panelRect.left) * localX,
+    );
+    photoTop.set(
+      (imageRect.top + (imageRect.height - coverHeight) / 2 - panelRect.top) * localY,
+    );
+    photoWidth.set(coverWidth * localX);
+    photoHeight.set(coverHeight * localY);
+
+    const x = (clientX - panelRect.left) * localX;
+    const y = (clientY - panelRect.top) * localY;
+    loupeTargetX.set(x);
+    loupeTargetY.set(y);
+
+    if (!loupeOpacity.get()) {
+      loupeX.jump(x);
+      loupeY.jump(y);
+      loupeOpacity.set(1);
+    }
+  }
+
+  function handlePhotoPointer(event: PointerEvent<HTMLDivElement>) {
+    if (
+      reduceMotion ||
+      event.pointerType !== 'mouse' ||
+      !window.matchMedia(LOUPE_FORMAT).matches
+    ) {
+      hideLoupe();
+      return;
+    }
+
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    positionLoupe(event.clientX, event.clientY);
+  }
+
+  useEffect(() => {
+    if (reduceMotion) {
+      pointerRef.current = null;
+      loupeOpacity.set(0);
+      return;
+    }
+
+    const media = window.matchMedia(LOUPE_FORMAT);
+    let frame = 0;
+
+    function refreshLoupe() {
+      const pointer = pointerRef.current;
+      if (!pointer || frame) return;
+
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const currentPointer = pointerRef.current;
+        if (!currentPointer) return;
+
+        const hit = document.elementFromPoint(currentPointer.x, currentPointer.y);
+        if (!media.matches || !hit || !panelRef.current?.contains(hit)) {
+          hideLoupe();
+          return;
+        }
+
+        positionLoupe(currentPointer.x, currentPointer.y);
+      });
+    }
+
+    const unsubscribe = progress.on('change', refreshLoupe);
+    media.addEventListener('change', refreshLoupe);
+    window.addEventListener('resize', refreshLoupe, { passive: true });
+
+    return () => {
+      unsubscribe();
+      media.removeEventListener('change', refreshLoupe);
+      window.removeEventListener('resize', refreshLoupe);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [
+    reduceMotion,
+    progress,
+    loupeOpacity,
+    loupeTargetX,
+    loupeTargetY,
+    loupeX,
+    loupeY,
+    photoLeft,
+    photoTop,
+    photoWidth,
+    photoHeight,
+  ]);
+
+  function handlePortfolioClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (!isPlainAnchorClick(event)) return;
+    trackEvent('hero_portfolio_click');
+    playSfx('whoosh');
+    if (document.getElementById('galeria')) {
+      event.preventDefault();
+      smoothScrollToHash('#galeria');
+    }
+  }
 
   return (
     <>
-      <section
-        ref={sectionRef}
+      <div
+        ref={trackRef}
         id="inicio"
-        aria-labelledby="hero-heading"
-        className="relative isolate min-h-svh w-full overflow-hidden bg-[#1D0B14] text-[#FFF7FA]"
+        className={`relative bg-[#F7E4E9] ${reduceMotion ? 'h-auto' : 'h-[140svh]'}`}
       >
-        {/* Full-bleed edge-to-edge nail photography stage */}
-        <div className="absolute inset-0 lg:grid lg:grid-cols-[minmax(0,6.6fr)_minmax(0,3.4fr)] lg:gap-1.5">
-          <div className="relative h-full min-w-0 overflow-hidden">
-            <motion.div
-              className="absolute inset-x-0 -top-[90px] bottom-0 origin-bottom will-change-transform"
-              style={reduceMotion ? undefined : { scale: coverScale, y: coverY }}
-            >
-              <EditorialPhoto
-                photo={coverPhoto}
-                sizes="(min-width: 1024px) 66vw, 100vw"
-                priority
-                className="object-[52%_48%]"
-              />
-            </motion.div>
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(24,8,15,0.22)_0%,rgba(24,8,15,0.14)_42%,rgba(24,8,15,0.88)_100%)] lg:bg-[linear-gradient(20deg,rgba(24,8,15,0.92)_0%,rgba(24,8,15,0.58)_36%,rgba(24,8,15,0.08)_75%)]"
-            />
-          </div>
+        <section
+          aria-labelledby="hero-heading"
+          className={`top-0 isolate h-svh min-h-svh w-full overflow-hidden ${
+            reduceMotion ? 'relative' : 'sticky'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(ellipse_at_54%_68%,#E7A9BA66,transparent_72%)]"
+          />
 
-          <div className="hidden min-h-0 min-w-0 grid-rows-2 gap-1.5 lg:grid">
-            <div className="relative overflow-hidden">
-              <motion.div
-                className="absolute inset-x-0 top-0 -bottom-[55px] will-change-transform"
-                style={reduceMotion ? undefined : { y: upperY }}
-              >
-                <EditorialPhoto
-                  photo={upperPhoto}
-                  sizes="34vw"
-                  className="object-center"
-                />
-              </motion.div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D0B14]/35 via-transparent to-transparent"
-              />
-            </div>
-
-            <div className="relative overflow-hidden">
-              <motion.div
-                className="absolute inset-x-0 -top-[45px] bottom-0 will-change-transform"
-                style={reduceMotion ? undefined : { y: lowerY }}
-              >
-                <EditorialPhoto
-                  photo={lowerPhoto}
-                  sizes="34vw"
-                  className="object-center"
-                />
-              </motion.div>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D0B14]/40 via-transparent to-transparent"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom-left editorial portfolio cover typography */}
-        <div className="relative flex min-h-svh w-full items-end px-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-24 sm:px-8 sm:pb-12 lg:w-[66%] lg:px-[clamp(2.5rem,5.5vw,5.5rem)] lg:pb-14">
           <motion.div
-            className="relative w-full min-w-0 max-w-[40rem] focus-within:!opacity-100"
-            style={reduceMotion ? undefined : { y: contentY, opacity: contentOpacity }}
+            className="absolute inset-0 isolate grid overflow-hidden bg-[#381A27] shadow-[0_32px_90px_-24px_rgba(56,26,39,0.55)] lg:grid-cols-[66%_34%] will-change-transform"
+            style={
+              reduceMotion
+                ? undefined
+                : { scale: frameScale, borderRadius: frameRadius, y: frameY }
+            }
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F7E4E9] sm:mb-4">
-              Kathi Nails · Estudio en Cali
-            </p>
-            <div id="hero-heading">
-              <MaskedSplitText
-                as="h1"
-                text="Arte en tus manos,"
-                accentText="hecho a tu medida."
-                className="font-display text-[clamp(2.5rem,9vw,5.4rem)] font-medium leading-[0.96] tracking-[-0.03em] text-[#FFF7FA]"
-                accentClassName="italic text-[#F7D5DF]"
-                delay={0.05}
-              />
-            </div>
-            <p className="mt-4 max-w-[44ch] text-sm leading-relaxed text-[#FFF7FA]/92 sm:text-base">
-              Manicura de autor, relieve 3D y cuidado profesional en estudio privado o a domicilio en Cali.
-            </p>
+            {/* Primary Nail Photography Stage + Optical 2.2x Relief Magnifier Loupe */}
+            <div
+              ref={panelRef}
+              className="relative isolate min-w-0 overflow-hidden bg-[#613243]"
+              onPointerEnter={handlePhotoPointer}
+              onPointerMove={handlePhotoPointer}
+              onPointerLeave={hideLoupe}
+              onPointerCancel={hideLoupe}
+            >
+              <motion.div
+                className="pointer-events-none absolute inset-x-0 -inset-y-14 will-change-transform"
+                style={reduceMotion ? undefined : { scale: mainScale, y: mainY }}
+              >
+                {centerpiece && (
+                  <img
+                    ref={imageRef}
+                    {...centerpiece}
+                    sizes="(min-width: 64rem) 66vw, 100vw"
+                    loading="eager"
+                    fetchPriority="high"
+                    draggable={false}
+                    className="absolute inset-0 size-full object-cover object-center"
+                    onLoad={(event) => {
+                      const photo = event.currentTarget;
+                      setLoupeImage(photo.currentSrc || photo.src);
+                      const pointer = pointerRef.current;
+                      if (pointer) positionLoupe(pointer.x, pointer.y);
+                    }}
+                    onError={() => {
+                      hideLoupe();
+                      setLoupeImage('');
+                    }}
+                  />
+                )}
+              </motion.div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={`${CTA_CLASS} bg-[#FFF7FA] text-[#381A27] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)] hover:bg-[#F7E4E9]`}
-                onClick={() => {
-                  playSfx('confirm');
-                  trackEvent('cta_click', { location: 'hero' });
-                  onOpenBooking();
-                }}
-              >
-                Agendar mi cita por WhatsApp
-              </button>
-              <a
-                href="#galeria"
-                className={`${CTA_CLASS} border border-[#FFF7FA]/55 bg-[#240E18]/70 text-[#FFF7FA] backdrop-blur-md hover:bg-[#381A27]`}
-                onClick={(event) => {
-                  if (!isPlainAnchorClick(event)) return;
-                  event.preventDefault();
-                  playSfx('tap');
-                  smoothScrollToHash('#galeria');
-                }}
-              >
-                Ver portafolio
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#200D1700_24%,#29121D26_42%,#29121DB8_66%,#29121DF5_90%)] lg:bg-[linear-gradient(180deg,#200D173B,transparent_24%,transparent_39%,#29121D8C_67%,#29121DEA)]"
+              />
+
+              {!reduceMotion && loupeImage && (
+                <>
+                  <motion.div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-0 z-10 hidden rounded-full border border-[#F8DDC9] bg-no-repeat shadow-[0_0_0_4px_#381a2729,0_12px_36px_#200d1766,inset_0_0_18px_#f8ddc955] lg:block"
+                    style={{
+                      width: LOUPE_DIAMETER,
+                      height: LOUPE_DIAMETER,
+                      marginLeft: -LOUPE_RADIUS,
+                      marginTop: -LOUPE_RADIUS,
+                      x: loupeX,
+                      y: loupeY,
+                      opacity: loupeOpacity,
+                      backgroundImage: `url(${JSON.stringify(loupeImage)})`,
+                      backgroundSize: loupeBackgroundSize,
+                      backgroundPosition: loupeBackgroundPosition,
+                      backgroundOrigin: 'border-box',
+                    }}
+                  />
+                  <motion.span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-8 top-[max(5.5rem,13%)] z-10 hidden items-center gap-2 rounded-full border border-[#F8DDC9]/45 bg-[#381A27]/82 px-3.5 py-2 text-xs font-medium text-[#FFF0E9] backdrop-blur-md lg:[@media(any-hover:hover)]:inline-flex xl:left-12"
+                    style={{ opacity: foregroundOpacity }}
+                  >
+                    <ZoomIn size={15} strokeWidth={1.6} />
+                    Pasa el cursor para ver el relieve 3D
+                  </motion.span>
+                </>
+              )}
+            </div>
+
+            {/* Desktop Opposing-Parallax Editorial Diptych */}
+            <div className="relative hidden min-h-0 grid-rows-2 gap-px border-l border-[#F7E4E9]/45 bg-[#F7E4E9]/45 lg:grid">
+              <div className="relative overflow-hidden bg-[#562535]">
+                <motion.div
+                  className="absolute -inset-x-6 -inset-y-[4.5rem] will-change-transform"
+                  style={reduceMotion ? undefined : { x: upperX, y: upperY }}
+                >
+                  {upperPhoto && (
+                    <img
+                      {...upperPhoto}
+                      sizes="(min-width: 64rem) 36vw, 320px"
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                  )}
+                </motion.div>
+              </div>
+              <div className="relative overflow-hidden bg-[#80515C]">
+                <motion.div
+                  className="absolute -inset-x-6 -inset-y-16 will-change-transform"
+                  style={reduceMotion ? undefined : { x: lowerX, y: lowerY }}
+                >
+                  {lowerPhoto && (
+                    <img
+                      {...lowerPhoto}
+                      sizes="(min-width: 64rem) 36vw, 320px"
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      className="absolute inset-0 size-full object-cover"
+                    />
+                  )}
+                </motion.div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#29121D]/75 via-transparent to-transparent"
+                />
+              </div>
             </div>
           </motion.div>
-        </div>
-      </section>
 
-      <div className="w-full overflow-hidden border-y border-[#E7A9BA]/20 bg-[#240E18] py-3.5 text-[#F7E4E9]">
-        <p className="sr-only">{EDITORIAL_STRIP}</p>
+          {/* Editorial Cover Masthead & Primary Actions */}
+          <motion.div
+            className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-20 px-5 text-[#FFF1EB] sm:px-8 lg:bottom-[clamp(2.5rem,7svh,5.5rem)] xl:px-12"
+            style={
+              reduceMotion
+                ? undefined
+                : {
+                    y: foregroundY,
+                    opacity: foregroundOpacity,
+                    visibility: foregroundVisibility,
+                  }
+            }
+          >
+            <div className="max-w-[min(100%,64vw)] max-lg:max-w-none">
+              <p className="mb-3 text-[0.6875rem] font-semibold uppercase tracking-[0.24em] text-[#F8CDD5] sm:mb-4">
+                Estudio de uñas · Cali, Colombia
+              </p>
+              <div
+                id="hero-heading"
+                className="font-display text-[clamp(3.6rem,14vw,7rem)] font-medium leading-[0.86] tracking-[-0.045em] lg:text-[clamp(5.25rem,10vw,10.5rem)]"
+              >
+                <MaskedSplitText
+                  as="h1"
+                  text="Kathi"
+                  accentText="Nails"
+                  accentClassName="font-normal italic text-[#F5B8CB]"
+                  delay={0}
+                />
+              </div>
+              <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-[#FFF1EB] sm:text-base">
+                Manicura de autor, relieves 3D y acabados hechos a mano en estudio privado o a domicilio en Cali.
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-7">
+                <div className="pointer-events-auto inline-flex">
+                  <Magnetic>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx('confirm');
+                        trackEvent('cta_click', { location: 'hero' });
+                        onOpenBooking();
+                      }}
+                      className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#F7E4E9] px-6 py-3 text-sm font-semibold text-[#381A27] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.5)] transition-colors hover:bg-[#FFD4DE] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
+                    >
+                      Agendar mi cita por WhatsApp
+                      <ArrowUpRight aria-hidden="true" size={17} strokeWidth={1.7} />
+                    </button>
+                  </Magnetic>
+                </div>
+                <a
+                  href="#galeria"
+                  onClick={handlePortfolioClick}
+                  className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFF1EB]/40 bg-[#29121D]/65 px-5 py-2.5 text-sm font-semibold text-[#FFF1EB] backdrop-blur-md transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
+                >
+                  Ver portafolio
+                  <ArrowUpRight aria-hidden="true" size={15} strokeWidth={1.7} />
+                </a>
+              </div>
+            </div>
+          </motion.div>
+
+          {!reduceMotion && (
+            <>
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-5 z-20 hidden items-center gap-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-[#FFF1EB] sm:flex lg:bottom-24 lg:right-9"
+                style={{ opacity: indicatorOpacity }}
+              >
+                Desliza para revelar
+                <span className="h-4 w-px bg-current" />
+              </motion.div>
+
+              <motion.p
+                className="pointer-events-none absolute bottom-2 right-[6.5%] z-20 text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-[#552438] sm:text-xs"
+                style={{ y: captionY, opacity: captionOpacity }}
+              >
+                Arte artesanal · Cali, Colombia
+              </motion.p>
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* Opposing Scroll-Velocity Brand Ribbon */}
+      <div className="overflow-hidden border-y border-[#E7A9BA]/25 bg-[#381A27] py-4 text-[#F7E4E9] sm:py-6">
+        <p className="sr-only">
+          Acrílicas 3D, Builder Gel, Press On, Base Ruber, efecto ojo de gato y French de autor en Cali, Colombia.
+        </p>
+
         <div aria-hidden="true">
           {reduceMotion ? (
-            <p className="px-5 text-center text-xs font-medium leading-relaxed tracking-[0.12em] uppercase">
-              {EDITORIAL_STRIP}
-            </p>
+            <div className="space-y-2.5 px-5 text-center">
+              <p className="font-display text-xl italic sm:text-3xl">
+                Acrílicas 3D · Builder Gel · Press On · Base Ruber
+              </p>
+              <p className="border-t border-[#F7E4E9]/20 pt-2.5 text-[0.6875rem] uppercase tracking-[0.18em] text-[#F5B8CB]">
+                Efecto ojo de gato · French de autor · Estudio & Domicilio · Cali, Colombia
+              </p>
+            </div>
           ) : (
-            <ScrollVelocityContainer>
+            <ScrollVelocityContainer className="flex flex-col gap-2.5">
               <ScrollVelocityRow
-                baseVelocity={2}
-                direction={1}
-                className="whitespace-nowrap text-xs font-medium tracking-[0.18em] uppercase sm:text-sm"
+                baseVelocity={2.2}
+                className="whitespace-pre font-display text-2xl italic leading-none tracking-tight sm:text-4xl"
               >
-                <span className="inline-block pr-8">{EDITORIAL_STRIP}</span>
+                {marqueeTop}
               </ScrollVelocityRow>
+              <div className="border-t border-[#F7E4E9]/20 pt-2.5">
+                <ScrollVelocityRow
+                  baseVelocity={-1.8}
+                  className="whitespace-pre text-[0.6875rem] font-semibold uppercase tracking-[0.22em] text-[#F5B8CB] sm:text-xs"
+                >
+                  {marqueeBottom}
+                </ScrollVelocityRow>
+              </div>
             </ScrollVelocityContainer>
           )}
         </div>
