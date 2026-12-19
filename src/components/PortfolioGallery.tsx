@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/draggable-card';
 import { ExpandingStyleAccordion } from '@/components/ui/expanding-style-accordion';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
+import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -42,9 +43,9 @@ const POLAROID_ANGLES = [-5, 4, -3, 6];
 
 const FILTERS = [
   { value: 'all', label: 'Todos' },
-  { value: '3d-floral', label: 'Relieve Floral' },
-  { value: 'chrome-gold', label: 'Chrome & Gold' },
-  { value: 'coquette-arte', label: 'Coquette & Arte' },
+  { value: '3d-floral', label: 'Relieve floral' },
+  { value: 'chrome-gold', label: 'Chrome & oro' },
+  { value: 'coquette-arte', label: 'Coquette & arte' },
 ] as const;
 
 type Filter = (typeof FILTERS)[number]['value'];
@@ -569,60 +570,12 @@ export function PortfolioGallery({
             </div>
           </div>
 
-          <div
-            id="galeria-lookbook-grid"
-            data-testid="lookbook-grid"
-            className="grid grid-cols-2 items-start gap-x-3 gap-y-8 py-8 md:grid-cols-4 md:gap-x-5 md:gap-y-12 md:py-10"
-          >
-            {visibleItems.map((item, index) => {
-              const featured = filter === 'all' && index % 6 === 0;
-
-              return (
-                <div
-                  key={item.id}
-                  data-reveal-card=""
-                  className={featured ? 'col-span-2 min-w-0' : 'min-w-0'}
-                >
-                  <motion.button
-                    layout={!reducedMotion}
-                    type="button"
-                    aria-label={`Ampliar diseño: ${item.title} ${item.categoryLabel}`}
-                    aria-haspopup="dialog"
-                    onHoverStart={() => playSfx('hover')}
-                    onClick={() => openLightbox(visibleItems, index)}
-                    className="group block min-h-11 w-full min-w-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2D40]"
-                  >
-                    <span
-                      className={`block overflow-hidden rounded-xl bg-[#EBC1D0] ${
-                        featured ? 'aspect-[16/11]' : 'aspect-[4/5]'
-                      }`}
-                    >
-                      <Photo
-                        item={item}
-                        sizes={
-                          featured
-                            ? '(min-width: 1280px) 600px, (min-width: 768px) 48vw, 95vw'
-                            : '(min-width: 1280px) 290px, (min-width: 768px) 24vw, 48vw'
-                        }
-                        className="block size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </span>
-                    <span className="mt-2.5 block">
-                      <span
-                        className={`block break-words font-display font-medium leading-tight text-[#381A27] group-hover:underline group-focus-visible:underline ${
-                          featured ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'
-                        }`}
-                      >
-                        {item.title}
-                      </span>
-                      <span className="mt-1 block break-words text-xs font-medium text-[#753B57] sm:text-sm">
-                        {item.categoryLabel}
-                      </span>
-                    </span>
-                  </motion.button>
-                </div>
-              );
-            })}
+          <div className="py-6 sm:py-8">
+            <LookbookCarousel
+              items={visibleItems}
+              categoryKey={filter}
+              onSelectItem={(index) => openLightbox(visibleItems, index)}
+            />
           </div>
         </section>
       </div>
@@ -774,7 +727,7 @@ export function PortfolioGallery({
                     }}
                     className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
                   >
-                    Quiero un diseño similar por WhatsApp
+                    Cotizar este diseño
                   </button>
                 </footer>
               </div>
