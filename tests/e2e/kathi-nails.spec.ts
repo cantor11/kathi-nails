@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v2';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v5';
 
 const SERVICES = [
   'Acrílicas',
@@ -62,7 +62,8 @@ for (const vp of VIEWPORTS) {
     test('no console errors, no overflow, images ok, services present, screenshots', async ({ page }) => {
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
-      await page.waitForTimeout(800);
+      // allow IntroCurtain (~1.1s) to open cleanly before taking hero screenshot
+      await page.waitForTimeout(1350);
       await page.screenshot({ path: `${SHOTS}\\${vp.name}-hero.png` });
       await acceptCookies(page);
       if (vp.isMobile) {
@@ -102,24 +103,33 @@ for (const vp of VIEWPORTS) {
       for (const s of SERVICES) expect(html, `service ${s}`).toContain(s.replace(/&/g, '&amp;'));
 
       // screenshots of sections
-      const shotViewport = async (sel: string, file: string) => {
-        const el = page.locator(sel).first();
-        await el.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(700);
+      const shotOffset = async (sel: string, extraY: number, file: string) => {
+        await page.evaluate(
+          ({ s, dy }) => {
+            const el = document.querySelector(s);
+            if (!el) return;
+            const top = el.getBoundingClientRect().top + window.scrollY + dy;
+            window.scrollTo(0, top);
+          },
+          { s: sel, dy: extraY },
+        );
+        await page.waitForTimeout(750);
         await page.screenshot({ path: `${SHOTS}\\${file}` });
       };
       if (vp.isMobile) {
-        await shotViewport('#historia', 'mobile-scrollytelling.png');
-        await shotViewport('#servicios', 'mobile-services.png');
-        await shotViewport('#galeria', 'mobile-lookbook.png');
-        await shotViewport('#angie', 'mobile-angie.png');
+        await shotOffset('#historia', 10, 'mobile-chapters.png');
+        await shotOffset('#galeria', -20, 'mobile-gallery-carousel.png');
+        await shotOffset('#servicios', -20, 'mobile-services.png');
+        await shotOffset('#angie', -40, 'mobile-angie.png');
+        await shotOffset('footer', -240, 'mobile-footer.png');
       } else {
-        await shotViewport('#historia', 'desktop-scrollytelling.png');
-        await shotViewport('#servicios', 'desktop-services.png');
-        await shotViewport('#galeria', 'desktop-lookbook.png');
-        await shotViewport('#angie', 'desktop-angie.png');
+        await shotOffset('#historia', 20, 'desktop-chapters.png');
+        await shotOffset('#galeria', -20, 'desktop-gallery-carousel.png');
+        await shotOffset('#servicios', -20, 'desktop-services.png');
+        await shotOffset('#angie', -40, 'desktop-angie.png');
+        await shotOffset('footer', -280, 'desktop-footer.png');
         await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForTimeout(450);
+        await page.waitForTimeout(500);
         await page.screenshot({ path: `${SHOTS}\\desktop-full.png`, fullPage: true });
       }
 
@@ -207,6 +217,10 @@ for (const vp of VIEWPORTS) {
       await acceptCookies(page);
       const gal = page.locator('#galeria');
       await gal.scrollIntoViewIfNeeded();
+      // interactive 3D ring control + draggable reset
+      await gal.getByRole('button', { name: 'Girar carrusel 3D a la derecha' }).click();
+      await gal.getByRole('button', { name: 'Reordenar fotos' }).click();
+
       const grid = gal.getByTestId('lookbook-grid');
       const items = grid.getByRole('button', { name: /^(Ampliar|Ver) diseño/ });
       expect(await items.count()).toBeGreaterThan(5);
