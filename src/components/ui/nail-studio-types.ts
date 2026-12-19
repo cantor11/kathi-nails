@@ -6,31 +6,27 @@ export type NailFinishId =
   | 'french'
   | 'relieve-floral'
   | 'vino-espejo';
+export type HandPoseId = 'showcase' | 'straight' | 'claw';
 
-export interface NailColorOption {
-  id: string;
-  label: string;
-  hex: string;
-}
-
-export const NAIL_COLORS: readonly NailColorOption[] = [
-  { id: 'blush-milk', label: 'Blush Milk', hex: '#F4C9D6' },
-  { id: 'rose-quartz', label: 'Rosa Cuarzo', hex: '#DF95AE' },
-  { id: 'vino-terciopelo', label: 'Vino Terciopelo', hex: '#6E2D40' },
-  { id: 'cereza-profundo', label: 'Cereza Profundo', hex: '#4B1528' },
-  { id: 'perla-champagne', label: 'Perla Champagne', hex: '#ECD9C6' },
-  { id: 'fucsia-aura', label: 'Fucsia Aura', hex: '#C64878' },
-  { id: 'lavanda-pastel', label: 'Lavanda Pastel', hex: '#CBB4DE' },
-  { id: 'negro-encaje', label: 'Negro Encaje', hex: '#261822' },
-] as const;
-
-export interface NailStudio3DProps {
+export type NailStudio3DProps = {
   shape: NailShapeId;
   length: NailLengthId;
   finish: NailFinishId;
   colorHex: string;
+  pose: HandPoseId;
   lightAngle: number;
   zoom: number;
   resetSignal: number;
   className?: string;
-}
+};
+
+export const NAIL_COLORS = [
+  { id: 'blush-milk', label: 'Blush Milk', hex: '#F6E3EA' },
+  { id: 'rosa-cuarzo', label: 'Rosa Cuarzo', hex: '#E99EB4' },
+  { id: 'vino-terciopelo', label: 'Vino Terciopelo', hex: '#6E2D40' },
+  { id: 'cereza-profundo', label: 'Cereza Profundo', hex: '#9A1F3D' },
+  { id: 'perla-champagne', label: 'Perla Champagne', hex: '#F1DCC8' },
+  { id: 'fucsia-aura', label: 'Fucsia Aura', hex: '#D94D86' },
+  { id: 'lavanda-pastel', label: 'Lavanda Pastel', hex: '#CDB8E6' },
+  { id: 'negro-encaje', label: 'Negro Encaje', hex: '#26171F' },
+] as const;

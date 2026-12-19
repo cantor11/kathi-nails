@@ -9,13 +9,20 @@ import {
 import { playSfx } from '@/lib/soundFx';
 import {
   NAIL_COLORS,
+  type HandPoseId,
   type NailFinishId,
   type NailLengthId,
   type NailShapeId,
 } from './nail-studio-types';
 
 export { NAIL_COLORS };
-export type { NailFinishId, NailLengthId, NailShapeId };
+export type { HandPoseId, NailFinishId, NailLengthId, NailShapeId };
+
+export const HAND_POSE_LABELS = {
+  showcase: 'Exhibición',
+  straight: 'Recta',
+  claw: 'Garras',
+} as const satisfies Record<HandPoseId, string>;
 
 export const NAIL_SHAPE_LABELS = {
   almond: 'Almendrada',
@@ -49,17 +56,19 @@ const viewButtonClass =
   'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-[#4B1528] transition-colors hover:bg-[#F4DCE5]/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#6E2D40] disabled:cursor-default disabled:text-[#765A66] disabled:hover:bg-transparent';
 
 const fieldLabelClass =
-  'mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#4B1528]';
+  'mb-1.5 text-xs font-semibold tracking-wide text-[#4B1528]';
 
 type NailStudioVisualizerProps = {
   shape: NailShapeId;
   length: NailLengthId;
   finish: NailFinishId;
   colorId: string;
+  pose: HandPoseId;
   onShapeChange: (shape: NailShapeId) => void;
   onLengthChange: (length: NailLengthId) => void;
   onFinishChange: (finish: NailFinishId) => void;
   onColorChange: (colorId: string) => void;
+  onPoseChange: (pose: HandPoseId) => void;
 };
 
 class StageErrorBoundary extends React.Component<
@@ -123,7 +132,7 @@ function ChoiceGroup<Id extends string>({
                   onChange(id);
                 }
               }}
-              className={`min-h-11 min-w-11 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] sm:text-sm ${
+              className={`min-h-11 min-w-11 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] sm:text-sm ${
                 selected
                   ? 'border-[#6E2D40] bg-[#6E2D40] text-white'
                   : 'border-[#B4778B] bg-[#FFF5F8] text-[#4B1528] hover:bg-[#F4D4E0]'
@@ -143,10 +152,12 @@ export function NailStudioVisualizer({
   length,
   finish,
   colorId,
+  pose,
   onShapeChange,
   onLengthChange,
   onFinishChange,
   onColorChange,
+  onPoseChange,
 }: NailStudioVisualizerProps) {
   const headingId = React.useId();
   const lightId = React.useId();
@@ -196,10 +207,7 @@ export function NailStudioVisualizer({
   }
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="rounded-[1.5rem] border border-[#C7899A] bg-[#FAE5ED] p-3.5 sm:p-4"
-    >
+    <section aria-labelledby={headingId} className="min-w-0 pt-1">
       <header className="mb-3 flex items-start gap-2.5">
         <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-[#6E2D40] text-white">
           <SlidersHorizontal aria-hidden="true" className="size-4" />
@@ -212,7 +220,7 @@ export function NailStudioVisualizer({
             Probador Interactivo de Uñas 3D
           </h3>
           <p className="mt-0.5 text-xs leading-snug text-[#633748] sm:text-sm">
-            Rota la mano, acerca el detalle y prueba forma, largo, color y acabado.
+            Cambia la pose de la mano, gira en 360° y combina forma, largo, color y acabado.
           </p>
         </div>
       </header>
@@ -221,7 +229,7 @@ export function NailStudioVisualizer({
         ref={stageRef}
         data-lenis-prevent=""
         data-lenis-prevent-touch=""
-        className="relative isolate h-[270px] touch-none overflow-hidden rounded-2xl border border-[#8E5065] bg-[#452131] bg-[radial-gradient(ellipse_at_48%_40%,#83465C_0%,#522839_62%,#321520_100%)] sm:h-[315px]"
+        className="relative isolate h-[290px] touch-none overflow-hidden rounded-2xl border border-[#8E5065] bg-[#452131] bg-[radial-gradient(ellipse_at_48%_40%,#83465C_0%,#522839_62%,#321520_100%)] sm:h-[340px]"
       >
         <StageErrorBoundary>
           {stageReady ? (
@@ -231,12 +239,8 @@ export function NailStudioVisualizer({
                   role="status"
                   className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-medium text-[#FAE5ED]"
                 >
-                  <span className="flex items-center gap-2 rounded-full bg-[#381A27] px-3.5 py-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 rounded-full bg-[#DF95AE] animate-pulse"
-                    />
-                    Cargando modelo 3D...
+                  <span className="rounded-md bg-[#381A27] px-3.5 py-1.5">
+                    Cargando mano 3D...
                   </span>
                 </div>
               }
@@ -245,6 +249,7 @@ export function NailStudioVisualizer({
                 shape={shape}
                 length={length}
                 finish={finish}
+                pose={pose}
                 colorHex={activeColor?.hex ?? '#F4C9D6'}
                 lightAngle={lightAngle}
                 zoom={1 + zoomStep * ZOOM_INCREMENT}
@@ -257,18 +262,14 @@ export function NailStudioVisualizer({
               role="status"
               className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-medium text-[#FAE5ED]"
             >
-              <span className="flex items-center gap-2 rounded-full bg-[#381A27] px-3.5 py-1.5">
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 rounded-full bg-[#DF95AE]"
-                />
+              <span className="rounded-md bg-[#381A27] px-3.5 py-1.5">
                 Estudio 3D listo al acercarte
               </span>
             </div>
           )}
         </StageErrorBoundary>
 
-        <span className="liquid-glass-dark pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full border border-[#F7E4E9]/25 px-3 py-1 text-xs font-medium text-[#FAE5ED]">
+        <span className="liquid-glass-dark pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-md border border-[#F7E4E9]/22 px-2.5 py-1 text-[11px] font-medium text-[#FAE5ED]">
           Arrastra en 360° · Pellizca para zoom
         </span>
 
@@ -309,12 +310,20 @@ export function NailStudioVisualizer({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3">
+      <div className="mt-3.5 grid gap-3.5">
+        <ChoiceGroup
+          legend="Pose de la mano"
+          labels={HAND_POSE_LABELS}
+          value={pose}
+          sound="chime"
+          onChange={onPoseChange}
+        />
+
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-2">
             <label
               htmlFor={lightId}
-              className="text-xs font-semibold uppercase tracking-wide text-[#4B1528]"
+              className="text-xs font-semibold tracking-wide text-[#4B1528]"
             >
               Ángulo de luz
             </label>
@@ -355,7 +364,7 @@ export function NailStudioVisualizer({
 
         <fieldset className="min-w-0">
           <legend className={fieldLabelClass}>
-            Color del gel — <span className="normal-case font-medium">{activeColor?.label}</span>
+            Color del gel — <span className="font-medium">{activeColor?.label}</span>
           </legend>
           <div className="flex flex-wrap gap-1">
             {NAIL_COLORS.map((color) => {
