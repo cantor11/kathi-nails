@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
 import { getConsent } from '../lib/analytics';
+import { useGsapScrollReveals } from '../lib/gsapScroll';
 import { useSmoothScroll } from '../lib/smoothScroll';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { IntroCurtain } from '../components/IntroCurtain';
@@ -17,11 +18,12 @@ import { CookieBanner } from '../components/CookieBanner';
 
 export function HomePage() {
   useSmoothScroll();
+  useGsapScrollReveals();
 
   useDocumentMeta({
     title: 'Kathi Nails | Estudio de Uñas y Portafolio en Cali, Colombia',
     description:
-      'Kathi Nails por Angie Diaz en Cali, Colombia. Portafolio de uñas acrílicas, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.',
+      'Kathi Nails por Angie Diaz en Cali, Colombia. Portafolio de uñas acrílicas con relieve, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.',
     path: '/',
   });
 
@@ -35,7 +37,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#FFF8FA] text-[#381A27]">
+    <div className="min-h-dvh bg-[#F7E4E9] text-[#381A27]">
       <IntroCurtain />
       <Navbar onOpenBooking={openBooking} />
       <main>

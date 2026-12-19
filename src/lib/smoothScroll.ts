@@ -2,351 +2,279 @@ import { useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { playSfx } from './soundFx';
 
-const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+type ScrollOptions = {
+  delayMs?: number;
+  forceSmooth?: boolean;
+};
+
+type AnchorClick = Pick<
+  MouseEvent,
+  'button' | 'defaultPrevented' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
+>;
+
 const HEADER_OFFSET = 86;
-const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
+const DURATION_SECONDS = 1.2;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 let lenis: Lenis | null = null;
+let consumers = 0;
+let fallbackFrame = 0;
 let pendingScroll: number | undefined;
-let animationFrame: number | undefined;
-let cleanupFallback: (() => void) | undefined;
+let disposeSetup: (() => void) | undefined;
+
+const easeInOutCubic = (t: number): number =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 export function getLenis(): Lenis | null {
   return lenis;
 }
 
-function resolveHash(href: string): HTMLElement | null {
-  if (!href.startsWith('#') || href.length === 1) return null;
-
-  try {
-    return document.getElementById(decodeURIComponent(href.slice(1)));
-  } catch {
-    return null;
-  }
-}
-
-function cancelNavigation() {
-  window.clearTimeout(pendingScroll);
-  pendingScroll = undefined;
-
-  if (animationFrame !== undefined) {
-    window.cancelAnimationFrame(animationFrame);
-    animationFrame = undefined;
-  }
-
-  cleanupFallback?.();
-  cleanupFallback = undefined;
-}
-
-function jumpTo(top: number) {
-  const root = document.documentElement;
-  const previousBehavior = root.style.getPropertyValue('scroll-behavior');
-  const previousPriority = root.style.getPropertyPriority('scroll-behavior');
-
-  root.style.setProperty('scroll-behavior', 'auto', 'important');
-  try {
-    window.scrollTo({ top, behavior: 'auto' });
-  } finally {
-    if (previousBehavior) {
-      root.style.setProperty('scroll-behavior', previousBehavior, previousPriority);
-    } else {
-      root.style.removeProperty('scroll-behavior');
-    }
-  }
-}
-
-function animateWindowScroll(top: number) {
-  const from = window.scrollY;
-  if (Math.abs(from - top) < 1) return;
-
-  const startedAt = performance.now();
-  const scrollKeys = new Set([
-    'ArrowDown',
-    'ArrowUp',
-    'PageDown',
-    'PageUp',
-    'Home',
-    'End',
-    ' ',
-  ]);
-
-  const interrupt = () => cancelNavigation();
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!event.defaultPrevented && scrollKeys.has(event.key)) interrupt();
-  };
-
-  window.addEventListener('wheel', interrupt, { passive: true });
-  window.addEventListener('touchstart', interrupt, { passive: true });
-  window.addEventListener('pointerdown', interrupt, { passive: true });
-  window.addEventListener('keydown', onKeyDown);
-
-  cleanupFallback = () => {
-    window.removeEventListener('wheel', interrupt);
-    window.removeEventListener('touchstart', interrupt);
-    window.removeEventListener('pointerdown', interrupt);
-    window.removeEventListener('keydown', onKeyDown);
-  };
-
-  const tick = (now: number) => {
-    const progress = Math.min(1, Math.max(0, (now - startedAt) / 1050));
-    jumpTo(from + (top - from) * easeOutQuart(progress));
-
-    if (progress < 1) {
-      animationFrame = window.requestAnimationFrame(tick);
-    } else {
-      cancelNavigation();
-    }
-  };
-
-  animationFrame = window.requestAnimationFrame(tick);
-}
-
-export function smoothScrollToHash(
-  href: string,
-  options?: { delayMs?: number },
-): void {
-  if (typeof window === 'undefined' || !resolveHash(href)) return;
-
-  cancelNavigation();
-
-  const navigate = () => {
-    pendingScroll = undefined;
-    const target = resolveHash(href);
-    if (!target) return;
-
-    if (window.location.hash !== href) {
-      window.history.pushState(null, '', href);
-    }
-
-    const needsTabIndex = target.tabIndex < 0 && !target.hasAttribute('tabindex');
-    if (needsTabIndex) {
-      target.setAttribute('tabindex', '-1');
-      target.addEventListener(
-        'blur',
-        () => {
-          if (target.getAttribute('tabindex') === '-1') {
-            target.removeAttribute('tabindex');
-          }
-        },
-        { once: true },
-      );
-    }
-    target.focus({ preventScroll: true });
-
-    const reducedMotion = window.matchMedia(MOTION_QUERY).matches;
-    const maxTop = Math.max(
-      0,
-      (document.scrollingElement?.scrollHeight ?? 0) - window.innerHeight,
-    );
-    const top = Math.min(
-      maxTop,
-      Math.max(0, window.scrollY + target.getBoundingClientRect().top - HEADER_OFFSET),
-    );
-
-    if (reducedMotion) {
-      lenis?.scrollTo(top, { immediate: true, force: true });
-      jumpTo(top);
-    } else if (lenis) {
-      lenis.scrollTo(top, {
-        duration: 1.15,
-        easing: easeOutQuart,
-      });
-    } else {
-      animateWindowScroll(top);
-    }
-  };
-
-  const delay = options?.delayMs ?? 0;
-  if (delay > 0) {
-    pendingScroll = window.setTimeout(navigate, delay);
-  } else {
-    navigate();
-  }
-}
-
-let scrollUsers = 0;
-let teardown: (() => void) | undefined;
-
-function initializeSmoothScroll() {
-  gsap.registerPlugin(ScrollTrigger);
-
-  const media = window.matchMedia(MOTION_QUERY);
-  const tick = (seconds: number) => lenis?.raf(seconds * 1000);
-
-  const destroyLenis = () => {
-    gsap.ticker.remove(tick);
-    lenis?.destroy();
-    lenis = null;
-  };
-
-  const updateMotion = () => {
-    const wasAnimatingFallback = animationFrame !== undefined;
-    if (wasAnimatingFallback) cancelNavigation();
-    destroyLenis();
-
-    if (!media.matches) {
-      lenis = new Lenis({
-        autoRaf: false,
-        lerp: 0.085,
-        smoothWheel: true,
-        wheelMultiplier: 0.95,
-        touchMultiplier: 1.35,
-      });
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add(tick);
-      gsap.ticker.lagSmoothing(0);
-    }
-
-    if (wasAnimatingFallback && media.matches) {
-      const target = resolveHash(window.location.hash);
-      if (target) {
-        jumpTo(
-          Math.max(0, window.scrollY + target.getBoundingClientRect().top - HEADER_OFFSET),
-        );
-      }
-    }
-
-    ScrollTrigger.update();
-  };
-
-  const onClick = (event: MouseEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return;
-    }
-
-    const anchor =
-      event.target instanceof Element
-        ? event.target.closest<HTMLAnchorElement>('a[href^="#"]')
-        : null;
-    if (!anchor || anchor.hasAttribute('download')) return;
-
-    const targetAttr =
-      anchor.getAttribute('target') ??
-      document.querySelector('base[target]')?.getAttribute('target');
-    if (targetAttr && targetAttr.toLowerCase() !== '_self') return;
-
-    const href = anchor.getAttribute('href');
-    if (!href || !resolveHash(href)) return;
-
-    event.preventDefault();
-    smoothScrollToHash(href);
-  };
-
-  const onHistoryNavigation = () => {
-    cancelNavigation();
-    lenis?.scrollTo(window.scrollY, { immediate: true, force: true });
-  };
-
-  updateMotion();
-  media.addEventListener('change', updateMotion);
-  document.addEventListener('click', onClick);
-  window.addEventListener('popstate', onHistoryNavigation);
-
-  return () => {
-    media.removeEventListener('change', updateMotion);
-    document.removeEventListener('click', onClick);
-    window.removeEventListener('popstate', onHistoryNavigation);
-    cancelNavigation();
-    destroyLenis();
-  };
+export function isPlainAnchorClick(event: AnchorClick): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  );
 }
 
 export function useSmoothScroll(): void {
   useEffect(() => {
-    if (scrollUsers === 0) teardown = initializeSmoothScroll();
-    scrollUsers += 1;
+    gsap.registerPlugin(ScrollTrigger);
+    consumers += 1;
+
+    if (consumers === 1) {
+      const preference = window.matchMedia(REDUCED_MOTION);
+      const tick = (seconds: number) => lenis?.raf(seconds * 1000);
+
+      const teardownLenis = () => {
+        gsap.ticker.remove(tick);
+        lenis?.destroy();
+        lenis = null;
+      };
+
+      const configure = () => {
+        teardownLenis();
+        if (preference.matches) return;
+
+        const instance = new Lenis({
+          autoRaf: false,
+          lerp: 0.085,
+          smoothWheel: true,
+          wheelMultiplier: 0.95,
+          touchMultiplier: 1.35,
+        });
+        instance.on('scroll', ScrollTrigger.update);
+        lenis = instance;
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+      };
+
+      configure();
+      preference.addEventListener('change', configure);
+      disposeSetup = () => {
+        preference.removeEventListener('change', configure);
+        teardownLenis();
+      };
+    }
 
     return () => {
-      scrollUsers -= 1;
-      if (scrollUsers === 0) {
-        teardown?.();
-        teardown = undefined;
-      }
+      consumers -= 1;
+      if (consumers !== 0) return;
+      disposeSetup?.();
+      disposeSetup = undefined;
+      window.cancelAnimationFrame(fallbackFrame);
+      window.clearTimeout(pendingScroll);
+      pendingScroll = undefined;
     };
   }, []);
 }
 
-export function isPlainAnchorClick(event: {
-  defaultPrevented: boolean;
-  button: number;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-}) {
-  return (
-    !event.defaultPrevented &&
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  );
+function unlockScroll(): void {
+  if (
+    document.body.style.overflow === 'hidden' ||
+    document.body.style.overflow === 'clip'
+  ) {
+    document.body.style.overflow = '';
+  }
+  lenis?.start();
 }
 
-export function useActiveSection(hrefs: readonly string[]) {
-  const [activeHref, setActiveHref] = useState<string | null>(null);
+function glideWithoutLenis(top: number, immediate: boolean): void {
+  if (immediate) {
+    window.scrollTo({ top, behavior: 'auto' });
+    return;
+  }
+
+  const from = window.scrollY;
+  const distance = top - from;
+  if (Math.abs(distance) < 1) return;
+
+  let startedAt: number | undefined;
+  const advance = (now: number) => {
+    startedAt ??= now;
+    const progress = Math.min((now - startedAt) / (DURATION_SECONDS * 1000), 1);
+    window.scrollTo({
+      top: from + distance * easeInOutCubic(progress),
+      behavior: 'auto',
+    });
+
+    if (progress < 1) {
+      fallbackFrame = window.requestAnimationFrame(advance);
+    } else {
+      fallbackFrame = 0;
+    }
+  };
+
+  fallbackFrame = window.requestAnimationFrame(advance);
+}
+
+export function smoothScrollToHash(
+  href: string,
+  options?: ScrollOptions,
+): boolean {
+  if (typeof window === 'undefined') return false;
+
+  let url: URL;
+  let id: string;
+
+  try {
+    url = new URL(href, window.location.href);
+    if (
+      url.origin !== window.location.origin ||
+      url.pathname !== window.location.pathname ||
+      url.search !== window.location.search ||
+      !href.includes('#')
+    ) {
+      return false;
+    }
+    id = decodeURIComponent(url.hash.slice(1));
+  } catch {
+    return false;
+  }
+
+  if (id && !document.getElementById(id)) return false;
+
+  window.clearTimeout(pendingScroll);
+  pendingScroll = undefined;
+  window.cancelAnimationFrame(fallbackFrame);
+  unlockScroll();
+
+  const scroll = () => {
+    pendingScroll = undefined;
+    unlockScroll();
+
+    const target = id ? document.getElementById(id) : null;
+    if (id && !target) return;
+
+    const scrollingElement = document.scrollingElement ?? document.documentElement;
+    const maxTop = Math.max(
+      0,
+      scrollingElement.scrollHeight - scrollingElement.clientHeight,
+    );
+    const targetTop = target
+      ? window.scrollY + target.getBoundingClientRect().top - HEADER_OFFSET
+      : 0;
+    const top = Math.min(maxTop, Math.max(0, targetTop));
+    const immediate =
+      options?.forceSmooth === false && window.matchMedia(REDUCED_MOTION).matches;
+
+    if (window.location.hash !== url.hash) {
+      window.history.pushState(
+        window.history.state,
+        '',
+        url.pathname + url.search + url.hash,
+      );
+    }
+
+    if (!immediate && Math.abs(window.scrollY - top) > 1) {
+      playSfx('whoosh');
+    }
+
+    if (lenis) {
+      lenis.scrollTo(top, {
+        immediate,
+        duration: DURATION_SECONDS,
+        easing: easeInOutCubic,
+      });
+    } else {
+      glideWithoutLenis(top, immediate);
+    }
+  };
+
+  if (options?.delayMs && options.delayMs > 0) {
+    pendingScroll = window.setTimeout(scroll, options.delayMs);
+  } else {
+    scroll();
+  }
+
+  return true;
+}
+
+export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
+  const [active, setActive] = useState<string | null>(null);
+  const key = JSON.stringify(hrefsOrIds);
 
   useEffect(() => {
-    let frame: number | undefined;
+    const entries = (JSON.parse(key) as string[]).map((raw) => ({
+      raw,
+      id: raw.replace(/^#/, ''),
+    }));
+    let frame = 0;
 
     const update = () => {
-      frame = undefined;
-      const sections = hrefs
-        .flatMap((href) => {
-          const section = resolveHash(href);
-          return section ? [{ href, top: section.getBoundingClientRect().top }] : [];
+      frame = 0;
+      const sections = entries
+        .flatMap(({ raw, id }) => {
+          const el = document.getElementById(id);
+          return el ? [{ raw, top: el.getBoundingClientRect().top }] : [];
         })
         .sort((a, b) => a.top - b.top);
 
-      const activationLine = HEADER_OFFSET + 48;
-      let current: string | null = null;
+      if (sections.length === 0) return;
 
-      for (const section of sections) {
-        if (section.top > activationLine) break;
-        current = section.href;
-      }
-
-      const root = document.scrollingElement;
+      const root = document.scrollingElement ?? document.documentElement;
       const atBottom =
-        root &&
         window.scrollY > 0 &&
         window.scrollY + window.innerHeight >= root.scrollHeight - 4;
+      if (atBottom) {
+        setActive(sections[sections.length - 1].raw);
+        return;
+      }
 
-      setActiveHref(
-        atBottom ? (sections[sections.length - 1]?.href ?? current) : current,
-      );
+      let current: string | null = null;
+      for (const section of sections) {
+        if (section.top > HEADER_OFFSET + 48) break;
+        current = section.raw;
+      }
+      setActive(current);
     };
 
-    const scheduleUpdate = () => {
-      if (frame === undefined) frame = window.requestAnimationFrame(update);
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
 
     const observer =
       typeof ResizeObserver === 'undefined'
         ? undefined
-        : new ResizeObserver(scheduleUpdate);
+        : new ResizeObserver(schedule);
 
     observer?.observe(document.body);
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     update();
 
     return () => {
+      window.cancelAnimationFrame(frame);
       observer?.disconnect();
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
-  }, [hrefs]);
+  }, [key]);
 
-  return activeHref;
+  return active;
 }
