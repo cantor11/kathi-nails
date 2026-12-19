@@ -19,6 +19,7 @@ const LINKS = [
   { label: 'Esencia', href: '#historia' },
   { label: 'Portafolio', href: '#galeria' },
   { label: 'Servicios', href: '#servicios' },
+  { label: 'Probador 3D', href: '#probador-3d' },
   { label: 'Estudio', href: '#angie' },
 ] as const;
 

@@ -11,18 +11,18 @@ import type {
   NailStudio3DProps,
 } from './nail-studio-types';
 
-const LENGTH = { short: 0.0175, medium: 0.0225, long: 0.028 } as const;
+const LENGTH = { short: 0.0175, medium: 0.0228, long: 0.029 } as const;
 const DEFAULT_ORBIT_X = 0.14;
 const DEFAULT_ORBIT_Y = -0.14;
-const DEFAULT_TILT_Z = -0.06;
-const FLORAL_POSITION = 0.50;
+const DEFAULT_TILT_Z = -0.05;
+const FLORAL_POSITION = 0.48;
 const { clamp, damp, lerp, smoothstep } = THREE.MathUtils;
 
 const PROFILE = {
-  almond: { tipWidth: 0.54, exponent: 2 },
-  oval: { tipWidth: 0.86, exponent: 2.3 },
-  coffin: { tipWidth: 0.66, exponent: 5.5 },
-  square: { tipWidth: 0.98, exponent: 6 },
+  almond: { tipWidth: 0.44, exponent: 1.85 },
+  oval: { tipWidth: 0.8, exponent: 2.15 },
+  coffin: { tipWidth: 0.56, exponent: 6.2 },
+  square: { tipWidth: 0.96, exponent: 7 },
 } as const;
 
 function crown(x: number, v: number): number {
@@ -153,30 +153,45 @@ function finishTexture(
   if (!ctx) throw new Error('A 2D canvas is required for nail finishes.');
 
   const base = tint.clone();
-  if (finish === 'chrome-oro') base.lerp(new THREE.Color('#eac78e'), 0.58);
-  if (finish === 'french') base.lerp(new THREE.Color('#fbecef'), 0.66);
+  if (finish === 'chrome-oro') base.lerp(new THREE.Color('#f0cb88'), 0.42);
+  if (finish === 'french') base.lerp(new THREE.Color('#e5a8bc'), 0.45);
   ctx.fillStyle = base.getStyle();
   ctx.fillRect(0, 0, size, size);
 
   if (finish === 'cat-eye') {
     const band = ctx.createLinearGradient(20, 48, 236, 208);
-    band.addColorStop(0, 'rgba(34,18,42,0.38)');
+    band.addColorStop(0, 'rgba(34,18,42,0.42)');
     band.addColorStop(0.35, 'rgba(69,40,78,0.20)');
-    band.addColorStop(0.47, 'rgba(255,218,246,0.28)');
-    band.addColorStop(0.52, 'rgba(255,240,253,0.83)');
-    band.addColorStop(0.59, 'rgba(255,218,246,0.23)');
-    band.addColorStop(1, 'rgba(34,18,42,0.38)');
+    band.addColorStop(0.46, 'rgba(255,218,246,0.34)');
+    band.addColorStop(0.52, 'rgba(255,244,254,0.92)');
+    band.addColorStop(0.59, 'rgba(255,218,246,0.28)');
+    band.addColorStop(1, 'rgba(34,18,42,0.42)');
     ctx.fillStyle = band;
     ctx.fillRect(0, 0, size, size);
+  } else if (finish === 'chrome-oro') {
+    const sheen = ctx.createLinearGradient(0, 24, size, size - 24);
+    sheen.addColorStop(0, 'rgba(255,244,218,0.08)');
+    sheen.addColorStop(0.42, 'rgba(255,248,228,0.48)');
+    sheen.addColorStop(0.56, 'rgba(232,188,118,0.16)');
+    sheen.addColorStop(1, 'rgba(255,242,212,0.22)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, size, size);
   } else if (finish === 'french') {
-    ctx.fillStyle = '#fff8f3';
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(size, 0);
-    ctx.lineTo(size, 82);
-    ctx.quadraticCurveTo(size / 2, 8, 0, 82);
+    ctx.lineTo(size, 96);
+    ctx.quadraticCurveTo(size / 2, 28, 0, 96);
     ctx.closePath();
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(0, 97);
+    ctx.quadraticCurveTo(size / 2, 30, size, 97);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(155, 78, 108, 0.24)';
+    ctx.stroke();
   }
 
   ctx.save();
@@ -623,17 +638,18 @@ function mountStudio(
         10,
         dt,
       );
-      light = damp(light, clamp(previous.lightAngle, -100, 100) * 0.022, 9, dt);
-      key.position.set(5 * Math.sin(light - 0.5), 3.3, 5 * Math.cos(light - 0.5));
-      rim.position.set(4 * Math.sin(light + 2.1), 1.9, 4 * Math.cos(light + 2.1));
+      light = damp(light, clamp(previous.lightAngle, -100, 100) * 0.028, 9, dt);
+      key.position.set(5.2 * Math.sin(light - 0.5), 3.4, 5.2 * Math.cos(light - 0.5));
+      rim.position.set(4.2 * Math.sin(light + 2.1), 2.0, 4.2 * Math.cos(light + 2.1));
 
       const fit = Math.max(size.y, Math.hypot(size.x, size.z) / camera.aspect);
+      const aimY = size.y * 0.05;
       camera.position.set(
         0,
-        size.y * 0.04,
-        ((fit * 0.53) / halfFovTangent + size.z * 0.5) / zoom,
+        aimY + size.y * 0.03,
+        Math.max(0.65, ((fit * 0.44) / halfFovTangent + size.z * 0.42) / zoom),
       );
-      camera.lookAt(0, 0, 0);
+      camera.lookAt(0, aimY, 0);
       renderer.render(scene, camera);
       schedule();
     }
@@ -714,6 +730,7 @@ function mountStudio(
         }
         bounds.getSize(size);
         bounds.getCenter(centeredHand.position).negate();
+        centeredHand.position.y -= size.y * 0.21;
         centeredHand.add(loadedHand.root);
         schedule();
       } catch {
@@ -753,10 +770,10 @@ function mountStudio(
           const chrome = finish === 'chrome-oro';
           const cat = finish === 'cat-eye';
           const mirror = finish === 'vino-espejo';
-          gel.metalness = chrome ? 0.88 : cat ? 0.35 : mirror ? 0.16 : 0.02;
-          gel.roughness = mirror ? 0.05 : chrome ? 0.12 : cat ? 0.14 : 0.2;
-          gel.iridescence = chrome ? 0.9 : cat ? 0.85 : 0;
-          gel.clearcoatRoughness = mirror ? 0.02 : 0.04;
+          gel.metalness = chrome ? 0.88 : cat ? 0.36 : mirror ? 0.16 : 0.02;
+          gel.roughness = mirror ? 0.03 : chrome ? 0.1 : cat ? 0.13 : 0.18;
+          gel.iridescence = chrome ? 0.92 : cat ? 0.9 : mirror ? 0.14 : 0;
+          gel.clearcoatRoughness = mirror ? 0.015 : 0.04;
           gel.needsUpdate = true;
 
           for (const { flower } of nails) {

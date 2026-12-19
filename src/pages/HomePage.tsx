@@ -11,6 +11,7 @@ import { HeroSection } from '../components/HeroSection';
 import { HorizontalAtelierTrack } from '../components/HorizontalAtelierTrack';
 import { PortfolioGallery } from '../components/PortfolioGallery';
 import { ServicesShowcase } from '../components/ServicesShowcase';
+import { NailStudioSection } from '../components/NailStudioSection';
 import { StudioAndDomicilio } from '../components/StudioAndDomicilio';
 import { FinalCtaFooter } from '../components/FinalCtaFooter';
 import { MobileStickyDock } from '../components/MobileStickyDock';
@@ -48,6 +49,7 @@ export function HomePage() {
         <HorizontalAtelierTrack onOpenBooking={openBooking} />
         <PortfolioGallery onOpenBooking={openBooking} />
         <ServicesShowcase onOpenBooking={openBooking} />
+        <NailStudioSection onOpenBooking={openBooking} />
         <StudioAndDomicilio onOpenBooking={openBooking} />
       </main>
       <FinalCtaFooter
