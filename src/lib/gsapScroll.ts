@@ -67,18 +67,18 @@ export function useGsapScrollReveals(): void {
 
           gsap.fromTo(
             children,
-            { opacity: 0, y: 38, scale: 0.97 },
+            { opacity: 0, y: 24, scale: 0.985 },
             {
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.72,
-              stagger: 0.08,
-              ease: 'power3.out',
-              clearProps: 'transform',
+              duration: 0.46,
+              stagger: 0.05,
+              ease: 'power2.out',
+              clearProps: 'transform,opacity',
               scrollTrigger: {
                 trigger: container,
-                start: 'top 90%',
+                start: 'top 96%',
                 once: true,
               },
             },
@@ -88,17 +88,17 @@ export function useGsapScrollReveals(): void {
         for (const element of singles) {
           gsap.fromTo(
             element,
-            { opacity: 0, y: 46, scale: 0.97 },
+            { opacity: 0, y: 26, scale: 0.985 },
             {
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.84,
-              ease: 'power3.out',
-              clearProps: 'transform',
+              duration: 0.48,
+              ease: 'power2.out',
+              clearProps: 'transform,opacity',
               scrollTrigger: {
                 trigger: element,
-                start: 'top 90%',
+                start: 'top 96%',
                 once: true,
               },
             },
@@ -106,10 +106,10 @@ export function useGsapScrollReveals(): void {
         }
 
         if (cards.size === 0) return;
-        gsap.set(Array.from(cards), { opacity: 0, y: 42, scale: 0.96 });
+        gsap.set(Array.from(cards), { opacity: 0, y: 26, scale: 0.985 });
 
         ScrollTrigger.batch('[data-reveal-card]', {
-          start: 'top 92%',
+          start: 'top 96%',
           once: true,
           onEnter: (batch) => {
             const targets = batch.filter((card) => cards.has(card));
@@ -120,10 +120,10 @@ export function useGsapScrollReveals(): void {
                 opacity: 1,
                 y: 0,
                 scale: 1,
-                duration: 0.75,
-                stagger: 0.07,
-                ease: 'power3.out',
-                clearProps: 'transform',
+                duration: 0.46,
+                stagger: 0.05,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity',
                 overwrite: true,
               });
             });

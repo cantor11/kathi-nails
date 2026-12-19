@@ -13,18 +13,15 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { useMotionReduced } from '@/lib/motionPreference';
-import {
-  ThreeDPhotoCarousel,
-  type CarouselCardItem,
-} from '@/components/ui/3d-carousel';
 import {
   DraggableCardBody,
   DraggableCardContainer,
 } from '@/components/ui/draggable-card';
+import { ExpandingStyleAccordion } from '@/components/ui/expanding-style-accordion';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, PortfolioItem } from '@/types/kathi';
 
@@ -33,7 +30,13 @@ const REELS = PORTFOLIO_ITEMS.filter(
   (item) => item.type === 'video' && item.src,
 ).slice(0, 2);
 const FILM_ROWS = [PHOTOS.slice(0, 6), PHOTOS.slice(6, 12)] as const;
-const RING_PHOTOS = PHOTOS.slice(0, 10);
+const ACCORDION_PHOTOS = [
+  'orquideas-3d-french-rosa',
+  'ojo-de-gato-perla-oro-3d',
+  'coquette-pastel-conejito-lazo-3d',
+  'vino-cromo-dorado-lazos',
+  'encaje-nupcial-flor-3d',
+].flatMap((id) => PHOTOS.filter((item) => item.id === id));
 const TABLE_PHOTOS = PHOTOS.slice(0, 4);
 const POLAROID_ANGLES = [-5, 4, -3, 6];
 
@@ -61,17 +64,6 @@ function photoSrcSet(item: PortfolioItem) {
       .join(', ') || undefined
   );
 }
-
-const ringItems: CarouselCardItem[] = RING_PHOTOS.map((item) => ({
-  id: item.id,
-  src: item.src480 ?? photoSource(item) ?? '',
-  srcSet: photoSrcSet(item),
-  alt: item.alt,
-  title: item.title,
-  styleTag: item.styleTag,
-  width: item.width,
-  height: item.height,
-}));
 
 function Photo({
   item,
@@ -119,10 +111,10 @@ function Filmstrip({
         <motion.div
           key={rowIndex}
           style={reducedMotion ? undefined : { x: rowIndex === 0 ? firstX : secondX }}
-          className={`flex gap-3 sm:gap-5 will-change-transform ${
+          className={`flex gap-3 sm:gap-5 ${
             reducedMotion
               ? 'w-full flex-wrap justify-center px-4'
-              : 'relative -left-[12%] w-[142%]'
+              : 'relative -left-[6%] w-[148%] will-change-transform'
           }`}
         >
           {row.map((item) => (
@@ -130,15 +122,16 @@ function Filmstrip({
               key={item.id}
               type="button"
               aria-label={`Ampliar diseño: ${item.title}`}
+              aria-haspopup="dialog"
               onMouseEnter={() => playSfx('hover')}
               onClick={() => onSelectPhoto(PHOTOS.indexOf(item))}
-              className={`group aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-2xl border border-[#D7A9BC]/70 bg-[#FFF8FA] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] ${
+              className={`group aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-xl bg-[#EBC1D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] ${
                 reducedMotion ? 'w-[28%] sm:w-[14%]' : 'flex-1'
               }`}
             >
               <Photo
                 item={item}
-                sizes="(max-width: 640px) 32vw, 22vw"
+                sizes="(max-width: 640px) 32vw, 25vw"
                 className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </button>
@@ -207,7 +200,7 @@ function ReelPreview({
 
   return (
     <figure className={index === 1 ? 'min-w-0 pt-8 sm:pt-12' : 'min-w-0'}>
-      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl border border-[#D7A9BC] bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)]">
+      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)]">
         <video
           ref={videoRef}
           src={item.src}
@@ -286,38 +279,36 @@ function CreativeTable({
         </button>
       </div>
 
-      <div data-reveal="" className="overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD] p-4 sm:p-6">
-        <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-3.5 sm:gap-5">
-          {TABLE_PHOTOS.map((item, index) => (
-            <DraggableCardBody
-              key={item.id}
-              resetSignal={revision}
-              initialRotate={POLAROID_ANGLES[index]}
-              onCardClick={() => onSelect(index)}
-              className="relative flex !min-h-0 !w-full min-w-0 flex-col !rounded-xl !bg-[#FFF8FA] !p-2 shadow-md sm:!p-2.5"
+      <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-x-5 gap-y-6 p-2 sm:gap-x-8 sm:gap-y-9 sm:p-4">
+        {TABLE_PHOTOS.map((item, index) => (
+          <DraggableCardBody
+            key={item.id}
+            resetSignal={revision}
+            initialRotate={POLAROID_ANGLES[index]}
+            onCardClick={() => onSelect(index)}
+            className="relative flex !min-h-0 !w-full min-w-0 flex-col !rounded-xl !bg-[#FFF8FA] !p-2 shadow-md sm:!p-2.5"
+          >
+            <button
+              type="button"
+              aria-label={`Ampliar diseño: ${item.title}`}
+              aria-haspopup="dialog"
+              onClick={(event) => {
+                if (event.detail === 0) onSelect(index);
+              }}
+              className="block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
             >
-              <button
-                type="button"
-                aria-label={`Ampliar diseño: ${item.title}`}
-                aria-haspopup="dialog"
-                onClick={(event) => {
-                  if (event.detail === 0) onSelect(index);
-                }}
-                className="block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
-              >
-                <Photo
-                  item={item}
-                  sizes="(max-width: 767px) 44vw, 230px"
-                  className="pointer-events-none aspect-square w-full rounded-lg object-cover"
-                />
-                <span className="mt-2 block truncate px-1 text-center font-display text-sm italic text-[#381A27]">
-                  {item.title}
-                </span>
-              </button>
-            </DraggableCardBody>
-          ))}
-        </DraggableCardContainer>
-      </div>
+              <Photo
+                item={item}
+                sizes="(max-width: 767px) 44vw, 230px"
+                className="pointer-events-none aspect-square w-full rounded-lg object-cover"
+              />
+              <span className="mt-2 block truncate px-1 text-center font-display text-sm italic text-[#381A27]">
+                {item.title}
+              </span>
+            </button>
+          </DraggableCardBody>
+        ))}
+      </DraggableCardContainer>
     </div>
   );
 }
@@ -327,7 +318,6 @@ export function PortfolioGallery({
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
-  const lookbookRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -337,13 +327,6 @@ export function PortfolioGallery({
   const [filter, setFilter] = useState<Filter>('all');
   const [selection, setSelection] = useState<Selection | null>(null);
   const reducedMotion = useMotionReduced();
-
-  const { scrollYProgress: lookbookProgress } = useScroll({
-    target: lookbookRef,
-    offset: ['start end', 'end start'],
-  });
-  const oddY = useTransform(lookbookProgress, [0, 1], [-32, 32]);
-  const evenY = useTransform(lookbookProgress, [0, 1], [32, -32]);
 
   const visibleItems =
     filter === 'all'
@@ -369,16 +352,15 @@ export function PortfolioGallery({
   }
 
   function requestClose() {
-    if (!dialogRef.current?.open || closingRef.current) return;
+    const dialog = dialogRef.current;
+    if (!dialog?.open || closingRef.current) return;
 
     closingRef.current = true;
     touchStartRef.current = null;
-    dialogRef.current.querySelector('video')?.pause();
+    dialog.querySelector('video')?.pause();
     playSfx('close');
     setSelection(null);
-    if (reducedMotion && dialogRef.current.open) {
-      dialogRef.current.close();
-    }
+    if (reducedMotion) dialog.close();
   }
 
   function finishClose() {
@@ -451,58 +433,46 @@ export function PortfolioGallery({
       aria-labelledby="galeria-heading"
       className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] py-16 text-[#381A27] sm:py-24"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(ellipse_at_50%_0%,#FFF4F8_0%,transparent_72%)]"
-      />
-
-      <header
-        data-reveal=""
-        className="mx-auto mb-9 max-w-6xl px-4 sm:px-8"
-      >
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#6E2D40]">
-          Portafolio · Trabajos reales en Cali
+      <header data-reveal="" className="mx-auto mb-9 max-w-6xl px-4 sm:px-8">
+        <p className="mb-3 text-xs font-semibold tracking-wide text-[#6E2D40]">
+          Trabajos reales
         </p>
         <div id="galeria-heading">
           <MaskedSplitText
             as="h2"
-            text="Galería"
-            accentText="de diseños"
+            text="Portafolio"
+            accentText="artesanal"
             className="font-display text-4xl font-medium leading-tight tracking-tight sm:text-6xl"
             accentClassName="italic text-[#6E2D40]"
           />
         </div>
-        <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#582238] sm:text-base">
-          Desliza para mover la cinta fotográfica, gira el carrusel interactivo o abre cualquier set en detalle.
-        </p>
       </header>
 
-      {/* ACT 1 — Scroll-Scrubbed Opposing Dual Photo Filmstrip */}
       <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
 
       <div className="mx-auto max-w-7xl space-y-20 px-4 pt-16 sm:space-y-24 sm:px-8 sm:pt-20">
-        {/* ACT 2 — Interactive Cylindrical Showcase */}
-        <section aria-labelledby="galeria-ring-heading">
-          <div data-reveal="" className="mb-5">
+        <section
+          data-reveal=""
+          aria-labelledby="galeria-signature-heading"
+          className="min-w-0"
+        >
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
             <h3
-              id="galeria-ring-heading"
+              id="galeria-signature-heading"
               className="font-display text-3xl italic tracking-tight sm:text-4xl"
             >
-              Carrusel interactivo en relieve
+              Estilos de firma
             </h3>
-            <p className="mt-1 text-sm text-[#6B3A4E]">
-              Arrastra con el dedo o usa las flechas para recorrer los sets.
+            <p className="text-sm text-[#6B3A4E]">
+              Pasa el cursor o toca cada estilo para desplegar su acabado.
             </p>
           </div>
-          <div data-reveal="" className="min-w-0 overflow-hidden rounded-[2rem] border border-[#D7A9BC] bg-[#EED1DD]/90 px-3 py-6 sm:px-6 sm:py-8">
-            <ThreeDPhotoCarousel
-              items={ringItems}
-              onSelectItem={(index) => openLightbox(RING_PHOTOS, index)}
-            />
-          </div>
+          <ExpandingStyleAccordion
+            items={ACCORDION_PHOTOS}
+            onSelectItem={(item) => openLightbox(PHOTOS, PHOTOS.indexOf(item))}
+          />
         </section>
 
-        {/* ACT 3 — Reels + Mesa Creativa */}
         <section
           aria-labelledby="galeria-reels-heading"
           className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10"
@@ -519,7 +489,10 @@ export function PortfolioGallery({
                 Brillo espejo y relieve escultórico en movimiento real.
               </p>
             </header>
-            <div data-reveal-stagger="" className="grid grid-cols-2 gap-3 sm:gap-5">
+            <div
+              data-reveal-stagger=""
+              className="grid grid-cols-2 gap-3 sm:gap-5"
+            >
               {REELS.map((item, index) => (
                 <ReelPreview
                   key={item.id}
@@ -539,9 +512,7 @@ export function PortfolioGallery({
           </div>
         </section>
 
-        {/* ACT 4 — Colección Completa (Uniform solid surface: zero tab color shift!) */}
         <section
-          ref={lookbookRef}
           aria-labelledby="galeria-lookbook-heading"
           className="scroll-mt-24 bg-[#F6E2EA]"
         >
@@ -574,7 +545,7 @@ export function PortfolioGallery({
                     setFilter(value);
                     trackEvent('portfolio_filter', { category: value });
                   }}
-                  className={`relative min-h-11 cursor-pointer rounded-md px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] ${
+                  className={`relative min-h-11 cursor-pointer rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] sm:px-3 sm:text-sm ${
                     filter === value
                       ? 'text-[#381A27]'
                       : 'text-[#6E2D40]/80 hover:text-[#381A27]'
@@ -585,7 +556,7 @@ export function PortfolioGallery({
                     <motion.span
                       layoutId="lookbook-tab-underline"
                       aria-hidden="true"
-                      className="absolute inset-x-1 -bottom-[9px] h-[2.5px] rounded-full bg-[#6E2D40]"
+                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#6E2D40]"
                       transition={
                         reducedMotion
                           ? { duration: 0 }
@@ -601,52 +572,61 @@ export function PortfolioGallery({
           <div
             id="galeria-lookbook-grid"
             data-testid="lookbook-grid"
-            className="grid grid-cols-2 gap-x-3 gap-y-5 py-10 md:grid-cols-4 md:gap-x-5"
+            className="grid grid-cols-2 items-start gap-x-3 gap-y-8 py-8 md:grid-cols-4 md:gap-x-5 md:gap-y-12 md:py-10"
           >
-            {visibleItems.map((item, index) => (
-              <div key={item.id} data-reveal-card="" className="min-w-0">
-              <motion.div
-                layout={!reducedMotion}
-                className="min-w-0 will-change-transform"
-                style={
-                  reducedMotion
-                    ? undefined
-                    : { y: index % 2 === 0 ? oddY : evenY }
-                }
-              >
-                <motion.button
-                  type="button"
-                  aria-label={`Ampliar diseño: ${item.title}`}
-                  onHoverStart={() => playSfx('hover')}
-                  whileHover={reducedMotion ? undefined : { y: -4 }}
-                  whileTap={reducedMotion ? undefined : { scale: 0.98 }}
-                  onClick={() => openLightbox(visibleItems, index)}
-                  className="group block min-h-11 w-full cursor-pointer overflow-hidden rounded-2xl border border-[#DFBAC8] bg-[#FFF8FA] text-left shadow-[0_14px_32px_-20px_rgba(56,26,39,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+            {visibleItems.map((item, index) => {
+              const featured = filter === 'all' && index % 6 === 0;
+
+              return (
+                <div
+                  key={item.id}
+                  data-reveal-card=""
+                  className={featured ? 'col-span-2 min-w-0' : 'min-w-0'}
                 >
-                  <div className="aspect-[4/5] overflow-hidden bg-[#EBC1D0]">
-                    <Photo
-                      item={item}
-                      sizes="(min-width: 768px) 24vw, 48vw"
-                      className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="space-y-0.5 px-3 py-3 sm:px-3.5">
-                    <p className="break-words text-[11px] font-semibold uppercase tracking-wide text-[#753B57]">
-                      {item.categoryLabel}
-                    </p>
-                    <span className="block break-words text-xs font-semibold text-[#381A27] sm:text-sm">
-                      {item.title}
+                  <motion.button
+                    layout={!reducedMotion}
+                    type="button"
+                    aria-label={`Ampliar diseño: ${item.title} ${item.categoryLabel}`}
+                    aria-haspopup="dialog"
+                    onHoverStart={() => playSfx('hover')}
+                    onClick={() => openLightbox(visibleItems, index)}
+                    className="group block min-h-11 w-full min-w-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2D40]"
+                  >
+                    <span
+                      className={`block overflow-hidden rounded-xl bg-[#EBC1D0] ${
+                        featured ? 'aspect-[16/11]' : 'aspect-[4/5]'
+                      }`}
+                    >
+                      <Photo
+                        item={item}
+                        sizes={
+                          featured
+                            ? '(min-width: 1280px) 600px, (min-width: 768px) 48vw, 95vw'
+                            : '(min-width: 1280px) 290px, (min-width: 768px) 24vw, 48vw'
+                        }
+                        className="block size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
                     </span>
-                  </div>
-                </motion.button>
-              </motion.div>
-              </div>
-            ))}
+                    <span className="mt-2.5 block">
+                      <span
+                        className={`block break-words font-display font-medium leading-tight text-[#381A27] group-hover:underline group-focus-visible:underline ${
+                          featured ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'
+                        }`}
+                      >
+                        {item.title}
+                      </span>
+                      <span className="mt-1 block break-words text-xs font-medium text-[#753B57] sm:text-sm">
+                        {item.categoryLabel}
+                      </span>
+                    </span>
+                  </motion.button>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>
 
-      {/* Animated Native <dialog closedby="any"> Lightbox */}
       <dialog
         ref={dialogRef}
         {...({ closedby: 'any' } as Record<string, unknown>)}
@@ -693,8 +673,7 @@ export function PortfolioGallery({
               <header className="flex min-w-0 items-start justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
                 <div className="min-w-0" aria-live="polite" aria-atomic="true">
                   <p className="text-xs font-semibold text-[#6E2D40]">
-                    {selectedItem.categoryLabel} · {selection.index + 1} de{' '}
-                    {selection.items.length}
+                    {selectedItem.categoryLabel}
                   </p>
                   <h3
                     id="galeria-lightbox-heading"

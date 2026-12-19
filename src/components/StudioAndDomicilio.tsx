@@ -1,5 +1,4 @@
 import { useId, useRef, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import {
   AnimatePresence,
   motion,
@@ -7,12 +6,12 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { useMotionReduced } from '@/lib/motionPreference';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
 import { BRAND } from '@/config/brand';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
@@ -37,21 +36,13 @@ const MODALITIES = [
   },
 ] as const;
 
-const PILLARS = [
+const SUPPORTING_PROMISES = [
   {
-    number: '01',
-    title: 'Hasta 3 semanas intactas',
-    description:
-      'Estructura firme y brillo espejo diseñados para acompañarte en óptimas condiciones.',
-  },
-  {
-    number: '02',
     title: 'Tal cual tu referencia',
     description:
       'Revisamos juntas tu inspiración para cuidar el color, la forma y cada relieve artesanal.',
   },
   {
-    number: '03',
     title: 'Atención cercana y sin afán',
     description:
       'Turnos personalizados en estudio privado o a domicilio con estrictos protocolos de higiene.',
@@ -104,7 +95,10 @@ export function StudioAndDomicilio({
     >
       <div className="mx-auto max-w-6xl">
         <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
-          <div data-reveal="" className="relative isolate mx-auto w-full max-w-[28rem] min-w-0">
+          <div
+            data-reveal=""
+            className="relative isolate mx-auto w-full max-w-[28rem] min-w-0"
+          >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 bg-[radial-gradient(ellipse_at_50%_46%,#A94463_0%,#742743_30%,transparent_70%)] opacity-50 blur-3xl"
@@ -140,7 +134,7 @@ export function StudioAndDomicilio({
           </div>
 
           <div data-reveal="" className="min-w-0">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#F1BDC9]">
+            <p className="mb-3 text-xs font-semibold tracking-wide text-[#F1BDC9]">
               {BRAND.owner} · {BRAND.city}
             </p>
             <div id="angie-heading">
@@ -173,7 +167,7 @@ export function StudioAndDomicilio({
                     trackEvent('modality_selected', { modality: option.modality });
                     setSelected(option.id);
                   }}
-                  className={`relative isolate min-h-11 cursor-pointer rounded-full px-3 py-2 text-center text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D6E1] ${
+                  className={`relative isolate min-h-11 min-w-11 cursor-pointer rounded-full px-3 py-2 text-center text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D6E1] ${
                     selected === option.id ? 'text-[#381A27]' : 'text-[#FFF2F6]'
                   }`}
                 >
@@ -186,7 +180,7 @@ export function StudioAndDomicilio({
                     ) : (
                       <motion.span
                         aria-hidden="true"
-                        layoutId="modality-pill"
+                        layoutId={panelId}
                         className="absolute inset-0 -z-10 rounded-full bg-[#FFF7FA]"
                         transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                       />
@@ -199,14 +193,14 @@ export function StudioAndDomicilio({
             <div
               id={panelId}
               aria-live="polite"
-              className="mt-4 min-h-36 rounded-[1.75rem] border border-[#9D6578]/60 bg-[#3C1929]/90 p-5 sm:p-6"
+              className="mt-5 min-h-32 border-l-2 border-[#D496A8]/70 pl-5"
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={selected}
-                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
                   transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
                 >
                   <h3 className="font-display text-3xl italic text-[#FFF7FA]">
@@ -223,7 +217,7 @@ export function StudioAndDomicilio({
               <Magnetic>
                 <button
                   type="button"
-                  className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
+                  className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
                   onClick={() => {
                     playSfx('confirm');
                     trackEvent('booking_open', {
@@ -234,7 +228,6 @@ export function StudioAndDomicilio({
                   }}
                 >
                   {modality.action}
-                  <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
                 </button>
               </Magnetic>
               <a
@@ -249,47 +242,32 @@ export function StudioAndDomicilio({
           </div>
         </div>
 
-        <ol className="mt-16 grid list-none gap-8 md:mt-24 md:grid-cols-3">
-          {PILLARS.map((pillar, index) => (
-            <motion.li
-              key={pillar.number}
-              className="relative min-w-0 pt-6"
-              initial={reduceMotion ? false : { opacity: 0, y: 48 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{
-                duration: reduceMotion ? 0 : 0.66,
-                delay: reduceMotion ? 0 : index * 0.12,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              <motion.span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-[#F2BEC6] to-[#B56D84]/45"
-                initial={reduceMotion ? false : { scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true, amount: 'some' }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.72,
-                  delay: reduceMotion ? 0 : index * 0.12,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              />
-              <h3 className="flex items-baseline gap-3 font-display text-2xl text-[#FFF7FA]">
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 text-base italic tabular-nums text-[#F1BDC9]"
-                >
-                  {pillar.number}
-                </span>
-                {pillar.title}
-              </h3>
-              <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#EBCDD7]">
-                {pillar.description}
-              </p>
-            </motion.li>
-          ))}
-        </ol>
+        <div
+          data-reveal=""
+          className="mt-16 grid items-start gap-8 border-t border-[#D496A8]/65 pt-7 md:mt-24 md:grid-cols-[1.35fr_1fr] md:gap-12 md:pt-9 lg:gap-20"
+        >
+          <div className="min-w-0">
+            <h3 className="max-w-[15ch] text-balance font-display text-4xl font-medium leading-[1.02] tracking-tight text-[#FFF7FA] sm:text-5xl lg:text-6xl">
+              Hasta 3 semanas intactas
+            </h3>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#EBCDD7] sm:text-base">
+              Estructura firme y brillo espejo diseñados para acompañarte en óptimas condiciones.
+            </p>
+          </div>
+
+          <ul className="m-0 min-w-0 list-none divide-y divide-[#D496A8]/65 p-0">
+            {SUPPORTING_PROMISES.map(({ title, description }) => (
+              <li key={title} className="py-5 first:pt-0 last:pb-0">
+                <h3 className="font-display text-2xl leading-tight text-[#FFF7FA] sm:text-3xl">
+                  {title}
+                </h3>
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#EBCDD7]">
+                  {description}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

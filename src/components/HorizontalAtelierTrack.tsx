@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from 'react';
-import { ArrowRight, MoveHorizontal } from 'lucide-react';
+import { MoveHorizontal } from 'lucide-react';
 import {
   motion,
   useMotionTemplate,
@@ -29,7 +29,7 @@ type HorizontalAtelierTrackProps = {
 const chapters = [
   {
     id: 'orquideas-3d-french-rosa',
-    number: '01',
+    tag: 'Esculpido',
     title: 'Relieve Esculpido',
     detail: 'Flores esculpidas pétalo a pétalo',
     description:
@@ -41,7 +41,7 @@ const chapters = [
   },
   {
     id: 'ojo-de-gato-perla-oro-3d',
-    number: '02',
+    tag: 'Pigmento',
     title: 'Chrome, Cat-Eye & Oro',
     detail: 'Pigmento magnético, perla y oro',
     description:
@@ -53,7 +53,7 @@ const chapters = [
   },
   {
     id: 'coquette-pastel-conejito-lazo-3d',
-    number: '03',
+    tag: 'Arte a mano',
     title: 'Coquette & Arte a Mano',
     detail: 'Tonos pastel y detalles personalizados',
     description:
@@ -65,7 +65,7 @@ const chapters = [
   },
   {
     id: 'vino-cromo-dorado-lazos',
-    number: '04',
+    tag: 'Bioseguridad',
     title: 'Bioseguridad · 21 Días',
     detail: 'Preparación respetuosa y sellado profesional',
     description:
@@ -177,8 +177,8 @@ function ChapterMedia({
       )}
 
       {showHint && (
-        <p className="pointer-events-none absolute inset-x-3 bottom-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full border border-[#E7A9BA]/45 bg-[#260E18]/88 px-3.5 py-2 text-[0.6875rem] leading-snug text-[#FFF4F7] backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:text-xs">
-          <MoveHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
+        <p className="pointer-events-none absolute inset-x-3 bottom-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md bg-[#260E18]/82 px-3 py-1.5 text-[0.6875rem] leading-snug text-[#FFF4F7] backdrop-blur-sm sm:inset-x-5 sm:bottom-5 sm:text-xs">
+          <MoveHorizontal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span>Mueve el cursor o desliza sobre la foto para ver el brillo</span>
         </p>
       )}
@@ -209,7 +209,7 @@ function ChapterCard({
   const shade = useTransform(progress, exitRange, [0, hasNext ? 0.28 : 0]);
   const rise = useTransform(progress, entryRange, [index === 0 ? 0 : 28, 0]);
   const zoom = useTransform(progress, entryRange, [1.14, 1]);
-  const headingId = `historia-capitulo-${chapter.number}`;
+  const headingId = `historia-capitulo-${chapter.id}`;
 
   const frameStyle = {
     '--chapter-offset': `${index * 16}px`,
@@ -246,12 +246,12 @@ function ChapterCard({
         >
           <div className="mb-3 flex items-center gap-3 md:mb-6" aria-hidden="true">
             <span
-              className="font-mono text-xs font-semibold tracking-[0.18em] tabular-nums"
+              className="text-xs font-semibold tracking-wide"
               style={{ color: chapter.petal }}
             >
-              {chapter.number}
+              {chapter.tag}
             </span>
-            <span className="h-px w-9" style={{ backgroundColor: chapter.petal }} />
+            <span className="h-px w-8" style={{ backgroundColor: chapter.petal }} />
           </div>
 
           <h3
@@ -342,8 +342,8 @@ export function HorizontalAtelierTrack({
           className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8"
         >
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#6E2D40]">
-              Esencia Kathi Nails
+            <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
+              Oficio del estudio
             </p>
             <div
               id="historia-heading"
@@ -376,14 +376,13 @@ export function HorizontalAtelierTrack({
               <li
                 key={chapter.id}
                 aria-current={activeChapter === index ? 'step' : undefined}
-                className={`min-w-7 rounded-full px-2 py-1 text-center font-mono text-[0.625rem] font-semibold leading-none tabular-nums transition-colors sm:min-w-9 ${
+                className={`rounded-full px-2.5 py-1 text-center text-[0.6875rem] font-semibold leading-none transition-colors ${
                   activeChapter === index
                     ? 'bg-[#562034] text-[#FFF4F7]'
                     : 'bg-[#F2D5DF] text-[#562034]'
                 }`}
               >
-                {chapter.number}
-                <span className="sr-only"> {chapter.title}</span>
+                {chapter.tag}
               </li>
             ))}
           </ol>
@@ -422,10 +421,9 @@ export function HorizontalAtelierTrack({
           <button
             type="button"
             onClick={openBooking}
-            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#F7E4E9] px-5 py-3 text-center text-sm font-semibold leading-snug text-[#381A27] transition-colors hover:bg-[#F3DFC8] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF4F7] sm:w-auto sm:shrink-0 sm:px-6"
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#F7E4E9] px-5 py-3 text-center text-sm font-semibold leading-snug text-[#381A27] transition-colors hover:bg-[#F3DFC8] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF4F7] sm:w-auto sm:shrink-0 sm:px-6"
           >
             Cotizar mi diseño por WhatsApp
-            <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
           </button>
         </div>
       </div>

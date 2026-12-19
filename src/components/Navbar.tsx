@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { ScrollProgressBar } from '@/components/ui/kinetic-text';
@@ -373,7 +373,7 @@ export function Navbar({
                       variants={menuListVariants}
                       className="divide-y divide-[#C27C92]/25 border-y border-[#C27C92]/25"
                     >
-                      {LINKS.map((link, index) => (
+                      {LINKS.map((link) => (
                         <motion.li key={link.href} variants={menuItemVariants}>
                           <a
                             href={link.href}
@@ -381,20 +381,9 @@ export function Navbar({
                               activeSection === link.href ? 'location' : undefined
                             }
                             onClick={(event) => navigate(event, link.href, true)}
-                            className={`flex min-h-14 items-center gap-3.5 rounded-xl px-2.5 py-3.5 font-display text-3xl italic transition-colors hover:bg-[#F7E4E9]/60 aria-[current=location]:bg-[#F7E4E9] ${FOCUS_RING}`}
+                            className={`flex min-h-14 items-center justify-between rounded-xl px-2.5 py-3.5 font-display text-3xl italic transition-colors hover:bg-[#F7E4E9]/60 aria-[current=location]:bg-[#F7E4E9] ${FOCUS_RING}`}
                           >
-                            <span
-                              aria-hidden="true"
-                              className="font-sans text-xs font-semibold not-italic tabular-nums text-[#6E2D40]"
-                            >
-                              {String(index + 1).padStart(2, '0')}
-                            </span>
-                            {link.label}
-                            <ArrowUpRight
-                              className="ml-auto shrink-0 text-[#6E2D40]"
-                              size={18}
-                              aria-hidden="true"
-                            />
+                            <span>{link.label}</span>
                           </a>
                         </motion.li>
                       ))}
@@ -405,10 +394,9 @@ export function Navbar({
                     type="button"
                     onClick={() => openBooking(true)}
                     variants={bookingButtonVariants}
-                    className={`mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] transition-colors hover:bg-[#381A27] ${FOCUS_RING}`}
+                    className={`mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] transition-colors hover:bg-[#381A27] ${FOCUS_RING}`}
                   >
                     Agendar cita por WhatsApp
-                    <ArrowUpRight size={17} aria-hidden="true" />
                   </motion.button>
                 </motion.aside>
               </motion.div>
