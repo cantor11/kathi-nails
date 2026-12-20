@@ -231,7 +231,7 @@ function ReelPreview({
           disabled={lightboxOpen}
           aria-pressed={playing}
           aria-label={`${playing ? 'Pausar' : 'Reproducir'} ${item.title}`}
-          className={`${ICON_BUTTON} absolute right-2.5 bottom-2.5 bg-[#381A27]/88 text-[#FFF8FA] ring-white/50 hover:bg-[#6E2D40]`}
+          className="absolute right-2.5 bottom-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-[#1E0A14]/82 text-[#FFF8FA] shadow-md backdrop-blur-md transition hover:bg-[#6E2D40] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF8FA] disabled:pointer-events-none disabled:opacity-40"
         >
           {playing ? (
             <Pause size={17} aria-hidden="true" />
@@ -532,7 +532,7 @@ export function PortfolioGallery({
             <div
               role="group"
               aria-label="Filtrar diseños"
-              className="flex flex-wrap gap-x-2 gap-y-1 sm:gap-x-4"
+              className="flex flex-nowrap gap-x-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-x-4"
             >
               {FILTERS.map(({ value, label }) => (
                 <button
@@ -541,13 +541,18 @@ export function PortfolioGallery({
                   aria-pressed={filter === value}
                   aria-controls="galeria-lookbook-grid"
                   onMouseEnter={() => playSfx('hover')}
-                  onClick={() => {
+                  onClick={(event) => {
                     if (filter === value) return;
                     playSfx('tap');
                     setFilter(value);
                     trackEvent('portfolio_filter', { category: value });
+                    event.currentTarget.scrollIntoView({
+                      inline: 'center',
+                      block: 'nearest',
+                      behavior: reducedMotion ? 'auto' : 'smooth',
+                    });
                   }}
-                  className={`relative min-h-11 cursor-pointer rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] sm:px-3 sm:text-sm ${
+                  className={`relative min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] sm:px-3 sm:text-sm ${
                     filter === value
                       ? 'text-[#381A27]'
                       : 'text-[#6E2D40]/80 hover:text-[#381A27]'

@@ -46,7 +46,6 @@ export function MobileStickyDock({
               onClick={(event) => {
                 if (!isPlainAnchorClick(event)) return;
                 event.preventDefault();
-                playSfx('tap');
                 smoothScrollToHash(href, { forceSmooth: true });
               }}
             >

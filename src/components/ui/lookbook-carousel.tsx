@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useMotionReduced } from '@/lib/motionPreference';
+import { getLenis } from '@/lib/smoothScroll';
 import { playSfx } from '@/lib/soundFx';
 import type { PortfolioItem } from '@/types/kathi';
 
@@ -26,6 +27,17 @@ interface DragState {
   pointerId: number;
   startX: number;
   scrollLeft: number;
+}
+
+interface TouchGesture {
+  startX: number;
+  startY: number;
+  startScrollLeft: number;
+  currentIndex: number;
+  lastX: number;
+  lastTime: number;
+  velocityX: number;
+  axis: 'x' | 'y' | null;
 }
 
 export function LookbookCarousel({
@@ -129,6 +141,124 @@ export function LookbookCarousel({
 
     return () => cancelAnimationFrame(frame);
   }, [categoryKey, reducedMotion]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+
+    if (!track || count < 2) return;
+
+    let gesture: TouchGesture | null = null;
+
+    function restoreScroll(track: HTMLDivElement) {
+      track.style.removeProperty('scroll-snap-type');
+      getLenis()?.start();
+    }
+
+    const handleTouchEnd = (event: TouchEvent) => {
+      const finished = gesture;
+      gesture = null;
+
+      if (finished?.axis !== 'x') return;
+
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
+
+      const dx = finished.lastX - finished.startX;
+      const nearestIndex = getNearestIndex();
+      const velocityX =
+        event.timeStamp - finished.lastTime <= 100 ? finished.velocityX : 0;
+      const targetIndex =
+        Math.abs(dx) > 42 || Math.abs(velocityX) > 0.35
+          ? Math.max(
+              0,
+              Math.min(
+                finished.currentIndex + (dx < 0 ? 1 : -1),
+                count - 1,
+              ),
+            )
+          : nearestIndex;
+
+      restoreScroll(track);
+      if (targetIndex !== finished.currentIndex) playSfx('tap');
+      scrollToIndex(targetIndex);
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      const touch = event.touches.item(0);
+
+      if (event.touches.length !== 1 || !touch) {
+        if (gesture?.axis === 'x') {
+          const nearestIndex = getNearestIndex();
+          restoreScroll(track);
+          scrollToIndex(nearestIndex);
+        }
+
+        gesture = null;
+        return;
+      }
+
+      draggedRef.current = false;
+      gesture = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        startScrollLeft: track.scrollLeft,
+        currentIndex: getNearestIndex(),
+        lastX: touch.clientX,
+        lastTime: event.timeStamp,
+        velocityX: 0,
+        axis: null,
+      };
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      const touch = event.touches.item(0);
+
+      if (!gesture || event.touches.length !== 1 || !touch) return;
+
+      const dx = touch.clientX - gesture.startX;
+      const dy = touch.clientY - gesture.startY;
+      const elapsed = event.timeStamp - gesture.lastTime;
+
+      if (elapsed > 0) {
+        gesture.velocityX = (touch.clientX - gesture.lastX) / elapsed;
+      }
+
+      gesture.lastX = touch.clientX;
+      gesture.lastTime = event.timeStamp;
+
+      if (gesture.axis === null && Math.hypot(dx, dy) > 6) {
+        if (Math.abs(dx) >= Math.abs(dy) * 0.72) {
+          gesture.axis = 'x';
+          draggedRef.current = true;
+          getLenis()?.stop();
+          track.style.scrollSnapType = 'none';
+        } else {
+          gesture.axis = 'y';
+        }
+      }
+
+      if (gesture.axis === 'x') {
+        if (event.cancelable) event.preventDefault();
+        event.stopPropagation();
+        track.scrollLeft = gesture.startScrollLeft - dx;
+      }
+    };
+
+    const options = { passive: false };
+
+    track.addEventListener('touchstart', handleTouchStart, options);
+    track.addEventListener('touchmove', handleTouchMove, options);
+    track.addEventListener('touchend', handleTouchEnd, options);
+    track.addEventListener('touchcancel', handleTouchEnd, options);
+
+    return () => {
+      track.removeEventListener('touchstart', handleTouchStart);
+      track.removeEventListener('touchmove', handleTouchMove);
+      track.removeEventListener('touchend', handleTouchEnd);
+      track.removeEventListener('touchcancel', handleTouchEnd);
+      restoreScroll(track);
+    };
+  }, [categoryKey, count, getNearestIndex, scrollToIndex]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -292,7 +422,7 @@ export function LookbookCarousel({
             draggedRef.current = false;
           }
         }}
-        className={`relative flex items-start gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory py-2 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 lg:gap-7 ${
+        className={`relative flex items-start gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory py-2 select-none [scrollbar-width:none] [touch-action:pan-y_pinch-zoom] [&::-webkit-scrollbar]:hidden sm:gap-5 lg:gap-7 ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >

@@ -151,7 +151,6 @@ export function ExpandingStyleAccordion({
             tabIndex={isActive ? 0 : -1}
             disabled={!isActive}
             onClick={() => {
-              playSfx('tap');
               onSelectItem(item);
             }}
             className={[

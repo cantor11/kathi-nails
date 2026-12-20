@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Volume2, VolumeX, X } from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { ScrollProgressBar } from '@/components/ui/kinetic-text';
@@ -176,7 +176,7 @@ export function Navbar({
       document.body.style.overflow = '';
       releaseScrollRef.current = true;
       setMenuOpen(false);
-      smoothScrollToHash(href, { delayMs: 280, forceSmooth: true });
+      smoothScrollToHash(href, { delayMs: 220, forceSmooth: true });
       return;
     }
 
@@ -272,34 +272,17 @@ export function Navbar({
               aria-pressed={soundOn}
               title={soundOn ? 'Sonido activado' : 'Activar sonido'}
               onClick={() => toggleSfx()}
-              className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent text-[#6E2D40] transition hover:bg-[#F7E4E9] active:scale-95 aria-pressed:border-[#C27C92]/35 aria-pressed:bg-[#F7E4E9]/85 ${FOCUS_RING}`}
+              className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border active:scale-95 transition-colors ${
+                soundOn
+                  ? 'bg-[#F7E4E9]/90 border-[#C27C92]/45 text-[#6E2D40]'
+                  : 'border-transparent text-[#6E2D40]/65 hover:bg-[#F7E4E9]/60'
+              } ${FOCUS_RING}`}
             >
-              <span aria-hidden="true" className="flex h-4 items-center gap-[3px]">
-                {[0.55, 1, 0.72].map((height, index) => (
-                  <motion.span
-                    key={height}
-                    className="h-4 w-[2.5px] origin-center rounded-full bg-current"
-                    initial={false}
-                    animate={{
-                      scaleY: soundOn
-                        ? reduceMotion
-                          ? height
-                          : [height, 0.3, height]
-                        : 0.22,
-                    }}
-                    transition={
-                      soundOn && !reduceMotion
-                        ? {
-                            duration: 0.85,
-                            delay: index * 0.12,
-                            ease: 'easeInOut',
-                            repeat: Infinity,
-                          }
-                        : { duration: 0.18 }
-                    }
-                  />
-                ))}
-              </span>
+              {soundOn ? (
+                <Volume2 size={18} strokeWidth={1.85} aria-hidden="true" />
+              ) : (
+                <VolumeX size={18} strokeWidth={1.85} aria-hidden="true" />
+              )}
             </button>
 
             <button

@@ -16,7 +16,6 @@ type AnchorClick = Pick<
 >;
 
 const HEADER_OFFSET = 86;
-const DURATION_SECONDS = 0.82;
 
 let lenis: Lenis | null = null;
 let consumers = 0;
@@ -24,8 +23,8 @@ let fallbackFrame = 0;
 let pendingScroll: number | undefined;
 let disposeSetup: (() => void) | undefined;
 
-const easeInOutCubic = (t: number): number =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeInOutQuart = (t: number): number =>
+  t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 
 export function getLenis(): Lenis | null {
   return lenis;
@@ -42,6 +41,29 @@ export function isPlainAnchorClick(event: AnchorClick): boolean {
   );
 }
 
+function cancelPendingScroll(): void {
+  if (pendingScroll !== undefined) {
+    window.clearTimeout(pendingScroll);
+    pendingScroll = undefined;
+  }
+
+  if (fallbackFrame !== 0) {
+    window.cancelAnimationFrame(fallbackFrame);
+    fallbackFrame = 0;
+  }
+
+  lenis?.reset();
+}
+
+function unlockScroll(): void {
+  if (
+    document.body.style.overflow === 'hidden' ||
+    document.body.style.overflow === 'clip'
+  ) {
+    document.body.style.overflow = '';
+  }
+}
+
 export function useSmoothScroll(): void {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -51,6 +73,7 @@ export function useSmoothScroll(): void {
       if ('scrollRestoration' in window.history) {
         window.history.scrollRestoration = 'manual';
       }
+
       if (window.location.pathname === '/' && window.location.hash) {
         window.history.replaceState(
           window.history.state,
@@ -58,15 +81,20 @@ export function useSmoothScroll(): void {
           window.location.pathname + window.location.search,
         );
       }
+
       window.scrollTo(0, 0);
 
       const handlePageShow = () => {
+        cancelPendingScroll();
         window.scrollTo(0, 0);
-        lenis?.scrollTo(0, { immediate: true });
+        lenis?.scrollTo(0, { immediate: true, force: true });
       };
+
       const handleBeforeUnload = () => {
+        cancelPendingScroll();
         window.scrollTo(0, 0);
       };
+
       window.addEventListener('pageshow', handlePageShow);
       window.addEventListener('beforeunload', handleBeforeUnload);
 
@@ -83,6 +111,7 @@ export function useSmoothScroll(): void {
           teardownLenis();
           return;
         }
+
         if (lenis) return;
 
         const instance = new Lenis({
@@ -93,19 +122,24 @@ export function useSmoothScroll(): void {
           wheelMultiplier: 1.35,
           touchMultiplier: 1.85,
         });
+
         instance.on('scroll', ScrollTrigger.update);
         lenis = instance;
-        instance.scrollTo(0, { immediate: true });
+        instance.resize();
+
         gsap.ticker.add(tick);
         gsap.ticker.lagSmoothing(0);
       };
 
       configure();
+
       const unsubscribe = subscribeMotion(configure);
+
       disposeSetup = () => {
         window.removeEventListener('pageshow', handlePageShow);
         window.removeEventListener('beforeunload', handleBeforeUnload);
         unsubscribe();
+        cancelPendingScroll();
         teardownLenis();
       };
     }
@@ -113,42 +147,38 @@ export function useSmoothScroll(): void {
     return () => {
       consumers -= 1;
       if (consumers !== 0) return;
+
       disposeSetup?.();
       disposeSetup = undefined;
-      window.cancelAnimationFrame(fallbackFrame);
-      window.clearTimeout(pendingScroll);
-      pendingScroll = undefined;
     };
   }, []);
 }
 
-function unlockScroll(): void {
-  if (
-    document.body.style.overflow === 'hidden' ||
-    document.body.style.overflow === 'clip'
-  ) {
-    document.body.style.overflow = '';
-  }
-  lenis?.start();
-}
-
-function glideWithoutLenis(top: number, immediate: boolean): void {
+function glideWithoutLenis(
+  top: number,
+  immediate: boolean,
+  duration: number,
+): void {
   if (immediate) {
-    window.scrollTo({ top, behavior: 'auto' });
+    window.scrollTo({ top, behavior: 'instant' });
     return;
   }
 
   const from = window.scrollY;
   const distance = top - from;
-  if (Math.abs(distance) < 1) return;
+
+  if (distance === 0) return;
 
   let startedAt: number | undefined;
-  const advance = (now: number) => {
+
+  const advance = (now: number): void => {
     startedAt ??= now;
-    const progress = Math.min((now - startedAt) / (DURATION_SECONDS * 1000), 1);
+
+    const progress = Math.min((now - startedAt) / (duration * 1000), 1);
+
     window.scrollTo({
-      top: from + distance * easeInOutCubic(progress),
-      behavior: 'auto',
+      top: progress === 1 ? top : from + distance * easeInOutQuart(progress),
+      behavior: 'instant',
     });
 
     if (progress < 1) {
@@ -172,6 +202,7 @@ export function smoothScrollToHash(
 
   try {
     url = new URL(href, window.location.href);
+
     if (
       url.origin !== window.location.origin ||
       url.pathname !== window.location.pathname ||
@@ -180,6 +211,7 @@ export function smoothScrollToHash(
     ) {
       return false;
     }
+
     id = decodeURIComponent(url.hash.slice(1));
   } catch {
     return false;
@@ -187,41 +219,73 @@ export function smoothScrollToHash(
 
   if (id && !document.getElementById(id)) return false;
 
-  window.clearTimeout(pendingScroll);
-  pendingScroll = undefined;
-  window.cancelAnimationFrame(fallbackFrame);
+  cancelPendingScroll();
   unlockScroll();
 
-  const scroll = () => {
+  const scroll = (): void => {
     pendingScroll = undefined;
-    unlockScroll();
 
     const target = id ? document.getElementById(id) : null;
     if (id && !target) return;
 
+    unlockScroll();
+
+    window.scrollTo({
+      top: window.scrollY,
+      behavior: 'instant',
+    });
+
+    if (lenis) {
+      lenis.resize();
+      lenis.start();
+      lenis.reset();
+    }
+
+    const from = window.scrollY;
     const scrollingElement = document.scrollingElement ?? document.documentElement;
     const maxTop = Math.max(
       0,
       scrollingElement.scrollHeight - scrollingElement.clientHeight,
     );
+
     const targetTop = target
-      ? window.scrollY + target.getBoundingClientRect().top - HEADER_OFFSET
+      ? from + target.getBoundingClientRect().top - HEADER_OFFSET
       : 0;
+
     const top = Math.min(maxTop, Math.max(0, targetTop));
     const immediate = options?.forceSmooth === false && !isMotionEnabled();
 
-    if (!immediate && Math.abs(window.scrollY - top) > 1) {
+    const duration = Math.min(
+      1.18,
+      Math.max(0.72, 0.62 + Math.abs(top - from) / 3800),
+    );
+
+    if (!immediate && Math.abs(top - from) > 1) {
       playSfx('whoosh');
+    }
+
+    if (immediate) {
+      if (lenis) {
+        lenis.scrollTo(top, {
+          immediate: true,
+          force: true,
+        });
+      } else {
+        glideWithoutLenis(top, true, duration);
+      }
+
+      return;
     }
 
     if (lenis) {
       lenis.scrollTo(top, {
-        immediate,
-        duration: DURATION_SECONDS,
-        easing: easeInOutCubic,
+        immediate: false,
+        force: true,
+        duration,
+        easing: easeInOutQuart,
       });
     } else {
-      glideWithoutLenis(top, immediate);
+      glideWithoutLenis(top, false, duration);
     }
   };
 
@@ -243,10 +307,12 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
       raw,
       id: raw.replace(/^#/, ''),
     }));
+
     let frame = 0;
 
     const update = () => {
       frame = 0;
+
       const sections = entries
         .flatMap(({ raw, id }) => {
           const el = document.getElementById(id);
@@ -260,16 +326,19 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
       const atBottom =
         window.scrollY > 0 &&
         window.scrollY + window.innerHeight >= root.scrollHeight - 4;
+
       if (atBottom) {
         setActive(sections[sections.length - 1].raw);
         return;
       }
 
       let current: string | null = null;
+
       for (const section of sections) {
         if (section.top > HEADER_OFFSET + 48) break;
         current = section.raw;
       }
+
       setActive(current);
     };
 
