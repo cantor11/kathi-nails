@@ -28,6 +28,9 @@ const fieldLabelClass =
 const focusClass =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF4F7]';
 
+const optionFocusClass =
+  'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#FFF4F7]';
+
 const viewButtonClass =
   'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#FFF4F7] transition-colors hover:bg-[#FAE5ED]/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FFF4F7] disabled:cursor-default disabled:text-[#B99AA7] disabled:hover:bg-transparent';
 
@@ -81,7 +84,7 @@ function ChoiceGroup<Id extends string>({
     <fieldset className="min-w-0">
       <legend className={fieldLabelClass}>{legend}</legend>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(Object.keys(labels) as Id[]).map((id) => {
           const selected = value === id;
 
@@ -90,15 +93,19 @@ function ChoiceGroup<Id extends string>({
               key={id}
               type="button"
               aria-pressed={selected}
-              onClick={() => {
-                if (selected) return;
-
+              onClick={(event) => {
+                event.currentTarget.scrollIntoView({
+                  inline: 'nearest',
+                  block: 'nearest',
+                  behavior: 'smooth',
+                });
                 playSfx(sound);
-                onChange(id);
+
+                if (!selected) onChange(id);
               }}
-              className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm ${focusClass} ${
+              className={`min-h-[44px] min-w-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm ${optionFocusClass} ${
                 selected
-                  ? 'border-[#FAE5ED] bg-[#FAE5ED] text-[#2A0E1B]'
+                  ? 'border-[#FAE5ED] bg-[#FAE5ED] text-[#2A0E1B] focus-visible:outline-[#2A0E1B]'
                   : 'border-[#E7A9BA]/55 bg-[#24101B] text-[#F7E4E9] hover:border-[#E7A9BA]/75 hover:bg-[#341626]'
               }`}
             >
@@ -311,6 +318,44 @@ export function NailStudioSection() {
           </div>
 
           <div className="grid min-w-0 gap-5 border-t border-[#E7A9BA]/20 pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <div className="min-w-0">
+              <div className="flex items-baseline justify-between gap-4">
+                <label
+                  htmlFor={lightId}
+                  className="text-xs font-semibold tracking-wide text-[#F3BBD0]"
+                >
+                  Ángulo de luz
+                </label>
+
+                <output
+                  htmlFor={lightId}
+                  aria-live="off"
+                  className="text-sm font-medium tabular-nums text-[#FFF4F7]"
+                >
+                  {lightAngle}°
+                </output>
+              </div>
+
+              <input
+                id={lightId}
+                type="range"
+                min={-100}
+                max={100}
+                step={1}
+                value={lightAngle}
+                aria-valuetext={`${lightAngle} grados`}
+                onChange={(event) => {
+                  setLightAngle(event.currentTarget.valueAsNumber);
+
+                  if (event.currentTarget.matches(':focus-visible')) {
+                    playSfx('tap');
+                  }
+                }}
+                onPointerUp={() => playSfx('tap')}
+                className={`block min-h-[44px] w-full cursor-ew-resize rounded-sm accent-[#F3BBD0] ${focusClass}`}
+              />
+            </div>
+
             <ChoiceGroup
               legend="Pose de la mano"
               labels={HAND_POSE_LABELS}
@@ -341,7 +386,7 @@ export function NailStudioSection() {
                 </span>
               </legend>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-nowrap gap-1.5 overflow-x-auto p-1 -m-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {NAIL_COLORS.map((color) => {
                   const selected = color.id === activeColor.id;
 
@@ -352,13 +397,17 @@ export function NailStudioSection() {
                       aria-label={color.label}
                       aria-pressed={selected}
                       title={color.label}
-                      onClick={() => {
-                        if (selected) return;
-
+                      onClick={(event) => {
+                        event.currentTarget.scrollIntoView({
+                          inline: 'nearest',
+                          block: 'nearest',
+                          behavior: 'smooth',
+                        });
                         playSfx('chime');
-                        setActiveColor(color);
+
+                        if (!selected) setActiveColor(color);
                       }}
-                      className={`grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 ${focusClass} ${
+                      className={`grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FFF4F7] ${
                         selected
                           ? 'border-[#FFF4F7]'
                           : 'border-transparent hover:border-[#E7A9BA]/65'
@@ -382,40 +431,6 @@ export function NailStudioSection() {
               sound="chime"
               onChange={setFinish}
             />
-
-            <div className="min-w-0">
-              <div className="flex items-baseline justify-between gap-4">
-                <label
-                  htmlFor={lightId}
-                  className="text-xs font-semibold tracking-wide text-[#F3BBD0]"
-                >
-                  Ángulo de luz
-                </label>
-
-                <output
-                  htmlFor={lightId}
-                  aria-live="off"
-                  className="text-sm font-medium tabular-nums text-[#FFF4F7]"
-                >
-                  {lightAngle}°
-                </output>
-              </div>
-
-              <input
-                id={lightId}
-                type="range"
-                min={-100}
-                max={100}
-                step={1}
-                value={lightAngle}
-                aria-valuetext={`${lightAngle} grados`}
-                onChange={(event) =>
-                  setLightAngle(event.currentTarget.valueAsNumber)
-                }
-                onPointerUp={() => playSfx('tap')}
-                className={`block min-h-[44px] w-full cursor-ew-resize rounded-sm accent-[#F3BBD0] ${focusClass}`}
-              />
-            </div>
 
             <p className="border-t border-[#E7A9BA]/20 pt-4 text-xs leading-relaxed text-[#EBD3DC]">
               Simulador interactivo para explorar formas, largos, poses y acabados en 3D.

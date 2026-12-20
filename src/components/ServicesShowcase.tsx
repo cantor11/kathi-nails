@@ -125,9 +125,10 @@ export function ServicesShowcase({
           <div className="min-w-0 lg:col-span-7">
             <motion.div
               layoutRoot
+              layoutScroll
               role="group"
               aria-label="Categorías de servicios"
-              className="mb-4 flex flex-wrap gap-2"
+              className="mb-4 flex flex-nowrap gap-2 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {FILTERS.map(({ id, label }) => {
                 const selected = id === category;
@@ -137,9 +138,16 @@ export function ServicesShowcase({
                     key={id}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => changeCategory(id)}
+                    onClick={(event) => {
+                      event.currentTarget.scrollIntoView({
+                        inline: 'center',
+                        block: 'nearest',
+                        behavior: reduceMotion ? 'auto' : 'smooth',
+                      });
+                      changeCategory(id);
+                    }}
                     onMouseEnter={() => playSfx('hover')}
-                    className={`relative isolate min-h-11 min-w-11 max-w-full cursor-pointer rounded-full border border-[#6E2D40] px-3.5 py-2 text-xs font-semibold sm:text-sm ${lightFocus} ${
+                    className={`relative isolate min-h-11 min-w-11 max-w-full shrink-0 whitespace-nowrap cursor-pointer rounded-full border border-[#6E2D40] px-3.5 py-2 text-xs font-semibold sm:text-sm ${lightFocus} ${
                       selected
                         ? 'text-[#FFF5F8]'
                         : 'text-[#381A27] hover:bg-[#FFF5F8]'
@@ -264,7 +272,7 @@ export function ServicesShowcase({
                                   type="button"
                                   aria-label={`Cotizar y agendar por WhatsApp – ${service.name}`}
                                   onClick={() => bookService(service)}
-                                  className={`min-h-11 w-fit cursor-pointer rounded-md bg-[#FFF5F8] px-4 py-2 text-sm font-semibold text-[#381A27] hover:bg-[#F5DDE6] ${darkFocus}`}
+                                  className={`mx-auto flex min-h-11 w-full max-w-xs cursor-pointer items-center justify-center rounded-md bg-[#FFF5F8] px-5 py-2.5 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F5DDE6] active:scale-[0.98] ${darkFocus}`}
                                 >
                                   Cotizar por WhatsApp
                                 </button>
