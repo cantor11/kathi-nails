@@ -8,3 +8,11 @@ test-results/
 *.log
 .DS_Store
 Thumbs.db
+
+.21st/
+.agents/
+.claude/
+.codex/
+.cursor/
+material/
+skills-lock.json
