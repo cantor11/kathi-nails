@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v12';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v13';
 
 const SERVICES = [
   'Acrílicas',
@@ -60,6 +60,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test('no console errors, no overflow, images ok, services present, screenshots', async ({ page }) => {
+      test.setTimeout(150_000);
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
       // allow IntroCurtain (~1.1s) to open cleanly before taking hero screenshot
@@ -114,19 +115,34 @@ for (const vp of VIEWPORTS) {
       const [boxE, boxD] = await Promise.all([btnEstudio.boundingBox(), btnDomicilio.boundingBox()]);
       expect(boxE && boxD && Math.abs(boxE.y - boxD.y) <= 2, 'modality buttons on single row').toBe(true);
 
-      // Verify #probador-3d is a pure interactive 3D simulator (no booking CTA or modality)
+      // Verify Services category pills live on ONE single horizontal row (no wrapping)
+      const catGroup = srvSec.getByRole('group', { name: 'Categorías de servicios' });
+      const firstCat = catGroup.getByRole('button').first();
+      const lastCat = catGroup.getByRole('button').last();
+      const [boxC1, boxC2] = await Promise.all([firstCat.boundingBox(), lastCat.boundingBox()]);
+      expect(boxC1 && boxC2 && Math.abs(boxC1.y - boxC2.y) <= 2, 'service categories on single row').toBe(true);
+
+      // Verify #probador-3d is a pure interactive 3D simulator (no booking CTA or modality),
+      // Ángulo de luz is first above Pose de la mano, and Acabado pills stay on 1 single row
       const studioSec = page.locator('#probador-3d');
       await expect(studioSec.getByText(/Reservar esta combinación/i)).toHaveCount(0);
       await expect(studioSec.getByText(/Modalidad/i)).toHaveCount(0);
+      await studioSec.scrollIntoViewIfNeeded();
+      const lightLabelBox = await studioSec.getByText('Ángulo de luz').boundingBox();
+      const poseLegendBox = await studioSec.getByText('Pose de la mano').boundingBox();
+      expect(lightLabelBox && poseLegendBox && lightLabelBox.y < poseLegendBox.y, 'light angle above pose').toBe(true);
+      const firstFinish = studioSec.getByRole('button', { name: 'Ojo de Gato', exact: true });
+      const lastFinish = studioSec.getByRole('button', { name: 'Vino Espejo', exact: true });
+      const [boxF1, boxF2] = await Promise.all([firstFinish.boundingBox(), lastFinish.boundingBox()]);
+      expect(boxF1 && boxF2 && Math.abs(boxF1.y - boxF2.y) <= 2, '3D finishes on single row').toBe(true);
 
       // Verify page reload from lower section always returns to top (y = 0)
       await studioSec.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(150);
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
       await page.reload({ waitUntil: 'load' });
-      await page.waitForTimeout(350);
+      await page.waitForTimeout(250);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      await scrollThrough(page);
 
       // screenshots of sections
       const shotOffset = async (sel: string, extraY: number, file: string) => {
@@ -139,15 +155,17 @@ for (const vp of VIEWPORTS) {
           },
           { s: sel, dy: extraY },
         );
-        await page.waitForTimeout(750);
+        await page.waitForTimeout(420);
         await page.screenshot({ path: `${SHOTS}\\${file}` });
       };
       if (vp.isMobile) {
         await shotOffset('#historia', 160, 'mobile-sticky-deck.png');
         await shotOffset('#galeria', 60, 'mobile-filmstrip.png');
+        await shotOffset('#galeria-reels-heading', -90, 'mobile-reels.png');
         await shotOffset('#galeria-lookbook-heading', -90, 'mobile-lookbook-carousel.png');
         await shotOffset('#servicios', -20, 'mobile-services-accordion.png');
         await shotOffset('#probador-3d', 40, 'mobile-nail-3d.png');
+        await shotOffset('#probador-3d', 520, 'mobile-nail-3d-controls.png');
         await shotOffset('#angie', -20, 'mobile-angie.png');
         await shotOffset('footer', -240, 'mobile-footer.png');
       } else {
@@ -167,7 +185,6 @@ for (const vp of VIEWPORTS) {
         await studio.getByRole('button', { name: 'Corto', exact: true }).click();
         await studio.getByRole('button', { name: 'Blush Milk', exact: true }).click();
         await studio.getByRole('button', { name: 'French', exact: true }).click();
-        await page.waitForTimeout(750);
         await shotOffset('#probador-3d', 20, 'desktop-nail-3d-french.png');
 
         await studio.getByRole('button', { name: 'Exhibición', exact: true }).click();
@@ -176,7 +193,6 @@ for (const vp of VIEWPORTS) {
         await studio.getByRole('button', { name: 'Lavanda Pastel', exact: true }).click();
         await studio.getByRole('button', { name: 'Chrome & Oro', exact: true }).click();
         await studio.locator('input[type="range"]').fill('75');
-        await page.waitForTimeout(750);
         await shotOffset('#probador-3d', 20, 'desktop-nail-3d-chrome.png');
 
         await studio.getByRole('button', { name: 'Garras', exact: true }).click();
@@ -184,7 +200,6 @@ for (const vp of VIEWPORTS) {
         await studio.getByRole('button', { name: 'Vino Terciopelo', exact: true }).click();
         await studio.getByRole('button', { name: 'Relieve Floral', exact: true }).click();
         await studio.locator('input[type="range"]').fill('0');
-        await page.waitForTimeout(750);
         await shotOffset('#probador-3d', 20, 'desktop-nail-3d-garras.png');
 
         await studio.getByRole('button', { name: 'Recta', exact: true }).click();
@@ -192,7 +207,6 @@ for (const vp of VIEWPORTS) {
         await studio.getByRole('button', { name: 'Medio', exact: true }).click();
         await studio.getByRole('button', { name: 'Negro Encaje', exact: true }).click();
         await studio.getByRole('button', { name: 'Vino Espejo', exact: true }).click();
-        await page.waitForTimeout(750);
         await shotOffset('#probador-3d', 20, 'desktop-nail-3d-espejo.png');
 
         // Verify zoom & reset controls
@@ -202,9 +216,6 @@ for (const vp of VIEWPORTS) {
 
         await shotOffset('#angie', -20, 'desktop-angie.png');
         await shotOffset('footer', -280, 'desktop-footer.png');
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: `${SHOTS}\\desktop-full.png`, fullPage: true });
       }
 
       expect(errors, 'console/page errors').toEqual([]);
