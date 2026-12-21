@@ -114,7 +114,7 @@ export function ExpandingStyleAccordion({
               'transition-opacity duration-200',
               mobile
                 ? 'line-clamp-2 min-w-0 break-words text-xl'
-                : 'rotate-180 whitespace-nowrap text-2xl [writing-mode:vertical-rl] lg:text-3xl',
+                : 'rotate-180 whitespace-nowrap text-2xl [writing-mode:vertical-rl] lg:text-xl',
               isActive ? 'opacity-0' : 'opacity-100',
             ].join(' ')}
           >
@@ -140,7 +140,7 @@ export function ExpandingStyleAccordion({
           <h4
             className={[
               'max-w-full break-words font-display italic leading-[1.08] tracking-tight text-balance',
-              mobile ? 'text-3xl' : 'text-4xl lg:text-5xl',
+              mobile ? 'text-3xl' : 'text-3xl lg:text-[2.35rem]',
             ].join(' ')}
           >
             {item.title}
@@ -172,7 +172,7 @@ export function ExpandingStyleAccordion({
 
   return (
     <div data-testid="style-accordion">
-      <div className="hidden h-[440px] w-full min-w-0 gap-2.5 md:flex lg:h-[500px]">
+      <div className="hidden h-[380px] w-full min-w-0 gap-2.5 md:flex lg:h-[410px]">
         {styles.map((item, index) => renderPanel(item, index, false))}
       </div>
 

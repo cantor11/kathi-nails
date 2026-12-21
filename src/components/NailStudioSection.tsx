@@ -103,7 +103,7 @@ function ChoiceGroup<Id extends string>({
 
                 if (!selected) onChange(id);
               }}
-              className={`min-h-[44px] min-w-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm ${optionFocusClass} ${
+              className={`min-h-11 min-w-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm lg:min-h-9 lg:px-3 lg:py-1 lg:text-xs ${optionFocusClass} ${
                 selected
                   ? 'border-[#FAE5ED] bg-[#FAE5ED] text-[#2A0E1B] focus-visible:outline-[#2A0E1B]'
                   : 'border-[#E7A9BA]/55 bg-[#24101B] text-[#F7E4E9] hover:border-[#E7A9BA]/75 hover:bg-[#341626]'
@@ -184,18 +184,18 @@ export function NailStudioSection() {
       aria-label="Probador Interactivo de Uñas 3D"
       className="relative isolate w-full scroll-mt-20 border-y border-[#E7A9BA]/20 bg-[#140810] bg-[radial-gradient(ellipse_at_30%_35%,#3A1728_0%,#1A0A14_55%,#12070E_100%)] text-[#FFF4F7]"
     >
-      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-        <header className="mb-9 grid gap-4 sm:mb-12 lg:mb-14">
+      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:max-lg:py-20 lg:px-10 lg:py-18">
+        <header className="mb-9 grid gap-4 sm:max-lg:mb-12 lg:mb-8">
           <MaskedSplitText
             as="h2"
             text="Probador Interactivo de"
             accentText="Uñas 3D"
-            className="font-display text-4xl font-medium leading-[1.02] tracking-tight text-[#FFF4F7] sm:text-6xl"
+            className="font-display text-4xl font-medium leading-[1.02] tracking-tight text-[#FFF4F7] sm:max-lg:text-6xl lg:text-[3rem]"
             accentClassName="italic text-[#F3BBD0]"
           />
         </header>
 
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-8">
           <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-7">
             <div
               ref={stageRef}
@@ -203,7 +203,7 @@ export function NailStudioSection() {
               data-lenis-prevent-touch=""
               role="group"
               aria-label="Vista interactiva de la mano en 3D"
-              className="relative isolate h-[380px] touch-none overflow-hidden rounded-2xl border border-[#E7A9BA]/28 bg-[#391725] bg-[radial-gradient(ellipse_at_50%_36%,#6D364B_0%,#391725_58%,#1C0A13_100%)] sm:h-[440px] lg:h-[560px]"
+              className="relative isolate h-[380px] touch-none overflow-hidden rounded-2xl border border-[#E7A9BA]/28 bg-[#391725] bg-[radial-gradient(ellipse_at_50%_36%,#6D364B_0%,#391725_58%,#1C0A13_100%)] sm:h-[440px] lg:h-[450px] xl:h-[480px]"
             >
               <StageErrorBoundary>
                 {stageReady && (
@@ -317,7 +317,7 @@ export function NailStudioSection() {
             </div>
           </div>
 
-          <div className="grid min-w-0 gap-5 border-t border-[#E7A9BA]/20 pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div className="grid min-w-0 gap-5 border-t border-[#E7A9BA]/20 pt-5 lg:col-span-5 lg:gap-3.5 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
             <div className="min-w-0">
               <div className="flex items-baseline justify-between gap-4">
                 <label
@@ -407,7 +407,7 @@ export function NailStudioSection() {
 
                         if (!selected) setActiveColor(color);
                       }}
-                      className={`grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FFF4F7] ${
+                      className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FFF4F7] lg:size-9 ${
                         selected
                           ? 'border-[#FFF4F7]'
                           : 'border-transparent hover:border-[#E7A9BA]/65'
@@ -415,7 +415,7 @@ export function NailStudioSection() {
                     >
                       <span
                         aria-hidden="true"
-                        className="size-8 rounded-full border border-[#FFF4F7]/55"
+                        className="size-8 rounded-full border border-[#FFF4F7]/55 lg:size-6"
                         style={{ backgroundColor: color.hex }}
                       />
                     </button>
@@ -432,7 +432,7 @@ export function NailStudioSection() {
               onChange={setFinish}
             />
 
-            <p className="border-t border-[#E7A9BA]/20 pt-4 text-xs leading-relaxed text-[#EBD3DC]">
+            <p className="border-t border-[#E7A9BA]/20 pt-4 text-xs leading-relaxed text-[#EBD3DC] lg:pt-2 lg:text-sm">
               Simulador interactivo para explorar formas, largos, poses y acabados en 3D.
             </p>
           </div>

@@ -242,7 +242,9 @@ export function HeroSection({
       <div
         ref={trackRef}
         id="inicio"
-        className={`relative bg-[#F7E4E9] ${reduceMotion ? 'h-auto' : 'h-[140svh]'}`}
+        className={`relative bg-[#F7E4E9] ${
+          reduceMotion ? 'h-auto' : 'h-[140svh] lg:h-[126svh]'
+        }`}
       >
         <section
           aria-labelledby="hero-heading"
@@ -325,7 +327,7 @@ export function HeroSection({
                   />
                   <motion.span
                     aria-hidden="true"
-                    className="liquid-glass-dark pointer-events-none absolute left-8 top-[max(5.5rem,13%)] z-10 hidden items-center gap-2 rounded-full border border-[#F8DDC9]/40 px-3.5 py-2 text-xs font-medium text-[#FFF0E9] lg:[@media(any-hover:hover)]:inline-flex xl:left-12"
+                    className="liquid-glass-dark pointer-events-none absolute z-10 hidden items-center gap-2 rounded-full border border-[#F8DDC9]/40 px-3.5 py-2 text-xs font-medium text-[#FFF0E9] lg:left-8 lg:top-[max(5rem,11%)] lg:[@media(any-hover:hover)]:inline-flex"
                     style={{ opacity: foregroundOpacity }}
                   >
                     <ZoomIn size={15} strokeWidth={1.6} />
@@ -380,7 +382,7 @@ export function HeroSection({
 
           {/* Editorial Cover Masthead & Primary Actions */}
           <motion.div
-            className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-20 px-5 text-[#FFF1EB] sm:px-8 lg:bottom-[clamp(2.5rem,7svh,5.5rem)] xl:px-12"
+            className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-20 px-5 text-[#FFF1EB] sm:px-8 lg:bottom-[clamp(2rem,6svh,4rem)] xl:px-12"
             style={
               reduceMotion
                 ? undefined
@@ -391,13 +393,13 @@ export function HeroSection({
                   }
             }
           >
-            <div className="max-w-[min(100%,64vw)] max-lg:max-w-none">
+            <div className="max-lg:max-w-none lg:max-w-[34rem]">
               <p className="mb-3 text-[0.6875rem] font-semibold uppercase tracking-[0.24em] text-[#F8CDD5] sm:mb-4">
                 Estudio de uñas · Cali, Colombia
               </p>
               <div
                 id="hero-heading"
-                className="font-display text-[clamp(3.6rem,14vw,7rem)] font-medium leading-[0.86] tracking-[-0.045em] lg:text-[clamp(5.25rem,10vw,10.5rem)]"
+                className="font-display text-[clamp(3.6rem,14vw,7rem)] font-medium leading-[0.86] tracking-[-0.045em] lg:text-[clamp(4rem,6.4vw,6.25rem)]"
               >
                 <MaskedSplitText
                   as="h1"
@@ -407,11 +409,11 @@ export function HeroSection({
                   delay={0}
                 />
               </div>
-              <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-[#FFF1EB] sm:text-base">
+              <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-[#FFF1EB] sm:text-base lg:text-[0.95rem]">
                 Manicura de autor, relieves escultóricos y acabados hechos a mano en estudio privado o a domicilio en Cali.
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-7">
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-5">
                 <div className="pointer-events-auto inline-flex">
                   <Magnetic>
                     <button
@@ -461,7 +463,7 @@ export function HeroSection({
       </div>
 
       {/* Opposing Scroll-Velocity Brand Ribbon */}
-      <div className="overflow-hidden border-y border-[#E7A9BA]/25 bg-[#381A27] py-4 text-[#F7E4E9] sm:py-6">
+      <div className="overflow-hidden border-y border-[#E7A9BA]/25 bg-[#381A27] py-4 text-[#F7E4E9] sm:py-6 lg:py-4">
         <p className="sr-only">
           Acrílicas con relieve, Builder Gel, Press On, Base Ruber, efecto ojo de gato y French de autor en Cali, Colombia.
         </p>
@@ -469,7 +471,7 @@ export function HeroSection({
         <div aria-hidden="true">
           {reduceMotion ? (
             <div className="space-y-2.5 px-5 text-center">
-              <p className="font-display text-xl italic sm:text-3xl">
+              <p className="font-display text-xl italic sm:text-3xl lg:text-2xl xl:text-[1.75rem]">
                 Acrílicas con relieve · Builder Gel · Press On · Base Ruber
               </p>
               <p className="border-t border-[#F7E4E9]/20 pt-2.5 text-[0.6875rem] uppercase tracking-[0.18em] text-[#F5B8CB]">
@@ -480,7 +482,7 @@ export function HeroSection({
             <ScrollVelocityContainer className="flex flex-col gap-2.5">
               <ScrollVelocityRow
                 baseVelocity={2.2}
-                className="whitespace-pre font-display text-2xl italic leading-none tracking-tight sm:text-4xl"
+                className="whitespace-pre font-display text-2xl italic leading-none tracking-tight sm:text-4xl lg:text-2xl xl:text-[1.75rem]"
               >
                 {marqueeTop}
               </ScrollVelocityRow>

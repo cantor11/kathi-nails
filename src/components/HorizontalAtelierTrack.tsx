@@ -229,67 +229,67 @@ function ChapterCard({
         data-reveal-card=""
         style={{ perspective: reducedMotion ? undefined : '1100px' }}
       >
-      <motion.article
-        aria-labelledby={headingId}
-        className="relative isolate grid origin-top overflow-hidden rounded-[1.5rem] border border-[#E7A9BA]/45 shadow-[0_18px_42px_-16px_rgba(56,26,39,0.6)] md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:rounded-[2rem] will-change-transform"
-        style={{
-          backgroundColor: chapter.surface,
-          color: chapter.accent,
-          scale: reducedMotion ? 1 : depthScale,
-          rotateX: reducedMotion ? 0 : tilt,
-          y: reducedMotion ? 0 : rise,
-        }}
-      >
-        <div
-          className="relative z-20 flex min-w-0 flex-col justify-center border-b px-5 py-6 sm:px-8 sm:py-8 md:border-b-0 md:border-r md:px-9 lg:px-12"
-          style={{ borderColor: `${chapter.petal}50` }}
+        <motion.article
+          aria-labelledby={headingId}
+          className="relative isolate grid origin-top overflow-hidden rounded-[1.5rem] border border-[#E7A9BA]/45 shadow-[0_18px_42px_-16px_rgba(56,26,39,0.6)] will-change-transform md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:rounded-[2rem]"
+          style={{
+            backgroundColor: chapter.surface,
+            color: chapter.accent,
+            scale: reducedMotion ? 1 : depthScale,
+            rotateX: reducedMotion ? 0 : tilt,
+            y: reducedMotion ? 0 : rise,
+          }}
         >
-          <div className="mb-3 flex items-center gap-3 md:mb-6" aria-hidden="true">
-            <span
-              className="text-xs font-semibold tracking-wide"
+          <div
+            className="relative z-20 flex min-w-0 flex-col justify-center border-b px-5 py-6 sm:px-8 sm:py-8 md:border-b-0 md:border-r md:px-7 md:py-7 lg:px-9 lg:py-8"
+            style={{ borderColor: `${chapter.petal}50` }}
+          >
+            <div className="mb-3 flex items-center gap-3 md:mb-6" aria-hidden="true">
+              <span
+                className="text-xs font-semibold tracking-wide"
+                style={{ color: chapter.petal }}
+              >
+                {chapter.tag}
+              </span>
+              <span className="h-px w-8" style={{ backgroundColor: chapter.petal }} />
+            </div>
+
+            <h3
+              id={headingId}
+              className="max-w-[15ch] text-balance font-display text-[clamp(1.9rem,6vw,2.5rem)] font-medium italic leading-[1.02] tracking-tight max-md:text-[clamp(2rem,4.1vw,4rem)] md:text-[clamp(1.85rem,2.6vw,2.65rem)]"
+            >
+              {chapter.title}
+            </h3>
+
+            <p
+              className="mt-3 text-sm font-semibold leading-snug md:mt-5"
               style={{ color: chapter.petal }}
             >
-              {chapter.tag}
-            </span>
-            <span className="h-px w-8" style={{ backgroundColor: chapter.petal }} />
+              {chapter.detail}
+            </p>
+
+            <p className="mt-2 max-w-[35ch] text-sm leading-relaxed md:mt-3 md:text-[0.94rem]">
+              {chapter.description}
+            </p>
           </div>
 
-          <h3
-            id={headingId}
-            className="max-w-[15ch] text-balance font-display text-[clamp(2rem,4.1vw,4rem)] font-medium italic leading-[1.02] tracking-tight"
-          >
-            {chapter.title}
-          </h3>
+          <div className="grid h-[clamp(13rem,30svh,18rem)] min-w-0 md:h-auto md:min-h-[clamp(18rem,38svh,23.5rem)]">
+            <ChapterMedia
+              chapter={chapter}
+              index={index}
+              zoom={zoom}
+              reducedMotion={reducedMotion}
+            />
+          </div>
 
-          <p
-            className="mt-3 text-sm font-semibold leading-snug md:mt-5"
-            style={{ color: chapter.petal }}
-          >
-            {chapter.detail}
-          </p>
-
-          <p className="mt-2 max-w-[35ch] text-sm leading-relaxed md:mt-3 md:text-base">
-            {chapter.description}
-          </p>
-        </div>
-
-        <div className="grid h-[clamp(13rem,30svh,18rem)] min-w-0 md:h-auto md:min-h-[clamp(22rem,48svh,30rem)]">
-          <ChapterMedia
-            chapter={chapter}
-            index={index}
-            zoom={zoom}
-            reducedMotion={reducedMotion}
-          />
-        </div>
-
-        {!reducedMotion && hasNext && (
-          <motion.div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 bg-[#260E18]"
-            style={{ opacity: shade }}
-          />
-        )}
-      </motion.article>
+          {!reducedMotion && hasNext && (
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 bg-[#260E18]"
+              style={{ opacity: shade }}
+            />
+          )}
+        </motion.article>
       </div>
     </div>
   );
@@ -329,14 +329,14 @@ export function HorizontalAtelierTrack({
     <section
       id="historia"
       aria-labelledby="historia-heading"
-      className="relative isolate scroll-mt-24 bg-gradient-to-b from-[#F7E4E9] via-[#F2D5DF] to-[#F7E4E9] px-4 pb-16 pt-20 text-[#381A27] sm:px-8 sm:pb-24 sm:pt-24"
+      className="relative isolate scroll-mt-24 bg-gradient-to-b from-[#F7E4E9] via-[#F2D5DF] to-[#F7E4E9] px-4 pb-16 pt-20 text-[#381A27] sm:px-8 sm:max-md:pb-24 sm:max-md:pt-24 lg:py-20"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_10%_8%,#E7A9BA_0%,transparent_36%),radial-gradient(ellipse_at_93%_54%,#E7A9BA_0%,transparent_44%)] opacity-75"
       />
 
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-5xl xl:max-w-6xl">
         <header
           data-reveal=""
           className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8"
@@ -347,7 +347,7 @@ export function HorizontalAtelierTrack({
             </p>
             <div
               id="historia-heading"
-              className="text-balance font-display text-[clamp(2.5rem,7vw,5.5rem)] font-medium leading-[0.98] tracking-tight"
+              className="text-balance font-display text-[clamp(2.35rem,8vw,3.1rem)] font-medium leading-[0.98] tracking-tight max-md:text-[clamp(2.5rem,7vw,5.5rem)] md:text-[clamp(2.5rem,3.8vw,3.65rem)]"
             >
               {reducedMotion ? (
                 <h2>El arte detrás de tus uñas</h2>
@@ -413,9 +413,9 @@ export function HorizontalAtelierTrack({
 
         <div
           data-reveal=""
-          className="mt-10 flex flex-col items-start gap-4 rounded-[1.5rem] border border-[#6E2D40] bg-[#562034] p-5 text-[#FFF4F7] shadow-[0_22px_50px_-24px_rgba(56,26,39,0.65)] sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-6"
+          className="mt-10 flex flex-col items-start gap-4 rounded-[1.5rem] border border-[#6E2D40] bg-[#562034] p-5 text-[#FFF4F7] shadow-[0_22px_50px_-24px_rgba(56,26,39,0.65)] sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-6 lg:mt-10 lg:px-7 lg:py-5"
         >
-          <p className="text-balance font-display text-[clamp(1.65rem,4vw,2.75rem)] italic leading-tight">
+          <p className="text-balance font-display text-[clamp(1.5rem,5vw,2rem)] italic leading-tight max-md:text-[clamp(1.65rem,4vw,2.75rem)] md:text-[clamp(1.5rem,2.2vw,2rem)]">
             ¿Tienes una referencia en mente?
           </p>
           <button

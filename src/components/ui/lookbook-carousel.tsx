@@ -437,7 +437,7 @@ export function LookbookCarousel({
               aria-label={`Ampliar diseño: ${item.title} ${item.categoryLabel}`}
               aria-current={isActive ? 'true' : undefined}
               onClick={() => onSelectItem(index)}
-              className={`group w-[78vw] max-w-[300px] shrink-0 snap-center text-left first:ml-[max(0px,calc(50%_-_min(39vw,150px)))] last:mr-[max(0px,calc(50%_-_min(39vw,150px)))] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] sm:w-[310px] sm:max-w-none sm:first:ml-[max(0px,calc(50%_-_155px))] sm:last:mr-[max(0px,calc(50%_-_155px))] md:w-[320px] md:snap-start md:first:ml-0 md:last:mr-0 lg:w-[350px] ${
+              className={`group w-[78vw] max-w-[300px] shrink-0 snap-center text-left first:ml-[max(0px,calc(50%_-_min(39vw,150px)))] last:mr-[max(0px,calc(50%_-_min(39vw,150px)))] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] sm:w-[310px] sm:max-w-none sm:first:ml-[max(0px,calc(50%_-_155px))] sm:last:mr-[max(0px,calc(50%_-_155px))] md:w-[270px] md:snap-start md:first:ml-0 md:last:mr-0 lg:w-[290px] xl:w-[305px] ${
                 isDragging ? 'cursor-grabbing' : 'cursor-zoom-in'
               }`}
             >
@@ -470,11 +470,11 @@ export function LookbookCarousel({
                   />
                 </span>
 
-                <span className="mt-4 block space-y-1 px-0.5 sm:mt-5">
-                  <span className="font-display block text-xl leading-tight font-medium text-[#381A27] sm:text-2xl">
+                <span className="mt-4 block space-y-1 px-0.5 sm:mt-4">
+                  <span className="font-display block text-xl leading-tight font-medium text-[#381A27] sm:text-xl lg:text-[1.2rem]">
                     {item.title}
                   </span>
-                  <span className="block text-xs font-medium text-[#753B57] sm:text-sm">
+                  <span className="block text-xs font-medium text-[#753B57]">
                     {item.categoryLabel}
                   </span>
                 </span>

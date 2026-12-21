@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Clock3, Plus } from 'lucide-react';
+import { Clock3, MessageCircle, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { BRAND } from '@/config/brand';
@@ -100,9 +100,9 @@ export function ServicesShowcase({
     <section
       id="servicios"
       aria-labelledby="carta-heading"
-      className="relative scroll-mt-24 bg-[#F5DDE6] py-14 text-[#381A27] sm:py-20"
+      className="relative scroll-mt-24 bg-[#F5DDE6] py-14 text-[#381A27] sm:py-20 md:py-16 lg:py-20"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
         <header
           data-reveal=""
           className="mb-6 border-b border-[#C7899A]/65 pb-5 sm:mb-8"
@@ -115,7 +115,7 @@ export function ServicesShowcase({
               as="h2"
               text="Carta de"
               accentText="servicios"
-              className="font-display text-4xl font-medium leading-[1.02] tracking-tight sm:text-6xl"
+              className="font-display text-4xl font-medium leading-[1.02] tracking-tight sm:text-6xl md:text-5xl lg:text-[3.25rem]"
               accentClassName="italic text-[#6E2D40]"
             />
           </div>
@@ -190,12 +190,12 @@ export function ServicesShowcase({
                           aria-controls={panelId}
                           onClick={() => toggleService(service)}
                           onMouseEnter={() => playSfx('hover')}
-                          className={`flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left sm:px-4 ${
+                          className={`flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left sm:px-4 lg:min-h-12 ${
                             isExpanded ? darkFocus : `${lightFocus} hover:bg-[#FFF5F8]`
                           }`}
                         >
                           <span className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-                            <span className="font-display text-xl font-medium leading-tight sm:text-2xl">
+                            <span className="font-display text-xl font-medium leading-tight sm:text-2xl lg:text-[1.35rem]">
                               {service.name}
                             </span>
                             <span
@@ -272,8 +272,9 @@ export function ServicesShowcase({
                                   type="button"
                                   aria-label={`Cotizar y agendar por WhatsApp – ${service.name}`}
                                   onClick={() => bookService(service)}
-                                  className={`mx-auto flex min-h-11 w-full max-w-xs cursor-pointer items-center justify-center rounded-md bg-[#FFF5F8] px-5 py-2.5 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F5DDE6] active:scale-[0.98] ${darkFocus}`}
+                                  className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#FFF7FA]/80 bg-gradient-to-r from-[#F9DCE6] via-[#FFF2F6] to-[#F2D5BE] px-5 py-2.5 text-center text-sm font-semibold text-[#2A0E1B] shadow-[0_10px_28px_-10px_rgba(249,212,226,0.52)] transition-all hover:brightness-[1.04] hover:shadow-[0_14px_32px_-10px_rgba(249,212,226,0.72)] active:scale-[0.985] ${darkFocus}`}
                                 >
+                                  <MessageCircle aria-hidden="true" className="size-4 shrink-0 text-[#6E2D40]" />
                                   Cotizar por WhatsApp
                                 </button>
                               </div>
@@ -289,7 +290,7 @@ export function ServicesShowcase({
           </div>
 
           <div className="grid min-w-0 gap-4 lg:sticky lg:top-24 lg:col-span-5">
-            <figure className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/5]">
+            <figure className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/4.2] lg:max-h-[460px]">
               <AnimatePresence initial={false}>
                 <motion.img
                   key={previewService.image}

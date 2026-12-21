@@ -108,15 +108,18 @@ function Filmstrip({
   const secondX = useTransform(smooth, [0, 1], ['-20%', '3%']);
 
   return (
-    <div ref={ref} className="grid gap-3 overflow-clip py-2 sm:gap-5">
+    <div
+      ref={ref}
+      className="grid gap-3 overflow-clip py-2 sm:gap-5 lg:mx-auto lg:max-w-6xl lg:gap-4"
+    >
       {FILM_ROWS.map((row, rowIndex) => (
         <motion.div
           key={rowIndex}
           style={reducedMotion ? undefined : { x: rowIndex === 0 ? firstX : secondX }}
-          className={`flex gap-3 sm:gap-5 ${
+          className={`flex gap-3 sm:gap-5 lg:gap-4 ${
             reducedMotion
               ? 'w-full flex-wrap justify-center px-4'
-              : 'relative -left-[6%] w-[148%] will-change-transform'
+              : 'relative -left-[6%] w-[148%] will-change-transform lg:-left-[4%] lg:w-max'
           }`}
         >
           {row.map((item) => (
@@ -127,13 +130,15 @@ function Filmstrip({
               aria-haspopup="dialog"
               onMouseEnter={() => playSfx('hover')}
               onClick={() => onSelectPhoto(PHOTOS.indexOf(item))}
-              className={`group aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-xl bg-[#EBC1D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] ${
-                reducedMotion ? 'w-[28%] sm:w-[14%]' : 'flex-1'
+              className={`group aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-xl bg-[#EBC1D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] lg:aspect-auto lg:h-52 ${
+                reducedMotion
+                  ? 'w-[28%] sm:w-[14%] lg:w-[min(13.5rem,calc((100%-5rem)/6))]'
+                  : 'flex-1 lg:w-[13.5rem] lg:flex-none'
               }`}
             >
               <Photo
                 item={item}
-                sizes="(max-width: 640px) 32vw, 25vw"
+                sizes="(min-width: 1024px) 13.5rem, (max-width: 640px) 32vw, 25vw"
                 className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </button>
@@ -201,8 +206,10 @@ function ReelPreview({
   }
 
   return (
-    <figure className={index === 1 ? 'min-w-0 pt-8 sm:pt-12' : 'min-w-0'}>
-      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)]">
+    <figure
+      className={`min-w-0 lg:max-w-[230px] ${index === 1 ? 'pt-8 sm:pt-12 lg:pt-7' : ''}`}
+    >
+      <div className="relative aspect-[9/14] overflow-hidden rounded-2xl bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)] lg:aspect-[2/3]">
         <video
           ref={videoRef}
           src={item.src}
@@ -261,7 +268,7 @@ function CreativeTable({
         className="mb-5 flex flex-wrap items-center justify-between gap-3"
       >
         <div>
-          <h3 className="font-display text-3xl italic tracking-tight sm:text-4xl">
+          <h3 className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]">
             Mesa creativa
           </h3>
           <p className="mt-1 text-sm text-[#6B3A4E]">
@@ -281,7 +288,7 @@ function CreativeTable({
         </button>
       </div>
 
-      <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-x-5 gap-y-6 p-2 sm:gap-x-8 sm:gap-y-9 sm:p-4">
+      <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-x-5 gap-y-6 p-2 sm:gap-x-8 sm:gap-y-9 sm:p-4 lg:mx-auto lg:max-w-[28rem] lg:gap-x-6 lg:gap-y-6 lg:p-3">
         {TABLE_PHOTOS.map((item, index) => (
           <DraggableCardBody
             key={item.id}
@@ -433,7 +440,7 @@ export function PortfolioGallery({
     <section
       id="galeria"
       aria-labelledby="galeria-heading"
-      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] py-16 text-[#381A27] sm:py-24"
+      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] py-16 text-[#381A27] sm:py-24 md:py-16 lg:py-20"
     >
       <header data-reveal="" className="mx-auto mb-9 max-w-6xl px-4 sm:px-8">
         <p className="mb-3 text-xs font-semibold tracking-wide text-[#6E2D40]">
@@ -444,7 +451,7 @@ export function PortfolioGallery({
             as="h2"
             text="Portafolio"
             accentText="artesanal"
-            className="font-display text-4xl font-medium leading-tight tracking-tight sm:text-6xl"
+            className="font-display text-4xl font-medium leading-tight tracking-tight sm:text-6xl md:text-5xl lg:text-[3.25rem]"
             accentClassName="italic text-[#6E2D40]"
           />
         </div>
@@ -452,7 +459,7 @@ export function PortfolioGallery({
 
       <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
 
-      <div className="mx-auto max-w-7xl space-y-20 px-4 pt-16 sm:space-y-24 sm:px-8 sm:pt-20">
+      <div className="mx-auto max-w-6xl space-y-20 px-4 pt-16 sm:space-y-24 sm:px-8 sm:pt-20 md:space-y-16 md:pt-16 lg:space-y-20">
         <section
           data-reveal=""
           aria-labelledby="galeria-signature-heading"
@@ -461,7 +468,7 @@ export function PortfolioGallery({
           <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
             <h3
               id="galeria-signature-heading"
-              className="font-display text-3xl italic tracking-tight sm:text-4xl"
+              className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
             >
               Estilos de firma
             </h3>
@@ -483,7 +490,7 @@ export function PortfolioGallery({
             <header data-reveal="" className="mb-5 space-y-1">
               <h3
                 id="galeria-reels-heading"
-                className="font-display text-3xl italic tracking-tight sm:text-4xl"
+                className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
               >
                 Reels del estudio
               </h3>
@@ -524,7 +531,7 @@ export function PortfolioGallery({
           >
             <h3
               id="galeria-lookbook-heading"
-              className="font-display text-3xl italic tracking-tight sm:text-5xl"
+              className="font-display text-3xl italic tracking-tight sm:text-5xl md:text-4xl lg:text-[2.25rem]"
             >
               Colección completa
             </h3>
