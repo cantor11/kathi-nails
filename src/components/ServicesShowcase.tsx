@@ -142,7 +142,7 @@ export function ServicesShowcase({
     <section
       id="servicios"
       aria-labelledby="carta-heading"
-      className="relative scroll-mt-24 bg-[#F5DDE6] py-14 text-[#381A27] sm:py-20 md:py-16 lg:py-20"
+      className="relative scroll-mt-24 bg-[#F5DDE6] pt-10 pb-14 text-[#381A27] sm:pt-14 sm:pb-20 md:pb-16 lg:pb-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
         <header

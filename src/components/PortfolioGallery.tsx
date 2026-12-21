@@ -456,7 +456,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
     <section
       id="galeria"
       aria-labelledby="galeria-heading"
-      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] py-16 text-[#381A27] sm:py-24 md:py-16 lg:py-20"
+      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] pt-16 pb-10 text-[#381A27] sm:pt-24 sm:pb-14 md:pt-16 lg:pt-20"
     >
       <header data-reveal="" className="mx-auto mb-9 max-w-6xl px-4 sm:px-8">
         <p className="mb-3 text-xs font-semibold tracking-wide text-[#6E2D40]">
@@ -599,12 +599,25 @@ export const PortfolioGallery = memo(function PortfolioGallery({
             </div>
           </div>
 
-          <div className="py-6 sm:py-8">
-            <LookbookCarousel
-              items={visibleItems}
-              categoryKey={filter}
-              onSelectItem={(index) => openLightbox(visibleItems, index)}
-            />
+          <div className="pt-6 sm:pt-8">
+            <AnimatePresence initial={false} mode="wait">
+              <motion.div
+                key={filter}
+                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+                exit={{
+                  opacity: 0,
+                  y: reducedMotion ? 0 : -4,
+                  transition: { duration: reducedMotion ? 0 : 0.14, ease: 'easeIn' },
+                }}
+              >
+                <LookbookCarousel
+                  items={visibleItems}
+                  onSelectItem={(index) => openLightbox(visibleItems, index)}
+                />
+              </motion.div>
+            </AnimatePresence>
           </div>
         </section>
       </div>

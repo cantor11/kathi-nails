@@ -473,6 +473,49 @@ for (const vp of VIEWPORTS) {
       expect(errors).toEqual([]);
     });
 
+    test('lookbook keeps rapid arrow inputs and advances one design per drag', async ({ page }) => {
+      const errors = await gotoClean(page);
+      const grid = page.getByTestId('lookbook-grid');
+      const next = page.getByRole('button', { name: 'Siguiente diseño en colección' });
+      const previous = page.getByRole('button', { name: 'Diseño anterior en colección' });
+      const slider = page.getByRole('slider', { name: 'Explorar diseños de la colección' });
+      const count = await grid.getByRole('button').count();
+      expect(count).toBeGreaterThan(5);
+      await grid.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+
+      async function expectPosition(index: number) {
+        await expect(slider).toHaveValue(String(index));
+        await expect(slider).toHaveAttribute('aria-valuetext', `Diseño ${index + 1} de ${count}`);
+        await expect.poll(() => grid.evaluate((el, fraction) => {
+          const expected = fraction * (el.scrollWidth - el.clientWidth);
+          return Math.abs(el.scrollLeft - expected);
+        }, index / (count - 1))).toBeLessThan(1);
+      }
+
+      for (const button of [next, previous]) {
+        for (let step = 1; step < count; step++) {
+          if (vp.hasTouch) await button.tap();
+          else await button.click();
+        }
+        await expectPosition(button === next ? count - 1 : 0);
+        await expect(button).toBeDisabled();
+      }
+
+      const box = (await grid.boundingBox())!;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width - 20, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 20, y, { steps: 6 });
+      await page.mouse.up();
+      await expectPosition(1);
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await next.click();
+      await previous.click();
+      await previous.click();
+      await expectPosition(0);
+      expect(errors).toEqual([]);
+    });
+
     test('no unnecessary cookie banner or footer cookie preferences', async ({ page }) => {
       await gotoClean(page);
       await expect(page.getByRole('complementary', { name: 'Preferencias de cookies' })).toHaveCount(0);
