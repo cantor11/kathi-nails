@@ -371,7 +371,7 @@ for (const vp of VIEWPORTS) {
       await accordionBtn.click();
       await expect(accordionBtn).toHaveAttribute('aria-expanded', 'true');
       // Verify Mesa creativa cards stay freely where dropped (do not pull to center / get stuck)
-      // and reset cleanly in a single click even during inertia
+      // and reset cleanly in a single click immediately after release
       const resetBtn = gal.getByRole('button', { name: 'Reordenar fotos' });
       const polaroids = gal.locator('[data-lenis-prevent-touch]');
       const firstPolaroid = polaroids.first();
@@ -389,6 +389,13 @@ for (const vp of VIEWPORTS) {
         expect(afterWheelY, 'mouse wheel scrolls page over Mesa creativa photo').toBeGreaterThan(beforeWheelY + 60);
         await firstPolaroid.scrollIntoViewIfNeeded();
       }
+      // Clicking reset can scroll the heading into view. Compare within the table.
+      const tablePosition = () => firstPolaroid.evaluate((card) => {
+        const photo = card.getBoundingClientRect();
+        const table = card.parentElement!.getBoundingClientRect();
+        return { x: photo.left - table.left, y: photo.top - table.top };
+      });
+      const initialPosition = await tablePosition();
       const dragStart = await firstPolaroid.boundingBox();
       const secondStart = await secondPolaroid.boundingBox();
       expect(dragStart && secondStart).toBeTruthy();
@@ -414,20 +421,16 @@ for (const vp of VIEWPORTS) {
         'first polaroid keeps its position when another card moves',
       ).toBe(true);
 
-      // Drag first card again and immediately click reset while inertia is active
+      // Drag first card again and immediately click reset
       await page.mouse.move(firstAfterSecond!.x + firstAfterSecond!.width / 2, firstAfterSecond!.y + firstAfterSecond!.height / 2);
       await page.mouse.down();
       await page.mouse.move(firstAfterSecond!.x + firstAfterSecond!.width / 2 + 30, firstAfterSecond!.y + firstAfterSecond!.height / 2 - 35, { steps: 3 });
       await page.mouse.up();
       await resetBtn.click();
       await page.waitForTimeout(650);
-      const afterReset = await firstPolaroid.boundingBox();
-      expect(
-        afterReset &&
-          Math.abs(afterReset.x - dragStart!.x) <= 6 &&
-          Math.abs(afterReset.y - dragStart!.y) <= 6,
-        'polaroid returns to origin on single reset click during inertia',
-      ).toBe(true);
+      const afterReset = await tablePosition();
+      expect(Math.abs(afterReset.x - initialPosition.x)).toBeLessThan(1);
+      expect(Math.abs(afterReset.y - initialPosition.y)).toBeLessThan(1);
 
       // Verify Colección completa smooth arrow glide and filter fade switch
       const grid = gal.getByTestId('lookbook-grid');
@@ -473,6 +476,44 @@ for (const vp of VIEWPORTS) {
       await expect(dlg).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dlg).toBeHidden();
+      expect(errors).toEqual([]);
+    });
+
+    test('Mesa creativa keeps the tilted photo inside the table during drag, release and resize', async ({ page }) => {
+      const errors = await gotoClean(page);
+      const card = page.locator('#galeria [data-lenis-prevent-touch]').first();
+      await card.evaluate((el) => el.parentElement!.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(1250);
+      const margins = () => card.evaluate((el) => {
+        const table = el.parentElement!.getBoundingClientRect();
+        const photo = el.getBoundingClientRect();
+        return [
+          photo.left - table.left, photo.top - table.top,
+          table.right - photo.right, table.bottom - photo.bottom,
+        ];
+      });
+      const start = (await card.boundingBox())!;
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+      await page.mouse.down();
+      for (const edge of [1, 0, 1]) {
+        await page.mouse.move(edge ? vp.width - 2 : 2, edge ? vp.height - 2 : 85, { steps: 4 });
+        await expect.poll(async () => {
+          const distances = await margins();
+          return Math.max(distances[2 * edge], distances[2 * edge + 1]);
+        }).toBeLessThan(3);
+        expect(Math.min(...await margins())).toBeGreaterThanOrEqual(0);
+      }
+      const atRelease = await margins();
+      await page.mouse.up();
+      await page.waitForTimeout(350);
+      expect(await margins()).toEqual(atRelease);
+      await expect(page.locator('#galeria dialog')).toBeHidden();
+      await page.setViewportSize({ width: 320, height: 700 });
+      await expect.poll(async () => Math.min(...await margins())).toBeGreaterThanOrEqual(0);
+      const openCard = card.locator('button');
+      if (vp.hasTouch) await openCard.tap();
+      else await openCard.click();
+      await expect(page.locator('#galeria dialog')).toBeVisible();
       expect(errors).toEqual([]);
     });
 

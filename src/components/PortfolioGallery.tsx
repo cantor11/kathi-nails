@@ -303,7 +303,7 @@ const CreativeTable = memo(function CreativeTable({
         </button>
       </div>
 
-      <DraggableCardContainer className="relative grid min-w-0 grid-cols-2 gap-x-5 gap-y-6 p-2 sm:gap-x-8 sm:gap-y-9 sm:p-4 lg:mx-auto lg:max-w-[28rem] lg:gap-x-6 lg:gap-y-6 lg:p-3">
+      <DraggableCardContainer className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-6 p-[3.25%] sm:gap-x-8 sm:gap-y-9 lg:mx-auto lg:max-w-[28rem] lg:gap-x-6 lg:gap-y-6 lg:p-4">
         {TABLE_PHOTOS.map((item, index) => (
           <DraggableCardBody
             key={item.id}
@@ -316,9 +316,6 @@ const CreativeTable = memo(function CreativeTable({
               type="button"
               aria-label={`Ampliar diseño: ${item.title}`}
               aria-haspopup="dialog"
-              onClick={(event) => {
-                if (event.detail === 0) onSelect(index);
-              }}
               className="block w-full cursor-grab text-left active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
             >
               <Photo
