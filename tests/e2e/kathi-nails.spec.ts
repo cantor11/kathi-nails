@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v14';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v15';
 
 const SERVICES = [
   'Acrílicas',
@@ -224,7 +224,16 @@ for (const vp of VIEWPORTS) {
         await studio.getByRole('button', { name: 'Vino Espejo', exact: true }).click();
         await shotOffset('#probador-3d', 20, 'desktop-nail-3d-espejo.png');
 
-        // Verify zoom & reset controls
+        // Verify zoom, wheel zoom (does not scroll page), and reset controls
+        const studioCanvas = studio.locator('canvas').first();
+        const cBox = await studioCanvas.boundingBox();
+        expect(cBox).not.toBeNull();
+        const before3dWheelY = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(cBox!.x + cBox!.width / 2, cBox!.y + cBox!.height / 2);
+        await page.mouse.wheel(0, -320);
+        await page.waitForTimeout(300);
+        const after3dWheelY = await page.evaluate(() => window.scrollY);
+        expect(Math.abs(after3dWheelY - before3dWheelY), '3D canvas wheel zooms instead of scrolling page').toBeLessThan(8);
         await studio.getByRole('button', { name: 'Acercar', exact: true }).click();
         await studio.getByRole('button', { name: 'Reiniciar vista', exact: true }).click();
         await page.waitForTimeout(300);
@@ -345,9 +354,21 @@ for (const vp of VIEWPORTS) {
       await firstPolaroid.scrollIntoViewIfNeeded();
       const beforeDrag = await firstPolaroid.boundingBox();
       expect(beforeDrag).not.toBeNull();
-      await page.mouse.move(beforeDrag!.x + beforeDrag!.width / 2, beforeDrag!.y + beforeDrag!.height / 2);
+      if (!vp.isMobile) {
+        // Verify hovering a Mesa creativa polaroid still lets PC mouse wheel scroll the page
+        const beforeWheelY = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(beforeDrag!.x + beforeDrag!.width / 2, beforeDrag!.y + beforeDrag!.height / 2);
+        await page.mouse.wheel(0, 320);
+        await page.waitForTimeout(450);
+        const afterWheelY = await page.evaluate(() => window.scrollY);
+        expect(afterWheelY, 'mouse wheel scrolls page over Mesa creativa photo').toBeGreaterThan(beforeWheelY + 60);
+        await firstPolaroid.scrollIntoViewIfNeeded();
+      }
+      const dragStart = await firstPolaroid.boundingBox();
+      expect(dragStart).not.toBeNull();
+      await page.mouse.move(dragStart!.x + dragStart!.width / 2, dragStart!.y + dragStart!.height / 2);
       await page.mouse.down();
-      await page.mouse.move(beforeDrag!.x + beforeDrag!.width / 2 + 120, beforeDrag!.y + beforeDrag!.height / 2 + 80, { steps: 3 });
+      await page.mouse.move(dragStart!.x + dragStart!.width / 2 + 120, dragStart!.y + dragStart!.height / 2 + 80, { steps: 3 });
       await page.mouse.up();
       // Click reset IMMEDIATELY while inertia is still active
       await resetBtn.click();
@@ -355,8 +376,8 @@ for (const vp of VIEWPORTS) {
       const afterReset = await firstPolaroid.boundingBox();
       expect(
         afterReset &&
-          Math.abs(afterReset.x - beforeDrag!.x) <= 6 &&
-          Math.abs(afterReset.y - beforeDrag!.y) <= 6,
+          Math.abs(afterReset.x - dragStart!.x) <= 6 &&
+          Math.abs(afterReset.y - dragStart!.y) <= 6,
         'polaroid returns to origin on single reset click during inertia',
       ).toBe(true);
 
@@ -463,15 +484,43 @@ for (const vp of VIEWPORTS) {
         await drawer.getByRole('button', { name: 'Cerrar menú de navegación' }).click();
         await expect(drawer).toBeHidden({ timeout: 2000 });
 
-        // Open again and select Servicios to verify smooth scroll glide
+        // Open again and select Servicios to verify true multi-frame smooth scroll glide (not instant teleport)
         await openBtn.click();
         await expect(drawer).toBeVisible();
         await page.waitForTimeout(300);
         await drawer.getByRole('link', { name: /Servicios/i }).click();
+        await page.waitForTimeout(520);
+        const midY = await page.evaluate(() => window.scrollY);
         await expect(drawer).toBeHidden({ timeout: 2000 });
-        await page.waitForTimeout(1600);
+        await page.waitForTimeout(1200);
         const scrollY = await page.evaluate(() => window.scrollY);
         expect(scrollY).toBeGreaterThan(400);
+        expect(midY, 'sidebar scroll glides smoothly instead of instant teleport').toBeGreaterThan(40);
+        expect(midY, 'sidebar scroll is still in motion mid-glide').toBeLessThan(scrollY - 80);
+
+        // Tap Angie from bottom mobile dock and verify multi-frame smooth glide too
+        await page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('link', { name: 'Angie' }).click();
+        await page.waitForTimeout(320);
+        const dockMidY = await page.evaluate(() => window.scrollY);
+        await page.waitForTimeout(1150);
+        const dockFinalY = await page.evaluate(() => window.scrollY);
+        expect(dockFinalY).toBeGreaterThan(scrollY + 300);
+        expect(dockMidY, 'dock scroll glides smoothly instead of instant teleport').toBeGreaterThan(scrollY + 20);
+        expect(dockMidY, 'dock scroll is still mid-glide at 320ms').toBeLessThan(dockFinalY - 60);
+
+        // Verify iPhone SE (375px) breathable padding on expanded Services card
+        await page.setViewportSize({ width: 375, height: 667 });
+        await page.locator('#servicios').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(450);
+        const cardPad = await page.evaluate(() => {
+          const panel = document.querySelector('#servicios [id$="-panel"]:not([aria-hidden="true"]) > div > div');
+          if (!panel) return null;
+          const s = getComputedStyle(panel);
+          return { pl: parseFloat(s.paddingLeft), pr: parseFloat(s.paddingRight) };
+        });
+        expect(cardPad && cardPad.pl >= 18 && cardPad.pr >= 18, 'iPhone SE service card horizontal padding >= 18px').toBe(true);
+        await page.screenshot({ path: `${SHOTS}\\iphone-se-services.png` });
+        await page.setViewportSize({ width: vp.width, height: vp.height });
 
         // Verify dragging vertically on the 3D canvas locks page scroll on mobile
         await page.locator('#probador-3d').scrollIntoViewIfNeeded();
