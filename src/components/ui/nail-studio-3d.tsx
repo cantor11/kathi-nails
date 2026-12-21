@@ -11,7 +11,12 @@ import type {
   NailStudio3DProps,
 } from './nail-studio-types';
 
-const LENGTH = { short: 0.0175, medium: 0.0228, long: 0.029 } as const;
+const LENGTH = {
+  short: 0.0175,
+  medium: 0.0228,
+  long: 0.029,
+  extralong: 0.0365,
+} as const satisfies Record<NailLengthId, number>;
 const DEFAULT_ORBIT_X = 0.14;
 const DEFAULT_ORBIT_Y = -0.14;
 const DEFAULT_TILT_Z = -0.05;
@@ -29,12 +34,26 @@ function crown(x: number, v: number): number {
   return 0.00145 * (1 - (2 * x) ** 2) + 0.00028 * Math.sin(Math.PI * v);
 }
 
+function detectDeviceTier() {
+  if (typeof window === 'undefined') {
+    return { lowEnd: false, coarse: false };
+  }
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  const memory =
+    (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const lowEnd =
+    cores <= 4 || memory <= 4 || (coarse && window.innerWidth <= 768);
+  return { lowEnd, coarse };
+}
+
 function nailSurface(
   shape: NailShapeId,
   length: NailLengthId,
+  lowEnd = false,
 ): THREE.BufferGeometry {
-  const rows = 36;
-  const columns = 28;
+  const rows = lowEnd ? 26 : 36;
+  const columns = lowEnd ? 20 : 28;
   const stride = columns + 1;
   const faceVertexCount = (rows + 1) * stride;
   const span = LENGTH[length];
@@ -111,7 +130,7 @@ function nailSurface(
   for (let row = rows; row > 0; row--) perimeter.push(row * stride);
 
   let previous = perimeter;
-  const bevelSteps = 8;
+  const bevelSteps = lowEnd ? 6 : 8;
   for (let step = 1; step <= bevelSteps; step++) {
     const fraction = step / bevelSteps;
     const ring = perimeter.map((i) =>
@@ -284,6 +303,7 @@ type Point = { x: number; y: number };
 function bindOrbit(
   canvas: HTMLCanvasElement,
   rotate: (dx: number, dy: number) => void,
+  onInteract: () => void,
 ) {
   const listeners = new AbortController();
   const options = { passive: false, signal: listeners.signal };
@@ -306,6 +326,7 @@ function bindOrbit(
   function pinch(next: number) {
     if (next > 0 && distance > 0) {
       multiplier = clamp((multiplier * next) / distance, 0.72, 1.85);
+      onInteract();
     }
     distance = next;
   }
@@ -316,6 +337,7 @@ function bindOrbit(
     const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
     const step = clamp(-delta * 0.0014, -0.18, 0.18);
     multiplier = clamp(multiplier * (1 + step), 0.72, 1.85);
+    onInteract();
   }
 
   canvas.addEventListener('wheel', handleWheel, options);
@@ -448,11 +470,12 @@ function mountStudio(
   canvas: HTMLCanvasElement,
   onContextLost: () => void,
 ): Studio {
+  const { lowEnd, coarse } = detectDeviceTier();
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
-    powerPreference: 'high-performance',
+    powerPreference: lowEnd ? 'default' : 'high-performance',
   });
   const resources = new Set<
     THREE.BufferGeometry | THREE.Material | THREE.WebGLRenderTarget
@@ -505,7 +528,8 @@ function mountStudio(
   }
 
   try {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const maxDpr = lowEnd ? 1.25 : coarse ? 1.5 : 1.75;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
 
@@ -519,7 +543,7 @@ function mountStudio(
     orbit.add(centeredHand);
     scene.add(orbit);
 
-    skinTextures = createSkinTextures();
+    skinTextures = createSkinTextures(lowEnd ? 192 : 256);
     const skin = own(
       new THREE.MeshPhysicalMaterial({
         color: '#f6ddd2',
@@ -557,14 +581,14 @@ function mountStudio(
         roughness: 0.16,
       }),
     );
-    const sphere = own(new THREE.SphereGeometry(1, 20, 14));
+    const sphere = own(new THREE.SphereGeometry(1, lowEnd ? 14 : 20, lowEnd ? 10 : 14));
     const cache = new Map<string, THREE.BufferGeometry>();
 
     function plate(shape: NailShapeId, length: NailLengthId) {
       const key = `${shape}-${length}`;
       let geometry = cache.get(key);
       if (!geometry) {
-        geometry = own(nailSurface(shape, length));
+        geometry = own(nailSurface(shape, length, lowEnd));
         cache.set(key, geometry);
       }
       return geometry;
@@ -614,26 +638,63 @@ function mountStudio(
     let light = 0;
     let elapsed = 0;
     let lastTime = 0;
+    let lastRenderAt = 0;
+    let lastInteractionAt = performance.now();
     let visible = typeof IntersectionObserver === 'undefined';
+    let pageVisible =
+      typeof document === 'undefined' || document.visibilityState === 'visible';
     let sized = false;
 
-    controls = bindOrbit(canvas, (dx, dy) => {
-      targetY += dx * 0.009;
-      targetX = clamp(targetX + dy * 0.008, -1.45, 1.45);
-    });
+    function markInteractive() {
+      lastInteractionAt = performance.now();
+      schedule();
+    }
+
+    controls = bindOrbit(
+      canvas,
+      (dx, dy) => {
+        targetY += dx * 0.009;
+        targetX = clamp(targetX + dy * 0.008, -1.45, 1.45);
+        markInteractive();
+      },
+      markInteractive,
+    );
 
     function schedule() {
-      if (!disposed && !frame && visible && sized && previous && riggedHand) {
+      if (
+        !disposed &&
+        !frame &&
+        visible &&
+        pageVisible &&
+        sized &&
+        previous &&
+        riggedHand
+      ) {
         frame = requestAnimationFrame(render);
       }
     }
 
     function render(now: number) {
       frame = 0;
-      if (disposed || !visible || !sized || !previous || !riggedHand) return;
+      if (
+        disposed ||
+        !visible ||
+        !pageVisible ||
+        !sized ||
+        !previous ||
+        !riggedHand
+      ) {
+        return;
+      }
+
+      if (lowEnd && now - lastInteractionAt > 900 && now - lastRenderAt < 32) {
+        schedule();
+        return;
+      }
 
       const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
       lastTime = now;
+      lastRenderAt = now;
       riggedHand.updatePose(previous.pose, dt);
       elapsed += dt;
 
@@ -704,6 +765,21 @@ function mountStudio(
       });
       observer.observe(canvas);
     }
+
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        pageVisible = document.visibilityState === 'visible';
+        if (!pageVisible) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          lastTime = 0;
+        } else {
+          schedule();
+        }
+      },
+      { signal: listeners.signal },
+    );
     resize();
 
     async function attachHand() {
@@ -742,6 +818,10 @@ function mountStudio(
         bounds.getCenter(centeredHand.position).negate();
         centeredHand.position.y -= size.y * 0.21;
         centeredHand.add(loadedHand.root);
+        if (typeof renderer.compileAsync === 'function') {
+          await renderer.compileAsync(scene, camera).catch(() => {});
+          if (disposed) return;
+        }
         schedule();
       } catch {
         fail();
@@ -772,19 +852,22 @@ function mountStudio(
         }
 
         if (previous?.finish !== finish || previous?.colorHex !== colorHex) {
+          const hadMap = Boolean(gel.map);
           const nextTexture = finishTexture(finish, new THREE.Color(colorHex));
           gel.map = nextTexture;
           texture?.dispose();
           texture = nextTexture;
 
-          const chrome = finish === 'chrome-oro';
-          const cat = finish === 'cat-eye';
-          const mirror = finish === 'vino-espejo';
-          gel.metalness = chrome ? 0.88 : cat ? 0.36 : mirror ? 0.16 : 0.02;
-          gel.roughness = mirror ? 0.03 : chrome ? 0.1 : cat ? 0.13 : 0.18;
-          gel.iridescence = chrome ? 0.92 : cat ? 0.9 : mirror ? 0.14 : 0;
-          gel.clearcoatRoughness = mirror ? 0.015 : 0.04;
-          gel.needsUpdate = true;
+          if (!hadMap || previous?.finish !== finish) {
+            const chrome = finish === 'chrome-oro';
+            const cat = finish === 'cat-eye';
+            const mirror = finish === 'vino-espejo';
+            gel.metalness = chrome ? 0.88 : cat ? 0.36 : mirror ? 0.16 : 0.02;
+            gel.roughness = mirror ? 0.03 : chrome ? 0.1 : cat ? 0.13 : 0.18;
+            gel.iridescence = chrome ? 0.92 : cat ? 0.9 : mirror ? 0.14 : 0;
+            gel.clearcoatRoughness = mirror ? 0.015 : 0.04;
+            gel.needsUpdate = true;
+          }
 
           for (const { flower } of nails) {
             if (flower) flower.visible = finish === 'relieve-floral';
@@ -792,7 +875,7 @@ function mountStudio(
         }
 
         previous = props;
-        schedule();
+        markInteractive();
       },
     };
   } catch (error) {

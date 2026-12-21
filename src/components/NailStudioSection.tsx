@@ -118,7 +118,7 @@ function ChoiceGroup<Id extends string>({
   );
 }
 
-export function NailStudioSection() {
+export const NailStudioSection = React.memo(function NailStudioSection() {
   const lightId = React.useId();
   const stageRef = React.useRef<HTMLDivElement>(null);
 
@@ -147,7 +147,7 @@ export function NailStudioSection() {
         setStageReady(true);
         observer.disconnect();
       },
-      { rootMargin: '700px 0px' },
+      { rootMargin: '350px 0px' },
     );
 
     observer.observe(node);
@@ -386,7 +386,11 @@ export function NailStudioSection() {
                 </span>
               </legend>
 
-              <div className="flex flex-nowrap gap-1.5 overflow-x-auto p-1 -m-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div
+                role="group"
+                aria-label="Color del gel"
+                className="flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain snap-x snap-proximity p-1.5 -m-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
                 {NAIL_COLORS.map((color) => {
                   const selected = color.id === activeColor.id;
 
@@ -399,7 +403,7 @@ export function NailStudioSection() {
                       title={color.label}
                       onClick={(event) => {
                         event.currentTarget.scrollIntoView({
-                          inline: 'nearest',
+                          inline: 'center',
                           block: 'nearest',
                           behavior: 'smooth',
                         });
@@ -407,7 +411,7 @@ export function NailStudioSection() {
 
                         if (!selected) setActiveColor(color);
                       }}
-                      className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FFF4F7] lg:size-9 ${
+                      className={`grid size-11 shrink-0 snap-start cursor-pointer place-items-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FFF4F7] lg:size-9 ${
                         selected
                           ? 'border-[#FFF4F7]'
                           : 'border-transparent hover:border-[#E7A9BA]/65'
@@ -440,4 +444,4 @@ export function NailStudioSection() {
       </div>
     </section>
   );
-}
+});

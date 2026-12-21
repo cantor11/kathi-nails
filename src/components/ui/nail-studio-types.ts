@@ -1,5 +1,5 @@
 export type NailShapeId = 'almond' | 'coffin' | 'square' | 'oval';
-export type NailLengthId = 'short' | 'medium' | 'long';
+export type NailLengthId = 'short' | 'medium' | 'long' | 'extralong';
 export type NailFinishId =
   | 'cat-eye'
   | 'chrome-oro'
@@ -37,6 +37,7 @@ export const NAIL_LENGTH_LABELS = {
   short: 'Corto',
   medium: 'Medio',
   long: 'Largo',
+  extralong: 'Extralargo',
 } as const satisfies Record<NailLengthId, string>;
 
 export const NAIL_FINISH_LABELS = {
@@ -50,10 +51,18 @@ export const NAIL_FINISH_LABELS = {
 export const NAIL_COLORS = [
   { id: 'blush-milk', label: 'Blush Milk', hex: '#F6E3EA' },
   { id: 'rosa-cuarzo', label: 'Rosa Cuarzo', hex: '#E99EB4' },
-  { id: 'vino-terciopelo', label: 'Vino Terciopelo', hex: '#6E2D40' },
-  { id: 'cereza-profundo', label: 'Cereza Profundo', hex: '#9A1F3D' },
   { id: 'perla-champagne', label: 'Perla Champagne', hex: '#F1DCC8' },
+  { id: 'nude-almendra', label: 'Nude Almendra', hex: '#D6AA91' },
+  { id: 'rosa-antiguo', label: 'Rosa Antiguo', hex: '#BB7886' },
+  { id: 'durazno-seda', label: 'Durazno Seda', hex: '#EEA28C' },
   { id: 'fucsia-aura', label: 'Fucsia Aura', hex: '#D94D86' },
+  { id: 'rojo-rubi', label: 'Rojo Rubí', hex: '#BC1835' },
+  { id: 'cereza-profundo', label: 'Cereza Profundo', hex: '#9A1F3D' },
+  { id: 'vino-terciopelo', label: 'Vino Terciopelo', hex: '#6E2D40' },
+  { id: 'chocolate-praline', label: 'Chocolate Praliné', hex: '#603A32' },
   { id: 'lavanda-pastel', label: 'Lavanda Pastel', hex: '#CDB8E6' },
+  { id: 'ciruela-nocturna', label: 'Ciruela Nocturna', hex: '#502745' },
+  { id: 'verde-esmeralda', label: 'Verde Esmeralda', hex: '#145448' },
+  { id: 'azul-zafiro', label: 'Azul Zafiro', hex: '#233B68' },
   { id: 'negro-encaje', label: 'Negro Encaje', hex: '#26171F' },
 ] as const;
