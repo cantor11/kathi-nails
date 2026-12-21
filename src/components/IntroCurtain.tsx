@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { animate, createDrawable, createScope } from 'animejs';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -11,46 +10,16 @@ export function IntroCurtain() {
   const reducedMotion = useMotionReduced();
   const [finished, setFinished] = useState(false);
   const [opening, setOpening] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const flourish = useRef<SVGPathElement>(null);
-
   useEffect(() => {
-    if (reducedMotion || !root.current) return;
-
-    let active = true;
+    if (reducedMotion) return;
     const deadline = window.setTimeout(() => setFinished(true), 1150);
-
-    const scope = createScope({ root: root.current }).add(() => {
-      if (flourish.current) {
-        animate(createDrawable(flourish.current), {
-          draw: ['0 0', '0 1'],
-          duration: 460,
-          ease: 'outCubic',
-          onComplete: () => {
-            if (!active) return;
-            setOpening(true);
-            void Promise.resolve()
-              .then(() => playSfx('intro'))
-              .catch(() => undefined);
-          },
-        });
-      } else {
-        setOpening(true);
-      }
-    });
-
-    return () => {
-      active = false;
-      window.clearTimeout(deadline);
-      scope.revert();
-    };
+    return () => window.clearTimeout(deadline);
   }, [reducedMotion]);
 
   if (reducedMotion || finished) return null;
 
   return (
     <div
-      ref={root}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[100] isolate overflow-hidden"
     >
@@ -103,8 +72,14 @@ export function IntroCurtain() {
                 <stop offset="1" stopColor="#E7A9BA" />
               </linearGradient>
             </defs>
-            <path
-              ref={flourish}
+            <motion.path
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.46, ease: 'easeOut' }}
+              onAnimationComplete={() => {
+                setOpening(true);
+                playSfx('intro');
+              }}
               d="M6 32C49 37 91 7 136 8c22 0 22 18-7 21-21 3-17-11 14-14 34-3 65 9 111-6"
               stroke="url(#intro-rose-gold)"
               strokeWidth="1.75"

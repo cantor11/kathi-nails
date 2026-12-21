@@ -360,6 +360,7 @@ export function ServicesShowcase({
                   alt={previewService.imageAlt}
                   width={previewService.imageWidth}
                   height={previewService.imageHeight}
+                  loading="lazy"
                   decoding="async"
                   initial={{ opacity: reduceMotion ? 1 : 0 }}
                   animate={{ opacity: 1 }}

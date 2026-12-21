@@ -30,6 +30,7 @@ async function gotoClean(page: Page, path = '/') {
   });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   await page.goto(path, { waitUntil: 'load' });
+  await page.locator('main').waitFor({ state: 'attached' });
   return errors;
 }
 
@@ -63,16 +64,18 @@ for (const vp of VIEWPORTS) {
       test.setTimeout(240_000);
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
-      // Verify Three.js chunk is NOT eagerly downloaded on initial hero paint (low-end mobile perf)
-      const initialThreeRequests = await page.evaluate(() =>
+      await page.waitForTimeout(1350);
+      const initialResources = await page.evaluate(() =>
         performance
           .getEntriesByType('resource')
-          .map((e) => e.name)
-          .filter((name) => /three.*\.js/i.test(name)),
+          .map((entry) => new URL(entry.name).pathname),
       );
-      expect(initialThreeRequests, 'three.js chunk deferred until near #probador-3d').toEqual([]);
-      // allow IntroCurtain (~1.1s) to open cleanly before taking hero screenshot
-      await page.waitForTimeout(1350);
+      expect(initialResources.filter((path) =>
+        /\/three-.*\.js$|\/models\/|\/media\/reels\//.test(path),
+      ), 'defer the 3D model, renderer and reels until near the viewport').toEqual([]);
+      if (vp.hasTouch) {
+        expect(initialResources.some((path) => /\/lenis-.*\.js$/.test(path))).toBe(false);
+      }
       await page.screenshot({ path: `${SHOTS}\\${vp.name}-hero.png` });
       await acceptCookies(page);
       if (vp.isMobile) {
@@ -547,12 +550,13 @@ for (const vp of VIEWPORTS) {
       // internal links
       for (const p of ['/', '/privacidad', '/terminos']) {
         await page.goto(p);
+        await page.locator('main').waitFor({ state: 'attached' });
         const hrefs = await page.$$eval('a[href]', (as) => as.map((a) => a.getAttribute('href') as string));
         for (const h of new Set(hrefs)) {
           if (h.startsWith('#')) {
             if (h.length > 1) {
               await page.goto('/');
-              expect(await page.locator(h).count(), `anchor ${h} on /`).toBeGreaterThan(0);
+              await expect(page.locator(h), `anchor ${h} on /`).toBeAttached();
               await page.goto(p);
             }
           } else if (h.startsWith('/')) {

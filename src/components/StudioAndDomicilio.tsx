@@ -3,7 +3,6 @@ import {
   AnimatePresence,
   motion,
   useScroll,
-  useSpring,
   useTransform,
 } from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
@@ -12,6 +11,7 @@ import { BRAND } from '@/config/brand';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
+import { useScrollSpring } from '@/lib/useScrollSpring';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
@@ -67,7 +67,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
     offset: ['start end', 'end start'],
   });
 
-  const progress = useSpring(scrollYProgress, {
+  const { progress } = useScrollSpring(scrollYProgress, {
     stiffness: 120,
     damping: 28,
     mass: 0.45,

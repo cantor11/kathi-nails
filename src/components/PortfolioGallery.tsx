@@ -10,8 +10,8 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-rea
 import {
   AnimatePresence,
   motion,
+  useInView,
   useScroll,
-  useSpring,
   useTransform,
 } from 'motion/react';
 import {
@@ -24,6 +24,7 @@ import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
+import { useScrollSpring } from '@/lib/useScrollSpring';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, PortfolioItem } from '@/types/kathi';
 
@@ -99,15 +100,11 @@ const Filmstrip = memo(function Filmstrip({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reducedMotion = useMotionReduced();
-  const isCoarsePointer =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(any-pointer: coarse)').matches;
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],
   });
-  const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
-  const track = isCoarsePointer ? scrollYProgress : smooth;
+  const { progress: track } = useScrollSpring(scrollYProgress, { stiffness: 90, damping: 24 });
   const firstX = useTransform(track, [0, 1], ['3%', '-20%']);
   const secondX = useTransform(track, [0, 1], ['-20%', '3%']);
 
@@ -167,7 +164,9 @@ function ReelPreview({
   onOpen: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [inView, setInView] = useState(false);
+  const nearViewport = useInView(videoRef, { once: true, margin: '500px 0px' });
+  const [visibility, setVisibility] = useState<'hidden' | 'partial' | 'visible'>('hidden');
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
   );
@@ -184,12 +183,11 @@ function ReelPreview({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) =>
-        setInView(Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.5)),
-      { threshold: 0.5 },
-    );
+    if (!video) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) setVisibility('hidden');
+      else setVisibility(entry.intersectionRatio >= 0.5 ? 'visible' : 'partial');
+    }, { threshold: [0, 0.5] });
     observer.observe(video);
     return () => observer.disconnect();
   }, []);
@@ -197,16 +195,17 @@ function ReelPreview({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const shouldPlay =
-      pageVisible &&
-      !lightboxOpen &&
-      (intent === 'play' || (intent === 'auto' && inView && !reducedMotion));
-    if (shouldPlay) {
-      void video.play().catch(() => {});
-    } else {
+    const autoplay = intent === 'auto' && !reducedMotion && !saveData;
+    const shouldPlay = autoplay ? visibility === 'visible' : intent === 'play' && visibility !== 'hidden';
+    if (!pageVisible || lightboxOpen || !shouldPlay) {
       video.pause();
+      return;
     }
-  }, [inView, intent, lightboxOpen, pageVisible, reducedMotion]);
+    const timer = window.setTimeout(() => {
+      void video.play().catch(() => {});
+    }, autoplay ? 180 : 0);
+    return () => window.clearTimeout(timer);
+  }, [visibility, intent, lightboxOpen, pageVisible, reducedMotion, saveData]);
 
   function togglePlayback() {
     const video = videoRef.current;
@@ -229,7 +228,7 @@ function ReelPreview({
         <video
           ref={videoRef}
           src={item.src}
-          poster={item.poster}
+          poster={nearViewport ? item.poster : undefined}
           width={item.width}
           height={item.height}
           aria-hidden="true"

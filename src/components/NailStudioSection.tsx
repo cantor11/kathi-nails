@@ -1,8 +1,10 @@
 import * as React from 'react';
+import { preload } from 'react-dom';
 import { Hand, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { playSfx } from '@/lib/soundFx';
 import { MaskedSplitText } from './ui/kinetic-text';
 import {
+  HAND_MODEL_URL,
   HAND_POSE_LABELS,
   NAIL_COLORS,
   NAIL_FINISH_LABELS,
@@ -15,6 +17,20 @@ import {
 } from './ui/nail-studio-types';
 
 const NailStudio3D = React.lazy(() => import('./ui/nail-studio-3d'));
+
+const stageLoader = (
+  <div
+    role="status"
+    className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center"
+  >
+    <Hand
+      aria-hidden="true"
+      className="size-8 text-[#FFF4F7] motion-safe:animate-pulse"
+      strokeWidth={1.5}
+    />
+    <p className="text-sm font-medium text-[#FFF4F7]">Preparando tu vista 3D.</p>
+  </div>
+);
 
 type NailColor = (typeof NAIL_COLORS)[number];
 
@@ -144,6 +160,7 @@ export const NailStudioSection = React.memo(function NailStudioSection() {
       ([entry]) => {
         if (!entry?.isIntersecting) return;
 
+        preload(HAND_MODEL_URL, { as: 'fetch', crossOrigin: 'anonymous' });
         setStageReady(true);
         observer.disconnect();
       },
@@ -207,23 +224,7 @@ export const NailStudioSection = React.memo(function NailStudioSection() {
             >
               <StageErrorBoundary>
                 {stageReady && (
-                  <React.Suspense
-                    fallback={
-                      <div
-                        role="status"
-                        className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center"
-                      >
-                        <Hand
-                          aria-hidden="true"
-                          className="size-8 text-[#FFF4F7] motion-safe:animate-pulse"
-                          strokeWidth={1.5}
-                        />
-                        <p className="text-sm font-medium text-[#FFF4F7]">
-                          Preparando tu vista 3D.
-                        </p>
-                      </div>
-                    }
-                  >
+                  <React.Suspense fallback={stageLoader}>
                     <NailStudio3D
                       shape={shape}
                       length={length}
@@ -234,7 +235,9 @@ export const NailStudioSection = React.memo(function NailStudioSection() {
                       zoom={1 + zoomStep * ZOOM_INCREMENT}
                       resetSignal={resetSignal}
                       className="absolute inset-0 h-full w-full"
-                    />
+                    >
+                      {stageLoader}
+                    </NailStudio3D>
 
                     <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md border border-[#F7E4E9]/18 bg-[#12070E] px-2.5 py-1 text-[11px] font-medium text-[#FCEBF1] sm:left-4 sm:top-4">
                       Arrastra para girar · Pellizca para acercar o alejar

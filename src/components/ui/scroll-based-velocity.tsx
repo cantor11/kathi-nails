@@ -1,7 +1,9 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   motion,
-  useAnimationFrame,
+  cancelFrame,
+  frame,
+  useInView,
   useMotionValue,
   useScroll,
   useSpring,
@@ -9,7 +11,7 @@ import {
   useVelocity,
   type MotionValue,
 } from 'motion/react';
-import { isMotionEnabled, subscribeMotion } from '@/lib/motionPreference';
+import { useMotionReduced } from '@/lib/motionPreference';
 import { cn } from '@/lib/utils';
 
 interface ScrollVelocityRowProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -32,8 +34,11 @@ export function ScrollVelocityContainer({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref);
   const { scrollY } = useScroll();
-  const scrollVelocity = useVelocity(scrollY);
+  const idle = useMotionValue(0);
+  const scrollVelocity = useVelocity(visible ? scrollY : idle);
   const smoothVelocity = useSpring(scrollVelocity, {
     damping: 50,
     stiffness: 400,
@@ -46,7 +51,7 @@ export function ScrollVelocityContainer({
 
   return (
     <ScrollVelocityContext.Provider value={velocityFactor}>
-      <div className={cn('relative w-full', className)} {...props}>
+      <div ref={ref} className={cn('relative w-full', className)} {...props}>
         {children}
       </div>
     </ScrollVelocityContext.Provider>
@@ -84,23 +89,14 @@ function ScrollVelocityRowImpl({
   const currentDirectionRef = useRef<number>(direction >= 0 ? 1 : -1);
   const unitWidth = useMotionValue(0);
 
-  const isInViewRef = useRef(true);
-  const isPageVisibleRef = useRef(true);
-  const isHoveredRef = useRef(false);
-  const prefersReducedMotionRef = useRef(false);
+  const visible = useInView(containerRef);
+  const reduced = useMotionReduced();
+  const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
     const block = blockRef.current;
     if (!container || !block) return;
-
-    const handleVisibility = () => {
-      isPageVisibleRef.current = document.visibilityState === 'visible';
-    };
-
-    const handlePRM = () => {
-      prefersReducedMotionRef.current = !isMotionEnabled();
-    };
 
     const updateSizes = () => {
       const cw = container.offsetWidth || 0;
@@ -115,23 +111,8 @@ function ScrollVelocityRowImpl({
     ro.observe(container);
     ro.observe(block);
 
-    const io = new IntersectionObserver(([entry]) => {
-      isInViewRef.current = entry.isIntersecting;
-    });
-    io.observe(container);
-
-    document.addEventListener('visibilitychange', handleVisibility, { passive: true });
-    handleVisibility();
-    const unsubscribeMotion = subscribeMotion(handlePRM);
-    handlePRM();
-
-    return () => {
-      ro.disconnect();
-      io.disconnect();
-      document.removeEventListener('visibilitychange', handleVisibility);
-      unsubscribeMotion();
-    };
-  }, [children, unitWidth]);
+    return () => ro.disconnect();
+  }, [unitWidth]);
 
   const x = useTransform([baseX, unitWidth], ([v, bw]) => {
     const width = Number(bw) || 1;
@@ -139,42 +120,41 @@ function ScrollVelocityRowImpl({
     return `${-wrap(0, width, offset)}px`;
   });
 
-  useAnimationFrame((_, delta) => {
-    if (!isInViewRef.current || !isPageVisibleRef.current) return;
-    if (prefersReducedMotionRef.current) return;
-    if (pauseOnHover && isHoveredRef.current) return;
+  useEffect(() => {
+    if (!visible || reduced || (pauseOnHover && hovered)) return;
 
-    const dt = Math.min(delta, 50) / 1000;
-    const vf = scrollReactivity ? velocityFactor.get() : 0;
-    const absVf = Math.min(4.5, Math.abs(vf));
-    const speedMultiplier = 1 + absVf;
+    const advance = ({ delta }: { delta: number }) => {
+      const dt = Math.min(delta, 50) / 1000;
+      const vf = scrollReactivity ? velocityFactor.get() : 0;
+      const absVf = Math.min(4.5, Math.abs(vf));
+      const speedMultiplier = 1 + absVf;
 
-    if (absVf > 0.12) {
-      const scrollDirection = vf >= 0 ? 1 : -1;
-      currentDirectionRef.current = baseDirectionRef.current * scrollDirection;
-    }
+      if (absVf > 0.12) {
+        const scrollDirection = vf >= 0 ? 1 : -1;
+        currentDirectionRef.current = baseDirectionRef.current * scrollDirection;
+      }
 
-    const bw = unitWidth.get() || 0;
-    if (bw <= 0) return;
-    const pixelsPerSecond = (bw * baseVelocity) / 100;
-    const moveBy = currentDirectionRef.current * pixelsPerSecond * speedMultiplier * dt;
-    baseX.set(baseX.get() + moveBy);
-  });
+      const bw = unitWidth.get() || 0;
+      if (bw <= 0) return;
+      const pixelsPerSecond = (bw * baseVelocity) / 100;
+      const moveBy = currentDirectionRef.current * pixelsPerSecond * speedMultiplier * dt;
+      baseX.set(baseX.get() + moveBy);
+    };
+
+    frame.update(advance, true);
+    return () => cancelFrame(advance);
+  }, [visible, reduced, pauseOnHover, hovered, baseX, unitWidth, baseVelocity, scrollReactivity, velocityFactor]);
 
   return (
     <div
       ref={containerRef}
-      onMouseEnter={() => {
-        isHoveredRef.current = true;
-      }}
-      onMouseLeave={() => {
-        isHoveredRef.current = false;
-      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       className={cn('w-full overflow-hidden whitespace-nowrap', className)}
       {...props}
     >
       <motion.div
-        className="inline-flex transform-gpu items-center will-change-transform select-none"
+        className="inline-flex items-center select-none"
         style={{ x }}
       >
         {Array.from({ length: numCopies }).map((_, i) => (

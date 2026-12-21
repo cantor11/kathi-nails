@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import Lenis from 'lenis';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import type Lenis from 'lenis';
 import { isMotionEnabled, subscribeMotion } from './motionPreference';
 import { playSfx } from './soundFx';
 
@@ -75,7 +73,6 @@ function unlockScroll(): void {
 
 export function useSmoothScroll(): void {
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
     consumers += 1;
 
     if (consumers === 1) {
@@ -107,10 +104,9 @@ export function useSmoothScroll(): void {
       window.addEventListener('pageshow', handlePageShow);
       window.addEventListener('beforeunload', handleBeforeUnload);
 
-      const tick = (seconds: number) => lenis?.raf(seconds * 1000);
+      let disposed = false;
 
       const teardownLenis = () => {
-        gsap.ticker.remove(tick);
         lenis?.destroy();
         lenis = null;
       };
@@ -124,21 +120,16 @@ export function useSmoothScroll(): void {
 
         if (lenis) return;
 
-        const instance = new Lenis({
-          autoRaf: false,
-          lerp: 0.145,
-          smoothWheel: true,
-          syncTouch: false,
-          wheelMultiplier: 1,
-          touchMultiplier: 1,
-          respectReducedMotion: false,
+        void import('lenis').then(({ default: Lenis }) => {
+          if (disposed || lenis || !isMotionEnabled() || isTouchDevice()) return;
+          lenis = new Lenis({
+            autoRaf: true,
+            lerp: 0.145,
+            respectReducedMotion: false,
+          });
+        }).catch(() => {
+          // Anchor navigation also works with the native scroll fallback.
         });
-
-        instance.on('scroll', ScrollTrigger.update);
-        lenis = instance;
-        instance.resize();
-
-        gsap.ticker.add(tick);
       };
 
       configure();
@@ -146,6 +137,7 @@ export function useSmoothScroll(): void {
       const unsubscribe = subscribeMotion(configure);
 
       disposeSetup = () => {
+        disposed = true;
         window.removeEventListener('pageshow', handlePageShow);
         window.removeEventListener('beforeunload', handleBeforeUnload);
         unsubscribe();
@@ -327,7 +319,7 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
       id: raw.replace(/^#/, ''),
     }));
 
-    let frame = 0;
+    let lastActive: string | null | undefined;
     let cachedSections: { raw: string; top: number }[] = [];
     let maxScroll = 0;
 
@@ -345,15 +337,11 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
       maxScroll = Math.max(0, root.scrollHeight - window.innerHeight);
     };
 
-    const update = () => {
-      frame = 0;
-      if (cachedSections.length === 0) return;
-
+    const findActive = () => {
+      if (cachedSections.length === 0) return null;
       const y = window.scrollY;
       if (y > 0 && y >= maxScroll - 4) {
-        const next = cachedSections[cachedSections.length - 1].raw;
-        setActive((prev) => (prev === next ? prev : next));
-        return;
+        return cachedSections[cachedSections.length - 1].raw;
       }
 
       const threshold = y + HEADER_OFFSET + 48;
@@ -363,11 +351,14 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
         current = section.raw;
       }
 
-      setActive((prev) => (prev === current ? prev : current));
+      return current;
     };
 
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
+    const update = () => {
+      const current = findActive();
+      if (current === lastActive) return;
+      lastActive = current;
+      setActive(current);
     };
 
     let measureTimer: number | undefined;
@@ -375,7 +366,7 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
       window.clearTimeout(measureTimer);
       measureTimer = window.setTimeout(() => {
         measure();
-        schedule();
+        update();
       }, 150);
     };
 
@@ -385,16 +376,15 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
         : new ResizeObserver(scheduleMeasure);
 
     observer?.observe(document.body);
-    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
     measure();
     update();
 
     return () => {
-      window.cancelAnimationFrame(frame);
       window.clearTimeout(measureTimer);
       observer?.disconnect();
-      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('scroll', update);
       window.removeEventListener('resize', scheduleMeasure);
     };
   }, [key]);

@@ -8,6 +8,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { useMotionReduced } from '@/lib/motionPreference';
+import { useScrollSpring } from '@/lib/useScrollSpring';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
 import {
@@ -62,17 +63,16 @@ export const HeroSection = memo(function HeroSection({
   const imageRef = useRef<HTMLImageElement>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const reduceMotion = useMotionReduced();
-  const isCoarsePointer =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(any-pointer: coarse)').matches;
   const [loupeImage, setLoupeImage] = useState(centerpiece?.src ?? '');
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ['start start', 'end end'],
   });
-  const springProgress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 });
-  const progress = isCoarsePointer ? scrollYProgress : springProgress;
+  const { progress, isCoarsePointer } = useScrollSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 28,
+  });
 
   const frameScale = useTransform(progress, [0, 1], [1, 0.88]);
   const frameRadius = useTransform(progress, [0, 1], ['0px', '36px']);

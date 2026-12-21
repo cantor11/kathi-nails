@@ -41,12 +41,10 @@ const FOCUS_RING =
 const backdropVariants: Variants = {
   closed: {
     opacity: 0,
-    backdropFilter: 'blur(0px)',
     transition: { duration: 0.3, ease: 'easeIn' },
   },
   open: {
     opacity: 1,
-    backdropFilter: 'blur(12px)',
     transition: { duration: 0.36, ease: 'easeOut' },
   },
 };
@@ -335,7 +333,7 @@ export const Navbar = memo(function Navbar({
                 <motion.div
                   aria-hidden="true"
                   onClick={closeMenu}
-                  className="absolute inset-0 bg-[#23131b]/55"
+                  className="absolute inset-0 bg-[#23131b]/55 backdrop-blur-md"
                   variants={backdropVariants}
                 />
 

@@ -3,18 +3,18 @@ import {
   motion,
   useInView,
   useScroll,
-  useSpring,
   useTransform,
   type MotionValue,
 } from 'motion/react';
 import { useMotionReduced } from '@/lib/motionPreference';
+import { useScrollSpring } from '@/lib/useScrollSpring';
 import { cn } from '@/lib/utils';
 
 // Motion Primitives ScrollProgress bar
 export function ScrollProgressBar({ className }: { className?: string }) {
   const reduced = useMotionReduced();
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
+  const { progress: scaleX } = useScrollSpring(scrollYProgress, {
     stiffness: 220,
     damping: 36,
     restDelta: 0.001,
@@ -74,49 +74,30 @@ export function MaskedSplitText({
 
   return (
     <Tag ref={containerRef} aria-label={fullText} className={className}>
-      {words.map((word, idx) => (
-        <span
-          key={`w-${idx}`}
-          aria-hidden="true"
-          className="mr-[0.26em] inline-block overflow-hidden align-top pb-[0.06em]"
-        >
-          <motion.span
-            className="inline-block will-change-transform"
-            initial={{ y: '105%', opacity: 0 }}
-            animate={visible ? { y: '0%', opacity: 1 } : { y: '105%', opacity: 0 }}
-            transition={{
-              duration: 0.62,
-              delay: delay + idx * 0.05,
-              ease: [0.16, 1, 0.3, 1],
-            }}
+      {[...words, ...accentWords].map((word, index) => {
+        const accent = index >= words.length;
+        return (
+          <span
+            key={index}
+            aria-hidden="true"
+            className={cn(
+              'mr-[0.26em] inline-block overflow-hidden align-top pb-[0.06em]',
+              accent && 'last:mr-0',
+              accent && accentClassName,
+            )}
           >
-            {word}
-          </motion.span>
-        </span>
-      ))}
-      {accentWords.map((word, idx) => (
-        <span
-          key={`a-${idx}`}
-          aria-hidden="true"
-          className={cn(
-            'mr-[0.26em] inline-block overflow-hidden align-top pb-[0.06em] last:mr-0',
-            accentClassName,
-          )}
-        >
-          <motion.span
-            className="inline-block will-change-transform"
-            initial={{ y: '105%', opacity: 0 }}
-            animate={visible ? { y: '0%', opacity: 1 } : { y: '105%', opacity: 0 }}
-            transition={{
-              duration: 0.68,
-              delay: delay + (words.length + idx) * 0.05,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-          >
-            {word}
-          </motion.span>
-        </span>
-      ))}
+            <span
+              className={visible ? 'inline-block reveal-word' : 'inline-block opacity-0'}
+              style={{
+                animationDuration: accent ? '680ms' : '620ms',
+                animationDelay: `${delay + index * 0.05}s`,
+              }}
+            >
+              {word}
+            </span>
+          </span>
+        );
+      })}
     </Tag>
   );
 }

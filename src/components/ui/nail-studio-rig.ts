@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { HAND_MODEL_URL } from './nail-studio-types';
 
 export type HandPoseId = 'showcase' | 'straight' | 'claw';
 
@@ -64,7 +65,6 @@ interface FingerRig {
   thumbRollCorrection: number;
 }
 
-const HAND_MODEL_URL = '/models/hand-right.glb';
 const HAND_SCALE = 14.5;
 
 const POSE_DAMPING = 9;

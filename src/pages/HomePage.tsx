@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
-import { useGsapScrollReveals } from '../lib/gsapScroll';
+import { useScrollReveals } from '../lib/scrollReveals';
 import { useSmoothScroll } from '../lib/smoothScroll';
 import { initGlobalSfx } from '../lib/soundFx';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
@@ -23,7 +23,7 @@ const BookingDrawer = lazy(() =>
 
 export function HomePage() {
   useSmoothScroll();
-  useGsapScrollReveals();
+  useScrollReveals();
 
   useEffect(() => initGlobalSfx(), []);
 

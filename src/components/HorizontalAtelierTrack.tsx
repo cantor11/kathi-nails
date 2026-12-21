@@ -9,6 +9,7 @@ import {
 import { MoveHorizontal } from 'lucide-react';
 import {
   motion,
+  useInView,
   useMotionTemplate,
   useMotionValue,
   useScroll,
@@ -92,6 +93,8 @@ function ChapterMedia({
   zoom: MotionValue<number>;
   reducedMotion: boolean;
 }) {
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const nearViewport = useInView(mediaRef, { once: true, margin: '500px 0px' });
   const lightPosition = useMotionValue(50);
   const lightStrength = useMotionValue(0);
   const sheenOpacity = useSpring(lightStrength, { stiffness: 260, damping: 32 });
@@ -133,6 +136,7 @@ function ChapterMedia({
 
   return (
     <div
+      ref={mediaRef}
       className={`relative isolate min-h-0 overflow-hidden bg-[#562034] ${
         reducedMotion ? '' : 'touch-pan-y'
       }`}
@@ -152,7 +156,7 @@ function ChapterMedia({
         className="absolute inset-0"
         style={{ scale: reducedMotion ? 1 : zoom }}
       >
-        {source && media ? (
+        {source && media && (index === 0 || nearViewport) ? (
           <img
             alt={media.alt}
             className="h-full w-full select-none object-cover"
@@ -187,7 +191,7 @@ function ChapterMedia({
   );
 }
 
-function ChapterCard({
+const ChapterCard = memo(function ChapterCard({
   chapter,
   index,
   progress,
@@ -294,7 +298,7 @@ function ChapterCard({
       </div>
     </div>
   );
-}
+});
 
 export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
   onOpenBooking,
@@ -308,11 +312,14 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
   });
 
   useEffect(() => {
+    let lastChapter = -1;
     function updateChapter(value: number) {
       const index = Math.max(
         0,
         Math.min(chapterCount - 1, Math.floor(value * chapterCount)),
       );
+      if (index === lastChapter) return;
+      lastChapter = index;
       setActiveChapter(index);
     }
 
@@ -366,18 +373,18 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
         </header>
 
         <div
-          className={`relative z-20 mb-5 flex min-w-0 items-center gap-3 rounded-full border border-white/75 bg-[#FFF8FA]/94 px-2.5 py-1.5 shadow-[0_8px_24px_-12px_rgba(56,26,39,0.28)] sm:gap-5 sm:px-3.5 ${
+          className={`relative z-20 mb-5 flex min-w-0 items-center gap-3 rounded-full border border-white/75 bg-[#FFF8FA]/94 px-2.5 py-1.5 shadow-[0_8px_24px_-12px_rgba(56,26,39,0.28)] max-[420px]:flex-col max-[420px]:gap-1 sm:gap-5 sm:px-3.5 ${
             reducedMotion
               ? ''
               : 'sticky top-[4.5rem] sm:top-[4.85rem] [@media(max-height:680px)]:static'
           }`}
         >
-          <ol aria-label="Capítulos del atelier" className="flex shrink-0 gap-1 sm:gap-2">
+          <ol aria-label="Capítulos del atelier" className="flex shrink-0 gap-1 max-[420px]:w-full sm:gap-2">
             {chapters.map((chapter, index) => (
               <li
                 key={chapter.id}
                 aria-current={activeChapter === index ? 'step' : undefined}
-                className={`rounded-full px-2.5 py-1 text-center text-[0.6875rem] font-semibold leading-none transition-colors ${
+                className={`rounded-full px-2.5 py-1 text-center text-[0.6875rem] font-semibold leading-none transition-colors max-[420px]:grow max-[420px]:px-0.5 max-[360px]:text-[0.625rem] ${
                   activeChapter === index
                     ? 'bg-[#562034] text-[#FFF4F7]'
                     : 'bg-[#F2D5DF] text-[#562034]'
@@ -388,7 +395,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
             ))}
           </ol>
 
-          <div aria-hidden="true" className="h-px min-w-0 flex-1 bg-[#E7A9BA]">
+          <div aria-hidden="true" className="h-px min-w-0 flex-1 bg-[#E7A9BA] max-[420px]:w-[94%] max-[420px]:flex-none">
             <motion.div
               className="h-full origin-left bg-[#562034]"
               style={{

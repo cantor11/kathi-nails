@@ -20,7 +20,6 @@ export default defineConfig({
           if (id.includes('/motion/') || id.includes('/framer-motion/') || id.includes('/motion-dom/') || id.includes('/motion-utils/')) {
             return 'motion';
           }
-          if (id.includes('/gsap/') || id.includes('/lenis/')) return 'scroll-engines';
           if (id.includes('/zod/')) return 'validation';
           if (id.includes('/lucide-react/')) return 'icons';
           if (id.includes('/react-router')) return 'router';

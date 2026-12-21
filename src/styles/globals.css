@@ -2,6 +2,33 @@
 @import "lenis/dist/lenis.css";
 @import "./tokens.css";
 
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-weight: 300 600;
+  font-display: swap;
+  src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-weight: 300 600;
+  font-display: swap;
+  src: url('@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-weight: 300 500;
+  font-style: italic;
+  font-display: swap;
+  src: url('@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-italic.woff2') format('woff2');
+}
+
+#root:empty {
+  min-height: 100svh;
+  background: #220B15 url('/media/brand/logo-kathi-dark.webp') center / 5rem auto no-repeat;
+}
+
 @layer base {
   html {
     background-color: #FFF7FA;
@@ -144,6 +171,17 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   opacity: 0.035;
   pointer-events: none;
+}
+
+@keyframes reveal-word {
+  from {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+}
+
+.reveal-word {
+  animation: reveal-word 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes kathi-aurora {

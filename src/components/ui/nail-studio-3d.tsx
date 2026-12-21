@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import * as THREE from 'three';
 import { getLenis } from '@/lib/smoothScroll';
 import { loadRiggedHand } from './nail-studio-rig';
@@ -229,7 +229,7 @@ function finishTexture(
   return texture;
 }
 
-function bakeStudio(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+function bakeStudio(renderer: THREE.WebGLRenderer, size: number): THREE.WebGLRenderTarget {
   const studio = new THREE.Scene();
   studio.background = new THREE.Color('#423039');
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -254,7 +254,7 @@ function bakeStudio(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
       panel.lookAt(0, 0, 0);
       studio.add(panel);
     }
-    return pmrem.fromScene(studio, 0.04);
+    return pmrem.fromScene(studio, 0.04, 0.1, 100, { size });
   } finally {
     plane.dispose();
     materials.forEach((material) => material.dispose());
@@ -469,6 +469,7 @@ type StudioNail = {
 function mountStudio(
   canvas: HTMLCanvasElement,
   onContextLost: () => void,
+  onFirstRender: () => void,
 ): Studio {
   const { lowEnd, coarse } = detectDeviceTier();
   const renderer = new THREE.WebGLRenderer({
@@ -534,7 +535,7 @@ function mountStudio(
     renderer.toneMappingExposure = 1.1;
 
     const scene = new THREE.Scene();
-    scene.environment = own(bakeStudio(renderer)).texture;
+    scene.environment = own(bakeStudio(renderer, lowEnd ? 128 : 256)).texture;
     scene.environmentIntensity = 0.94;
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
@@ -636,28 +637,23 @@ function mountStudio(
     let targetY = orbitY;
     let zoom = 1;
     let light = 0;
-    let elapsed = 0;
+    let poseTimeRemaining = 0;
     let lastTime = 0;
-    let lastRenderAt = 0;
-    let lastInteractionAt = performance.now();
+    let compiled = false;
+    let firstRender = true;
     let visible = typeof IntersectionObserver === 'undefined';
     let pageVisible =
       typeof document === 'undefined' || document.visibilityState === 'visible';
     let sized = false;
-
-    function markInteractive() {
-      lastInteractionAt = performance.now();
-      schedule();
-    }
 
     controls = bindOrbit(
       canvas,
       (dx, dy) => {
         targetY += dx * 0.009;
         targetX = clamp(targetX + dy * 0.008, -1.45, 1.45);
-        markInteractive();
+        schedule();
       },
-      markInteractive,
+      schedule,
     );
 
     function schedule() {
@@ -668,7 +664,7 @@ function mountStudio(
         pageVisible &&
         sized &&
         previous &&
-        riggedHand
+        compiled
       ) {
         frame = requestAnimationFrame(render);
       }
@@ -687,29 +683,21 @@ function mountStudio(
         return;
       }
 
-      if (lowEnd && now - lastInteractionAt > 900 && now - lastRenderAt < 32) {
-        schedule();
-        return;
-      }
-
-      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 1 / 60;
       lastTime = now;
-      lastRenderAt = now;
-      riggedHand.updatePose(previous.pose, dt);
-      elapsed += dt;
+      if (poseTimeRemaining > 0) {
+        riggedHand.updatePose(previous.pose, dt);
+        poseTimeRemaining -= dt;
+      }
 
       orbitX = damp(orbitX, targetX, 13, dt);
       orbitY = damp(orbitY, targetY, 13, dt);
-      const sway = Math.sin(elapsed * 1.15) * 0.014;
-      orbit.rotation.set(orbitX + sway, orbitY, DEFAULT_TILT_Z + sway * 0.5);
+      orbit.rotation.set(orbitX, orbitY, DEFAULT_TILT_Z);
 
-      zoom = damp(
-        zoom,
-        clamp(previous.zoom, 0.78, 1.45) * (controls?.multiplier ?? 1),
-        10,
-        dt,
-      );
-      light = damp(light, clamp(previous.lightAngle, -100, 100) * 0.028, 9, dt);
+      const targetZoom = clamp(previous.zoom, 0.78, 1.45) * (controls?.multiplier ?? 1);
+      const targetLight = clamp(previous.lightAngle, -100, 100) * 0.028;
+      zoom = damp(zoom, targetZoom, 10, dt);
+      light = damp(light, targetLight, 9, dt);
       key.position.set(5.2 * Math.sin(light - 0.5), 3.4, 5.2 * Math.cos(light - 0.5));
       rim.position.set(4.2 * Math.sin(light + 2.1), 2.0, 4.2 * Math.cos(light + 2.1));
 
@@ -722,7 +710,19 @@ function mountStudio(
       );
       camera.lookAt(0, aimY, 0);
       renderer.render(scene, camera);
-      schedule();
+      if (firstRender) {
+        firstRender = false;
+        onFirstRender();
+      }
+
+      const movement = Math.max(
+        Math.abs(orbitX - targetX),
+        Math.abs(orbitY - targetY),
+        Math.abs(zoom - targetZoom),
+        Math.abs(light - targetLight),
+      );
+      if (movement > 0.0005 || poseTimeRemaining > 0) schedule();
+      else lastTime = 0;
     }
 
     function resize() {
@@ -822,6 +822,7 @@ function mountStudio(
           await renderer.compileAsync(scene, camera).catch(() => {});
           if (disposed) return;
         }
+        compiled = true;
         schedule();
       } catch {
         fail();
@@ -835,6 +836,10 @@ function mountStudio(
       update(props) {
         if (disposed) return;
         const { shape, length, finish, colorHex } = props;
+        if (props.pose !== (previous?.pose ?? 'showcase')) {
+          // At the slowest joint damping rate, one second leaves <0.04% of the motion.
+          poseTimeRemaining = 1;
+        }
         if (previous && props.resetSignal !== previous.resetSignal) {
           targetX = DEFAULT_ORBIT_X;
           orbitY =
@@ -875,7 +880,7 @@ function mountStudio(
         }
 
         previous = props;
-        markInteractive();
+        schedule();
       },
     };
   } catch (error) {
@@ -884,16 +889,17 @@ function mountStudio(
   }
 }
 
-export function NailStudio3D(props: NailStudio3DProps) {
+export function NailStudio3D(props: PropsWithChildren<NailStudio3DProps>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const studioRef = useRef<Studio | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     try {
-      studioRef.current = mountStudio(canvas, () => setUnavailable(true));
+      studioRef.current = mountStudio(canvas, () => setUnavailable(true), () => setReady(true));
       setUnavailable(false);
     } catch {
       setUnavailable(true);
@@ -932,6 +938,7 @@ export function NailStudio3D(props: NailStudio3DProps) {
           display: unavailable ? 'none' : 'block',
         }}
       />
+      {!ready && !unavailable && props.children}
       {unavailable && (
         <div
           role="status"

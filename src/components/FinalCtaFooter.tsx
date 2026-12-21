@@ -2,10 +2,10 @@ import { memo, useRef, type ReactNode } from 'react';
 import {
   motion,
   useScroll,
-  useSpring,
   useTransform,
 } from 'motion/react';
 import { useMotionReduced } from '@/lib/motionPreference';
+import { useScrollSpring } from '@/lib/useScrollSpring';
 import { Link } from 'react-router-dom';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
@@ -140,19 +140,15 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useMotionReduced();
-  const isCoarsePointer =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(any-pointer: coarse)').matches;
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'center center'],
   });
-  const springProgress = useSpring(scrollYProgress, {
+  const { progress, isCoarsePointer } = useScrollSpring(scrollYProgress, {
     stiffness: 110,
     damping: 26,
     mass: 0.45,
   });
-  const progress = isCoarsePointer ? scrollYProgress : springProgress;
   const scale = useTransform(progress, [0, 1], [0.88, 1]);
   const y = useTransform(progress, [0, 1], [72, 0]);
   const borderRadius = useTransform(progress, [0, 1], ['48px', '32px']);
