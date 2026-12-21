@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v13';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v14';
 
 const SERVICES = [
   'Acrílicas',
@@ -60,7 +60,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test('no console errors, no overflow, images ok, services present, screenshots', async ({ page }) => {
-      test.setTimeout(150_000);
+      test.setTimeout(240_000);
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
       // allow IntroCurtain (~1.1s) to open cleanly before taking hero screenshot
@@ -111,9 +111,24 @@ for (const vp of VIEWPORTS) {
       await expect(srvSec.getByText('Ir al Probador 3D')).toHaveCount(0);
       const btnEstudio = srvSec.getByRole('radio', { name: 'En estudio', exact: true }).first();
       const btnDomicilio = srvSec.getByRole('radio', { name: 'Servicio a domicilio', exact: true }).first();
-      await btnEstudio.scrollIntoViewIfNeeded();
-      const [boxE, boxD] = await Promise.all([btnEstudio.boundingBox(), btnDomicilio.boundingBox()]);
+      const labelEstudio = btnEstudio.locator('..');
+      const labelDomicilio = btnDomicilio.locator('..');
+      const waCta = srvSec.getByRole('button', { name: /Cotizar y agendar por WhatsApp/ }).first();
+      await labelEstudio.scrollIntoViewIfNeeded();
+      const [boxE, boxD, boxCta] = await Promise.all([
+        labelEstudio.boundingBox(),
+        labelDomicilio.boundingBox(),
+        waCta.boundingBox(),
+      ]);
       expect(boxE && boxD && Math.abs(boxE.y - boxD.y) <= 2, 'modality buttons on single row').toBe(true);
+      expect(
+        boxE &&
+          boxD &&
+          boxCta &&
+          Math.abs(boxCta.x - boxE.x) <= 2 &&
+          Math.abs(boxCta.x + boxCta.width - (boxD.x + boxD.width)) <= 2,
+        'WhatsApp CTA aligns edge-to-edge with modality row',
+      ).toBe(true);
 
       // Verify Services category pills live on ONE single horizontal row (no wrapping)
       const catGroup = srvSec.getByRole('group', { name: 'Categorías de servicios' });
@@ -324,7 +339,26 @@ for (const vp of VIEWPORTS) {
       await accordionBtn.scrollIntoViewIfNeeded();
       await accordionBtn.click();
       await expect(accordionBtn).toHaveAttribute('aria-expanded', 'true');
-      await gal.getByRole('button', { name: 'Reordenar fotos' }).click();
+      // Verify Mesa creativa stops inertia immediately on first click of "Reordenar fotos"
+      const resetBtn = gal.getByRole('button', { name: 'Reordenar fotos' });
+      const firstPolaroid = gal.locator('[data-lenis-prevent-touch]').first();
+      await firstPolaroid.scrollIntoViewIfNeeded();
+      const beforeDrag = await firstPolaroid.boundingBox();
+      expect(beforeDrag).not.toBeNull();
+      await page.mouse.move(beforeDrag!.x + beforeDrag!.width / 2, beforeDrag!.y + beforeDrag!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(beforeDrag!.x + beforeDrag!.width / 2 + 120, beforeDrag!.y + beforeDrag!.height / 2 + 80, { steps: 3 });
+      await page.mouse.up();
+      // Click reset IMMEDIATELY while inertia is still active
+      await resetBtn.click();
+      await page.waitForTimeout(650);
+      const afterReset = await firstPolaroid.boundingBox();
+      expect(
+        afterReset &&
+          Math.abs(afterReset.x - beforeDrag!.x) <= 6 &&
+          Math.abs(afterReset.y - beforeDrag!.y) <= 6,
+        'polaroid returns to origin on single reset click during inertia',
+      ).toBe(true);
 
       const grid = gal.getByTestId('lookbook-grid');
       const items = grid.getByRole('button', { name: /^(Ampliar|Ver) diseño/ });
