@@ -305,10 +305,20 @@ function bindOrbit(
 
   function pinch(next: number) {
     if (next > 0 && distance > 0) {
-      multiplier = clamp((multiplier * next) / distance, 0.78, 1.55);
+      multiplier = clamp((multiplier * next) / distance, 0.72, 1.85);
     }
     distance = next;
   }
+
+  function handleWheel(event: WheelEvent) {
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+    const step = clamp(-delta * 0.0014, -0.18, 0.18);
+    multiplier = clamp(multiplier * (1 + step), 0.72, 1.85);
+  }
+
+  canvas.addEventListener('wheel', handleWheel, options);
 
   function pointerDistance() {
     const [a, b] = pointers.values();
@@ -825,7 +835,7 @@ export function NailStudio3D(props: NailStudio3DProps) {
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label="Vista 3D de la manicura. Arrastra para girar y usa dos dedos para acercar."
+        aria-label="Vista 3D de la manicura. Arrastra para girar y usa la rueda del mouse o dos dedos para acercar."
         data-lenis-prevent=""
         data-lenis-prevent-touch=""
         hidden={unavailable}

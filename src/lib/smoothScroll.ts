@@ -108,6 +108,7 @@ export function useSmoothScroll(): void {
 
       const configure = () => {
         if (!isMotionEnabled()) {
+          cancelPendingScroll();
           teardownLenis();
           return;
         }
@@ -121,6 +122,7 @@ export function useSmoothScroll(): void {
           syncTouch: true,
           wheelMultiplier: 1.35,
           touchMultiplier: 1.85,
+          respectReducedMotion: false,
         });
 
         instance.on('scroll', ScrollTrigger.update);
@@ -191,6 +193,73 @@ function glideWithoutLenis(
   fallbackFrame = window.requestAnimationFrame(advance);
 }
 
+function scrollToTarget(
+  target: HTMLElement | null,
+  offset: number,
+  forceSmooth?: boolean,
+): void {
+  unlockScroll();
+
+  window.scrollTo({
+    top: window.scrollY,
+    behavior: 'instant',
+  });
+
+  if (lenis) {
+    lenis.resize();
+    lenis.start();
+    lenis.reset();
+  }
+
+  const from = window.scrollY;
+  const scrollingElement = document.scrollingElement ?? document.documentElement;
+  const maxTop = Math.max(
+    0,
+    scrollingElement.scrollHeight - scrollingElement.clientHeight,
+  );
+
+  const targetTop = target
+    ? from + target.getBoundingClientRect().top - offset
+    : 0;
+
+  const top = Math.min(maxTop, Math.max(0, targetTop));
+  const immediate = forceSmooth === false && !isMotionEnabled();
+
+  const duration = Math.min(
+    1.22,
+    Math.max(0.75, 0.68 + Math.abs(top - from) / 3400),
+  );
+
+  if (!immediate && Math.abs(top - from) > 1) {
+    playSfx('whoosh');
+  }
+
+  if (lenis) {
+    lenis.scrollTo(top, {
+      immediate,
+      force: true,
+      duration,
+      easing: easeInOutQuart,
+    });
+
+    return;
+  }
+
+  glideWithoutLenis(top, immediate, duration);
+}
+
+export function smoothScrollToElement(
+  element: HTMLElement | null,
+  offset = HEADER_OFFSET + 16,
+): void {
+  if (typeof window === 'undefined' || !element || !element.isConnected) {
+    return;
+  }
+
+  cancelPendingScroll();
+  scrollToTarget(element, offset, false);
+}
+
 export function smoothScrollToHash(
   href: string,
   options?: ScrollOptions,
@@ -228,65 +297,7 @@ export function smoothScrollToHash(
     const target = id ? document.getElementById(id) : null;
     if (id && !target) return;
 
-    unlockScroll();
-
-    window.scrollTo({
-      top: window.scrollY,
-      behavior: 'instant',
-    });
-
-    if (lenis) {
-      lenis.resize();
-      lenis.start();
-      lenis.reset();
-    }
-
-    const from = window.scrollY;
-    const scrollingElement = document.scrollingElement ?? document.documentElement;
-    const maxTop = Math.max(
-      0,
-      scrollingElement.scrollHeight - scrollingElement.clientHeight,
-    );
-
-    const targetTop = target
-      ? from + target.getBoundingClientRect().top - HEADER_OFFSET
-      : 0;
-
-    const top = Math.min(maxTop, Math.max(0, targetTop));
-    const immediate = options?.forceSmooth === false && !isMotionEnabled();
-
-    const duration = Math.min(
-      1.18,
-      Math.max(0.72, 0.62 + Math.abs(top - from) / 3800),
-    );
-
-    if (!immediate && Math.abs(top - from) > 1) {
-      playSfx('whoosh');
-    }
-
-    if (immediate) {
-      if (lenis) {
-        lenis.scrollTo(top, {
-          immediate: true,
-          force: true,
-        });
-      } else {
-        glideWithoutLenis(top, true, duration);
-      }
-
-      return;
-    }
-
-    if (lenis) {
-      lenis.scrollTo(top, {
-        immediate: false,
-        force: true,
-        duration,
-        easing: easeInOutQuart,
-      });
-    } else {
-      glideWithoutLenis(top, false, duration);
-    }
+    scrollToTarget(target, HEADER_OFFSET, options?.forceSmooth);
   };
 
   if (options?.delayMs && options.delayMs > 0) {

@@ -308,7 +308,6 @@ export function DraggableCardBody({
   return (
     <motion.div
       ref={cardRef}
-      data-lenis-prevent={reduced ? undefined : ''}
       data-lenis-prevent-touch={reduced ? undefined : ''}
       drag={!reduced}
       dragConstraints={{ top: -120, bottom: 120, left: -140, right: 140 }}

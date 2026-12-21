@@ -6,6 +6,8 @@ import { BRAND } from '@/config/brand';
 import { SERVICES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
+// Requires the new smoothScrollToElement export from smoothScroll.ts.
+import { smoothScrollToElement } from '@/lib/smoothScroll';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, ServiceItem } from '@/types/kathi';
 
@@ -43,6 +45,9 @@ export function ServicesShowcase({
 }) {
   const instanceId = React.useId();
   const reduceMotion = useMotionReduced();
+  const itemRefs = React.useRef<Map<string, HTMLLIElement>>(new Map());
+  const scrollTimer = React.useRef<number | null>(null);
+
   const [category, setCategory] = React.useState<CategoryFilter>('all');
   const [expandedId, setExpandedId] = React.useState<string | null>(
     () => SERVICES[0].id,
@@ -53,7 +58,39 @@ export function ServicesShowcase({
   const visibleServices = SERVICES.filter(
     (service) => category === 'all' || service.category === category,
   );
-  const transition = { duration: reduceMotion ? 0 : 0.24 };
+
+  const transition = {
+    duration: reduceMotion ? 0 : 0.36,
+    ease: [0.22, 1, 0.36, 1] as const,
+  };
+
+  const cancelPendingScroll = React.useCallback(() => {
+    if (scrollTimer.current !== null) {
+      window.clearTimeout(scrollTimer.current);
+      scrollTimer.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return cancelPendingScroll;
+  }, [cancelPendingScroll]);
+
+  function focusExpandedService(serviceId: string) {
+    cancelPendingScroll();
+
+    scrollTimer.current = window.setTimeout(() => {
+      scrollTimer.current = null;
+
+      const el = itemRefs.current.get(serviceId);
+      if (!el?.isConnected) return;
+
+      const { top } = el.getBoundingClientRect();
+
+      if (top < 102 || top > window.innerHeight * 0.65) {
+        smoothScrollToElement(el, 108);
+      }
+    }, 120);
+  }
 
   function changeCategory(nextCategory: CategoryFilter) {
     if (nextCategory === category) return;
@@ -63,6 +100,7 @@ export function ServicesShowcase({
     );
     if (!firstService) return;
 
+    cancelPendingScroll();
     playSfx('tap');
     setCategory(nextCategory);
     setExpandedId(firstService.id);
@@ -71,6 +109,7 @@ export function ServicesShowcase({
 
   function toggleService(service: ServiceItem) {
     if (expandedId === service.id) {
+      cancelPendingScroll();
       playSfx('tap');
       setExpandedId(null);
       return;
@@ -79,12 +118,15 @@ export function ServicesShowcase({
     playSfx('chime');
     setExpandedId(service.id);
     setPreviewService(service);
+    focusExpandedService(service.id);
   }
 
   function bookService(service: ServiceItem) {
     const preset: BookingPreset = { service: service.name, modality };
 
+    cancelPendingScroll();
     playSfx('confirm');
+
     try {
       trackEvent('service_booking_click', {
         service: service.name,
@@ -147,7 +189,7 @@ export function ServicesShowcase({
                       changeCategory(id);
                     }}
                     onMouseEnter={() => playSfx('hover')}
-                    className={`relative isolate min-h-11 min-w-11 max-w-full shrink-0 whitespace-nowrap cursor-pointer rounded-full border border-[#6E2D40] px-3.5 py-2 text-xs font-semibold sm:text-sm ${lightFocus} ${
+                    className={`relative isolate min-h-11 min-w-11 max-w-full shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-[#6E2D40] px-3.5 py-2 text-xs font-semibold sm:text-sm ${lightFocus} ${
                       selected
                         ? 'text-[#FFF5F8]'
                         : 'text-[#381A27] hover:bg-[#FFF5F8]'
@@ -176,11 +218,20 @@ export function ServicesShowcase({
                 return (
                   <li
                     key={service.id}
-                    className="min-w-0 border-t border-[#C7899A]/65"
+                    ref={(el) => {
+                      if (el) {
+                        itemRefs.current.set(service.id, el);
+                      } else {
+                        itemRefs.current.delete(service.id);
+                      }
+                    }}
+                    className="flow-root min-w-0 border-t border-[#C7899A]/65"
                   >
                     <div
-                      className={`rounded-2xl ${
-                        isExpanded ? 'bg-[#381A27] text-[#FFF5F8]' : ''
+                      className={`min-w-0 rounded-2xl transition-[margin,background-color,color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isExpanded
+                          ? 'my-1.5 bg-[#381A27] text-[#FFF5F8]'
+                          : 'my-0 bg-transparent text-[#381A27]'
                       }`}
                     >
                       <h3 className="m-0">
@@ -190,7 +241,7 @@ export function ServicesShowcase({
                           aria-controls={panelId}
                           onClick={() => toggleService(service)}
                           onMouseEnter={() => playSfx('hover')}
-                          className={`flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left sm:px-4 lg:min-h-12 ${
+                          className={`flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl text-left px-5 py-3.5 sm:px-6 lg:min-h-12 lg:py-2.5 ${
                             isExpanded ? darkFocus : `${lightFocus} hover:bg-[#FFF5F8]`
                           }`}
                         >
@@ -199,13 +250,14 @@ export function ServicesShowcase({
                               {service.name}
                             </span>
                             <span
-                              className={`text-xs font-semibold ${
+                              className={`text-xs font-semibold transition-colors duration-[360ms] ${
                                 isExpanded ? 'text-[#F4C9D6]' : 'text-[#6E2D40]'
                               }`}
                             >
                               {CATEGORY_LABELS[service.category]}
                             </span>
                           </span>
+
                           <motion.span
                             aria-hidden="true"
                             initial={false}
@@ -218,19 +270,23 @@ export function ServicesShowcase({
                         </button>
                       </h3>
 
-                      <div inert={!isExpanded} aria-hidden={!isExpanded}>
+                      <div
+                        id={panelId}
+                        inert={!isExpanded}
+                        aria-hidden={!isExpanded}
+                      >
                         <AnimatePresence initial={false}>
                           {isExpanded && (
                             <motion.div
-                              id={panelId}
+                              key={panelId}
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
                               transition={transition}
-                              className="overflow-hidden rounded-b-2xl bg-[#381A27] text-[#FFF5F8]"
+                              className="min-w-0 overflow-hidden rounded-b-2xl bg-[#381A27] text-[#FFF5F8]"
                             >
-                              <div className="grid gap-3 px-3 pb-4 sm:px-4">
-                                <div className="grid gap-1 text-sm">
+                              <div className="grid gap-4 px-5 pb-5 pt-1 sm:px-6 sm:pb-6">
+                                <div className="grid min-w-0 gap-1 text-sm">
                                   <p>{service.tagline}</p>
                                   <p className="flex items-start gap-2 text-[#F4C9D6]">
                                     <Clock3
@@ -241,15 +297,16 @@ export function ServicesShowcase({
                                   </p>
                                 </div>
 
-                                <fieldset className="min-w-0">
-                                  <legend className="mb-1.5 text-xs font-semibold text-[#F4C9D6]">
+                                <fieldset className="m-0 w-full min-w-0 border-0 p-0">
+                                  <legend className="mb-1.5 p-0 text-xs font-semibold text-[#F4C9D6]">
                                     Modalidad (Solo Cali)
                                   </legend>
-                                  <div className="grid grid-cols-2 gap-2">
+
+                                  <div className="grid grid-cols-2 gap-2.5">
                                     {BRAND.modalities.map((option) => (
                                       <label
                                         key={option}
-                                        className="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[#C7899A] px-1.5 py-1.5 text-xs font-medium text-[#FFF5F8] sm:gap-2 sm:px-2.5 sm:text-sm has-[:checked]:border-[#FFF5F8] has-[:checked]:bg-[#FFF5F8] has-[:checked]:text-[#381A27] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#FFF5F8]"
+                                        className="flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md border border-[#C7899A] px-2.5 py-2.5 text-[11px] min-[390px]:text-xs sm:text-sm font-medium leading-tight text-[#FFF5F8] transition-colors duration-200 sm:gap-2 motion-reduce:transition-none has-[:checked]:border-[#FFF5F8] has-[:checked]:bg-[#FFF5F8] has-[:checked]:text-[#381A27] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#FFF5F8]"
                                       >
                                         <input
                                           type="radio"
@@ -260,9 +317,11 @@ export function ServicesShowcase({
                                             playSfx('tap');
                                             setModality(option);
                                           }}
-                                          className="size-4 shrink-0 accent-[#6E2D40]"
+                                          className="size-3.5 shrink-0 accent-[#6E2D40] sm:size-4"
                                         />
-                                        {MODALITY_LABELS[option]}
+                                        <span className="tracking-tight sm:tracking-normal">
+                                          {MODALITY_LABELS[option]}
+                                        </span>
                                       </label>
                                     ))}
                                   </div>
@@ -272,9 +331,12 @@ export function ServicesShowcase({
                                   type="button"
                                   aria-label={`Cotizar y agendar por WhatsApp – ${service.name}`}
                                   onClick={() => bookService(service)}
-                                  className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#FFF7FA]/80 bg-gradient-to-r from-[#F9DCE6] via-[#FFF2F6] to-[#F2D5BE] px-5 py-2.5 text-center text-sm font-semibold text-[#2A0E1B] shadow-[0_10px_28px_-10px_rgba(249,212,226,0.52)] transition-all hover:brightness-[1.04] hover:shadow-[0_14px_32px_-10px_rgba(249,212,226,0.72)] active:scale-[0.985] ${darkFocus}`}
+                                  className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#FFF7FA]/80 bg-gradient-to-r from-[#F9DCE6] via-[#FFF2F6] to-[#F2D5BE] px-5 py-2.5 text-center text-sm font-semibold text-[#2A0E1B] shadow-[0_10px_28px_-10px_rgba(249,212,226,0.52)] transition-all hover:brightness-[1.04] hover:shadow-[0_14px_32px_-10px_rgba(249,212,226,0.72)] active:scale-[0.985] motion-reduce:transition-none ${darkFocus}`}
                                 >
-                                  <MessageCircle aria-hidden="true" className="size-4 shrink-0 text-[#6E2D40]" />
+                                  <MessageCircle
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0 text-[#6E2D40]"
+                                  />
                                   Cotizar por WhatsApp
                                 </button>
                               </div>
@@ -306,6 +368,7 @@ export function ServicesShowcase({
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               </AnimatePresence>
+
               <figcaption className="absolute inset-x-3 bottom-3 z-10 w-fit rounded-md bg-[#381A27] px-3 py-1.5 text-xs font-semibold text-[#FFF5F8]">
                 Vista real · {previewService.name}
               </figcaption>
