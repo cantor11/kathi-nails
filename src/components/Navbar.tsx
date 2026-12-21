@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
-import { Menu, Volume2, VolumeX, X } from 'lucide-react';
+import { memo, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import {
+  ChevronRight,
+  Feather,
+  Hand,
+  Images,
+  MapPin,
+  Menu,
+  Palette,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { ScrollProgressBar } from '@/components/ui/kinetic-text';
@@ -16,11 +27,11 @@ import { isSfxEnabled, playSfx, subscribeSfx, toggleSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
 const LINKS = [
-  { label: 'Esencia', href: '#historia' },
-  { label: 'Portafolio', href: '#galeria' },
-  { label: 'Servicios', href: '#servicios' },
-  { label: 'Probador 3D', href: '#probador-3d' },
-  { label: 'Estudio', href: '#angie' },
+  { label: 'Esencia', href: '#historia', Icon: Feather },
+  { label: 'Portafolio', href: '#galeria', Icon: Images },
+  { label: 'Servicios', href: '#servicios', Icon: Palette },
+  { label: 'Probador 3D', href: '#probador-3d', Icon: Hand },
+  { label: 'Estudio', href: '#angie', Icon: MapPin },
 ] as const;
 
 const SECTION_HREFS = LINKS.map(({ href }) => href);
@@ -84,7 +95,7 @@ const bookingButtonVariants: Variants = {
   },
 };
 
-export function Navbar({
+export const Navbar = memo(function Navbar({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
@@ -361,20 +372,44 @@ export function Navbar({
                       variants={menuListVariants}
                       className="divide-y divide-[#C27C92]/25 border-y border-[#C27C92]/25"
                     >
-                      {LINKS.map((link) => (
-                        <motion.li key={link.href} variants={menuItemVariants}>
-                          <a
-                            href={link.href}
-                            aria-current={
-                              activeSection === link.href ? 'location' : undefined
-                            }
-                            onClick={(event) => navigate(event, link.href, true)}
-                            className={`flex min-h-14 items-center justify-between rounded-xl px-2.5 py-3.5 font-display text-3xl italic transition-colors hover:bg-[#F7E4E9]/60 aria-[current=location]:bg-[#F7E4E9] ${FOCUS_RING}`}
-                          >
-                            <span>{link.label}</span>
-                          </a>
-                        </motion.li>
-                      ))}
+                      {LINKS.map((link) => {
+                        const Icon = link.Icon;
+                        const active = activeSection === link.href;
+                        return (
+                          <motion.li key={link.href} variants={menuItemVariants}>
+                            <a
+                              href={link.href}
+                              aria-current={active ? 'location' : undefined}
+                              onClick={(event) => navigate(event, link.href, true)}
+                              className={`group flex min-h-14 items-center justify-between gap-3 rounded-xl px-2.5 py-3 font-display text-[1.7rem] italic transition-colors hover:bg-[#F7E4E9]/60 aria-[current=location]:bg-[#F7E4E9] ${FOCUS_RING}`}
+                            >
+                              <span className="flex min-w-0 items-center gap-3.5">
+                                <span
+                                  aria-hidden="true"
+                                  className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                    active
+                                      ? 'border-[#6E2D40]/30 bg-[#6E2D40] text-[#FFF7FA]'
+                                      : 'border-[#C27C92]/35 bg-[#FFF7FA]/85 text-[#6E2D40] group-hover:border-[#6E2D40]/40 group-hover:bg-[#F7E4E9]'
+                                  }`}
+                                >
+                                  <Icon size={17} strokeWidth={1.75} />
+                                </span>
+                                <span className="truncate">{link.label}</span>
+                              </span>
+                              <ChevronRight
+                                size={18}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                                className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${
+                                  active
+                                    ? 'text-[#6E2D40]'
+                                    : 'text-[#9B5B72]/80 group-hover:text-[#6E2D40]'
+                                }`}
+                              />
+                            </a>
+                          </motion.li>
+                        );
+                      })}
                     </motion.ul>
                   </nav>
 
@@ -394,4 +429,4 @@ export function Navbar({
         )}
     </>
   );
-}
+});

@@ -1,16 +1,22 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useMotionReduced } from '@/lib/motionPreference';
 import { getLenis } from '@/lib/smoothScroll';
 import { playSfx } from '@/lib/soundFx';
 import type { PortfolioItem } from '@/types/kathi';
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
 
 export interface LookbookCarouselProps {
   items: readonly PortfolioItem[];
@@ -19,7 +25,7 @@ export interface LookbookCarouselProps {
 }
 
 const CONTROL_CLASS =
-  'inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-[#6E2D40] ring-1 ring-inset ring-[#D7A9BC] transition-colors duration-300 ease-out enabled:hover:bg-[#6E2D40] enabled:hover:text-[#FFF8FA] enabled:active:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] disabled:cursor-default disabled:opacity-35 motion-reduce:transition-none';
+  'inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-[#6E2D40] ring-1 ring-inset ring-[#D7A9BC] transition-colors duration-300 ease-out enabled:hover:bg-[#6E2D40] enabled:hover:text-[#FFF8FA] enabled:active:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] disabled:cursor-default disabled:opacity-35';
 
 const DRAG_THRESHOLD = 8;
 
@@ -50,6 +56,7 @@ export function LookbookCarousel({
   const dragRef = useRef<DragState | null>(null);
   const draggedRef = useRef(false);
   const frameRef = useRef<number | null>(null);
+  const cancelScrollAnimRef = useRef<(() => void) | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -109,38 +116,91 @@ export function LookbookCarousel({
       if (!slide) return;
 
       const alignStart = track.clientWidth >= 700;
-      track.scrollTo({
-        left: alignStart
-          ? slide.offsetLeft
-          : slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const rawTarget = alignStart
+        ? slide.offsetLeft
+        : slide.offsetLeft - (track.clientWidth - slide.offsetWidth) / 2;
+      const targetLeft = Math.max(0, Math.min(rawTarget, maxScroll));
 
-      syncActiveIndex();
+      cancelScrollAnimRef.current?.();
+      setActiveIndex(targetIndex);
+
+      const from = track.scrollLeft;
+      const distance = targetLeft - from;
+
+      if (reducedMotion || Math.abs(distance) < 1) {
+        track.scrollLeft = targetLeft;
+        syncActiveIndex();
+        return;
+      }
+
+      const previousSnap = track.style.scrollSnapType;
+      const previousBehavior = track.style.scrollBehavior;
+      track.style.scrollSnapType = 'none';
+      track.style.scrollBehavior = 'auto';
+
+      const controller = new AbortController();
+      const listenerOpts = { passive: true, signal: controller.signal };
+      let rafId = 0;
+      let startTime: number | undefined;
+      const duration = Math.min(540, Math.max(360, 340 + Math.abs(distance) * 0.25));
+
+      const cleanup = () => {
+        cancelAnimationFrame(rafId);
+        controller.abort();
+        track.style.scrollSnapType = previousSnap;
+        track.style.scrollBehavior = previousBehavior;
+        if (cancelScrollAnimRef.current === cleanup) {
+          cancelScrollAnimRef.current = null;
+        }
+      };
+
+      cancelScrollAnimRef.current = cleanup;
+      track.addEventListener('pointerdown', cleanup, listenerOpts);
+      track.addEventListener('touchstart', cleanup, listenerOpts);
+      track.addEventListener('wheel', cleanup, listenerOpts);
+      window.addEventListener('resize', cleanup, listenerOpts);
+
+      const tick = (now: number) => {
+        startTime ??= now;
+        const t = Math.min((now - startTime) / duration, 1);
+        track.scrollLeft = from + distance * easeInOutCubic(t);
+
+        if (t < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          track.scrollLeft = targetLeft;
+          rafId = requestAnimationFrame(() => {
+            cleanup();
+            syncActiveIndex();
+          });
+        }
+      };
+
+      rafId = requestAnimationFrame(tick);
     },
     [count, reducedMotion, syncActiveIndex],
   );
+
+  useLayoutEffect(() => {
+    return () => {
+      cancelScrollAnimRef.current?.();
+    };
+  }, [categoryKey, reducedMotion]);
 
   useEffect(() => {
     const track = trackRef.current;
 
     if (!track) return;
 
+    cancelScrollAnimRef.current?.();
     dragRef.current = null;
     draggedRef.current = false;
     track.style.removeProperty('scroll-snap-type');
-
-    const frame = requestAnimationFrame(() => {
-      setIsDragging(false);
-      setActiveIndex(0);
-      track.scrollTo({
-        left: 0,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
-    });
-
-    return () => cancelAnimationFrame(frame);
-  }, [categoryKey, reducedMotion]);
+    setIsDragging(false);
+    setActiveIndex(0);
+    track.scrollLeft = 0;
+  }, [categoryKey]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -402,87 +462,110 @@ export function LookbookCarousel({
       onKeyDown={handleKeyDown}
       className="relative min-w-0"
     >
-      <div
-        ref={trackRef}
-        id="galeria-lookbook-grid"
-        data-testid="lookbook-grid"
-        onScroll={syncActiveIndex}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        onLostPointerCapture={handlePointerEnd}
-        onPointerLeave={(event) => {
-          if (!draggedRef.current) handlePointerEnd(event);
-        }}
-        onClickCapture={(event) => {
-          if (draggedRef.current && event.detail !== 0) {
-            event.preventDefault();
-            event.stopPropagation();
-            draggedRef.current = false;
-          }
-        }}
-        className={`relative flex items-start gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory py-2 select-none [scrollbar-width:none] [touch-action:pan-y_pinch-zoom] [&::-webkit-scrollbar]:hidden sm:gap-5 lg:gap-7 ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-      >
-        {items.map((item, index) => {
-          const isActive = index === currentIndex;
+      <AnimatePresence initial={false} mode="wait">
+        <motion.div
+          key={categoryKey}
+          initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: {
+              duration: reducedMotion ? 0 : 0.22,
+              ease: [0.22, 1, 0.36, 1],
+            },
+          }}
+          exit={{
+            opacity: 0,
+            y: reducedMotion ? 0 : -4,
+            transition: {
+              duration: reducedMotion ? 0 : 0.14,
+              ease: 'easeIn',
+            },
+          }}
+        >
+          <div
+            ref={trackRef}
+            id="galeria-lookbook-grid"
+            data-testid="lookbook-grid"
+            onScroll={syncActiveIndex}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            onLostPointerCapture={handlePointerEnd}
+            onPointerLeave={(event) => {
+              if (!draggedRef.current) handlePointerEnd(event);
+            }}
+            onClickCapture={(event) => {
+              if (draggedRef.current && event.detail !== 0) {
+                event.preventDefault();
+                event.stopPropagation();
+                draggedRef.current = false;
+              }
+            }}
+            className={`relative flex items-start gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory py-2 select-none [scrollbar-width:none] [touch-action:pan-y_pinch-zoom] [&::-webkit-scrollbar]:hidden sm:gap-5 lg:gap-7 ${
+              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
+          >
+            {items.map((item, index) => {
+              const isActive = index === currentIndex;
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`Ampliar diseño: ${item.title} ${item.categoryLabel}`}
-              aria-current={isActive ? 'true' : undefined}
-              onClick={() => onSelectItem(index)}
-              className={`group w-[78vw] max-w-[300px] shrink-0 snap-center text-left first:ml-[max(0px,calc(50%_-_min(39vw,150px)))] last:mr-[max(0px,calc(50%_-_min(39vw,150px)))] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] sm:w-[310px] sm:max-w-none sm:first:ml-[max(0px,calc(50%_-_155px))] sm:last:mr-[max(0px,calc(50%_-_155px))] md:w-[270px] md:snap-start md:first:ml-0 md:last:mr-0 lg:w-[290px] xl:w-[305px] ${
-                isDragging ? 'cursor-grabbing' : 'cursor-zoom-in'
-              }`}
-            >
-              <span
-                className={`block origin-center transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${
-                  isActive
-                    ? 'scale-100 opacity-100'
-                    : 'scale-[0.96] opacity-85 hover:scale-100 hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 md:scale-100 md:opacity-95'
-                }`}
-              >
-                <span className="block aspect-[4/5] overflow-hidden rounded-2xl bg-[#EBC1D0]">
-                  <img
-                    src={item.src480 ?? item.src960 ?? item.src}
-                    srcSet={
-                      [
-                        item.src480 && `${item.src480} 480w`,
-                        item.src960 && `${item.src960} 960w`,
-                      ]
-                        .filter(Boolean)
-                        .join(', ') || undefined
-                    }
-                    sizes="(min-width: 1024px) 370px, (min-width: 768px) 340px, (min-width: 640px) 310px, (min-width: 385px) 300px, 78vw"
-                    alt={item.alt}
-                    width={item.width}
-                    height={item.height}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="pointer-events-none size-full object-cover"
-                  />
-                </span>
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`Ampliar diseño: ${item.title} ${item.categoryLabel}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => onSelectItem(index)}
+                  className={`group w-[78vw] max-w-[300px] shrink-0 snap-center text-left first:ml-[max(0px,calc(50%_-_min(39vw,150px)))] last:mr-[max(0px,calc(50%_-_min(39vw,150px)))] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] sm:w-[310px] sm:max-w-none sm:first:ml-[max(0px,calc(50%_-_155px))] sm:last:mr-[max(0px,calc(50%_-_155px))] md:w-[270px] md:snap-start md:first:ml-0 md:last:mr-0 lg:w-[290px] xl:w-[305px] ${
+                    isDragging ? 'cursor-grabbing' : 'cursor-zoom-in'
+                  }`}
+                >
+                  <span
+                    className={`block origin-center transition-[transform,opacity] duration-300 ease-out ${
+                      isActive
+                        ? 'scale-100 opacity-100'
+                        : 'scale-[0.96] opacity-85 hover:scale-100 hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 md:scale-100 md:opacity-95'
+                    }`}
+                  >
+                    <span className="block aspect-[4/5] overflow-hidden rounded-2xl bg-[#EBC1D0]">
+                      <img
+                        src={item.src480 ?? item.src960 ?? item.src}
+                        srcSet={
+                          [
+                            item.src480 && `${item.src480} 480w`,
+                            item.src960 && `${item.src960} 960w`,
+                          ]
+                            .filter(Boolean)
+                            .join(', ') || undefined
+                        }
+                        sizes="(min-width: 1024px) 370px, (min-width: 768px) 340px, (min-width: 640px) 310px, (min-width: 385px) 300px, 78vw"
+                        alt={item.alt}
+                        width={item.width}
+                        height={item.height}
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="pointer-events-none size-full object-cover"
+                      />
+                    </span>
 
-                <span className="mt-4 block space-y-1 px-0.5 sm:mt-4">
-                  <span className="font-display block text-xl leading-tight font-medium text-[#381A27] sm:text-xl lg:text-[1.2rem]">
-                    {item.title}
+                    <span className="mt-4 block space-y-1 px-0.5 sm:mt-4">
+                      <span className="font-display block text-xl leading-tight font-medium text-[#381A27] sm:text-xl lg:text-[1.2rem]">
+                        {item.title}
+                      </span>
+                      <span className="block text-xs font-medium text-[#753B57]">
+                        {item.categoryLabel}
+                      </span>
+                    </span>
                   </span>
-                  <span className="block text-xs font-medium text-[#753B57]">
-                    {item.categoryLabel}
-                  </span>
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>
+      </AnimatePresence>
 
       {count > 0 && (
         <div className="mx-auto mt-5 flex max-w-5xl items-center justify-between gap-5 px-1 sm:mt-8 sm:gap-10">
@@ -501,7 +584,7 @@ export function LookbookCarousel({
                 className="pointer-events-none relative h-1 w-full overflow-hidden rounded-full bg-[#D7A9BC]/55"
               >
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-[#6E2D40] transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  className="absolute inset-y-0 left-0 rounded-full bg-[#6E2D40] transition-[width] duration-300 ease-out"
                   style={{ width: `${progress}%` }}
                 />
               </div>

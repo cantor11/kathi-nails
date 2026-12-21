@@ -442,7 +442,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                   }}
                   className="inline-block text-xs font-medium text-[#6E2D40] underline decoration-[#9B5B72] underline-offset-4 transition-colors hover:text-[#2A121C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
                 >
-                  O escríbenos directamente por WhatsApp sin mensaje previo
+                  Escribir por WhatsApp sin mensaje previo
                 </a>
               </div>
 

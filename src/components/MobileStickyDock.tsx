@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Image as ImageIcon, MessageCircle, Palette, UserRound } from 'lucide-react';
 import { motion } from 'motion/react';
 import { trackEvent } from '@/lib/analytics';
@@ -11,8 +12,8 @@ import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
 const DOCK_LINKS = [
-  { href: '#servicios', label: 'Servicios', Icon: Palette },
   { href: '#galeria', label: 'Galería', Icon: ImageIcon },
+  { href: '#servicios', label: 'Servicios', Icon: Palette },
   { href: '#angie', label: 'Angie', Icon: UserRound },
 ] as const;
 
@@ -20,7 +21,7 @@ const SECTION_HREFS = ['#inicio', '#historia', ...DOCK_LINKS.map(({ href }) => h
 const ITEM_CLASS =
   'relative isolate flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[0.6875rem] font-semibold leading-tight focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6E2D40]';
 
-export function MobileStickyDock({
+export const MobileStickyDock = memo(function MobileStickyDock({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
@@ -79,4 +80,4 @@ export function MobileStickyDock({
       </div>
     </nav>
   );
-}
+});

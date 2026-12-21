@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import {
   animate,
   motion,
@@ -13,6 +13,10 @@ import { cn } from '@/lib/utils';
 import { playSfx } from '@/lib/soundFx';
 
 let scrollLockCount = 0;
+let topCardZIndex = 10;
+
+const DraggableConstraintsContext =
+  createContext<React.RefObject<HTMLDivElement | null> | null>(null);
 
 function acquireScrollLock(): void {
   scrollLockCount += 1;
@@ -46,8 +50,14 @@ export function DraggableCardContainer({
   className?: string;
   children?: React.ReactNode;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className={cn('[perspective:2400px]', className)}>{children}</div>
+    <DraggableConstraintsContext.Provider value={containerRef}>
+      <div ref={containerRef} className={cn('[perspective:2400px]', className)}>
+        {children}
+      </div>
+    </DraggableConstraintsContext.Provider>
   );
 }
 
@@ -65,6 +75,7 @@ export function DraggableCardBody({
   onCardClick?: () => void;
 }) {
   const reduced = useMotionReduced();
+  const constraintsRef = useContext(DraggableConstraintsContext);
   const cardRef = useRef<HTMLDivElement>(null);
   const dragDist = useRef(0);
   const scrollLocked = useRef(false);
@@ -80,7 +91,13 @@ export function DraggableCardBody({
   const mouseY = useMotionValue(0);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const [zIndex, setZIndex] = useState(1);
+
+  const bringToFront = useCallback(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    topCardZIndex += 1;
+    card.style.zIndex = String(topCardZIndex);
+  }, []);
 
   const springConfig = { stiffness: 130, damping: 20, mass: 0.5 };
 
@@ -168,7 +185,9 @@ export function DraggableCardBody({
 
     stopResetAnimation();
 
-    setZIndex(1);
+    if (cardRef.current) {
+      cardRef.current.style.zIndex = '1';
+    }
     releaseInteraction();
 
     if (reduced) {
@@ -310,13 +329,13 @@ export function DraggableCardBody({
       ref={cardRef}
       data-lenis-prevent-touch={reduced ? undefined : ''}
       drag={!reduced}
-      dragConstraints={{ top: -120, bottom: 120, left: -140, right: 140 }}
-      dragElastic={0.18}
+      dragConstraints={constraintsRef ?? undefined}
+      dragElastic={0.08}
       dragTransition={{
-        bounceStiffness: 340,
-        bounceDamping: 26,
-        power: 0.35,
-        timeConstant: 240,
+        bounceStiffness: 260,
+        bounceDamping: 30,
+        power: 0.16,
+        timeConstant: 180,
       }}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0) return;
@@ -326,6 +345,7 @@ export function DraggableCardBody({
         if (reduced) return;
 
         stopResetAnimation();
+        bringToFront();
         activePointerId.current = event.pointerId;
         lockScroll();
       }}
@@ -337,8 +357,8 @@ export function DraggableCardBody({
       }}
       onDragStart={() => {
         stopResetAnimation();
+        bringToFront();
         lockScroll();
-        setZIndex(30);
         playSfx('tap');
       }}
       onDrag={(_, info) => {
@@ -367,9 +387,7 @@ export function DraggableCardBody({
               rotate: initialRotate,
               rotateX,
               rotateY,
-              zIndex,
               touchAction: 'none',
-              willChange: 'transform',
             }
       }
       whileHover={reduced ? undefined : { scale: 1.03 }}

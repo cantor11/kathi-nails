@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -20,7 +21,6 @@ import {
 import { ExpandingStyleAccordion } from '@/components/ui/expanding-style-accordion';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
-import { BRAND } from '@/config/brand';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -92,7 +92,7 @@ function Photo({
   );
 }
 
-function Filmstrip({
+const Filmstrip = memo(function Filmstrip({
   onSelectPhoto,
 }: {
   onSelectPhoto: (index: number) => void;
@@ -147,7 +147,7 @@ function Filmstrip({
       ))}
     </div>
   );
-}
+});
 
 function ReelPreview({
   item,
@@ -164,8 +164,19 @@ function ReelPreview({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(
+    () => typeof document === 'undefined' || document.visibilityState === 'visible',
+  );
   const [playing, setPlaying] = useState(false);
   const [intent, setIntent] = useState<'auto' | 'play' | 'pause'>('auto');
+
+  useEffect(() => {
+    const onVisibility = () => {
+      setPageVisible(document.visibilityState === 'visible');
+    };
+    document.addEventListener('visibilitychange', onVisibility, { passive: true });
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -183,6 +194,7 @@ function ReelPreview({
     const video = videoRef.current;
     if (!video) return;
     const shouldPlay =
+      pageVisible &&
       !lightboxOpen &&
       (intent === 'play' || (intent === 'auto' && inView && !reducedMotion));
     if (shouldPlay) {
@@ -190,7 +202,7 @@ function ReelPreview({
     } else {
       video.pause();
     }
-  }, [inView, intent, lightboxOpen, reducedMotion]);
+  }, [inView, intent, lightboxOpen, pageVisible, reducedMotion]);
 
   function togglePlayback() {
     const video = videoRef.current;
@@ -254,7 +266,7 @@ function ReelPreview({
   );
 }
 
-function CreativeTable({
+const CreativeTable = memo(function CreativeTable({
   onSelect,
 }: {
   onSelect: (index: number) => void;
@@ -320,9 +332,9 @@ function CreativeTable({
       </DraggableCardContainer>
     </div>
   );
-}
+});
 
-export function PortfolioGallery({
+export const PortfolioGallery = memo(function PortfolioGallery({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
@@ -727,39 +739,23 @@ export function PortfolioGallery({
                     </button>
                   </div>
 
-                  <div className="flex flex-col items-end gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        pendingPresetRef.current = {
-                          notes: `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
-                        };
-                        playSfx('confirm');
-                        trackEvent('portfolio_booking', {
-                          item_id: selectedItem.id,
-                          category: selectedItem.category,
-                        });
-                        requestClose();
-                      }}
-                      className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
-                    >
-                      Cotizar este diseño
-                    </button>
-                    <a
-                      href={BRAND.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        playSfx('tap');
-                        trackEvent('whatsapp_direct_click', {
-                          location: 'portfolio_lightbox',
-                        });
-                      }}
-                      className="text-xs font-medium text-[#6E2D40] underline decoration-[#9B5B72] underline-offset-4 transition-colors hover:text-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
-                    >
-                      O escribir directo por WhatsApp
-                    </a>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pendingPresetRef.current = {
+                        notes: `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
+                      };
+                      playSfx('confirm');
+                      trackEvent('portfolio_booking', {
+                        item_id: selectedItem.id,
+                        category: selectedItem.category,
+                      });
+                      requestClose();
+                    }}
+                    className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                  >
+                    Cotizar este diseño
+                  </button>
                 </footer>
               </div>
             </motion.div>
@@ -768,4 +764,4 @@ export function PortfolioGallery({
       </dialog>
     </section>
   );
-}
+});
