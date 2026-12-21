@@ -99,13 +99,17 @@ const Filmstrip = memo(function Filmstrip({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reducedMotion = useMotionReduced();
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(any-pointer: coarse)').matches;
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],
   });
   const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
-  const firstX = useTransform(smooth, [0, 1], ['3%', '-20%']);
-  const secondX = useTransform(smooth, [0, 1], ['-20%', '3%']);
+  const track = isCoarsePointer ? scrollYProgress : smooth;
+  const firstX = useTransform(track, [0, 1], ['3%', '-20%']);
+  const secondX = useTransform(track, [0, 1], ['-20%', '3%']);
 
   return (
     <div
@@ -119,7 +123,7 @@ const Filmstrip = memo(function Filmstrip({
           className={`flex gap-3 sm:gap-5 lg:gap-4 ${
             reducedMotion
               ? 'w-full flex-wrap justify-center px-4'
-              : 'relative -left-[6%] w-[148%] will-change-transform lg:-left-[4%] lg:w-max'
+              : 'relative -left-[6%] w-[148%] lg:-left-[4%] lg:w-max'
           }`}
         >
           {row.map((item) => (
@@ -250,7 +254,7 @@ function ReelPreview({
           disabled={lightboxOpen}
           aria-pressed={playing}
           aria-label={`${playing ? 'Pausar' : 'Reproducir'} ${item.title}`}
-          className="absolute right-2.5 bottom-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-[#1E0A14]/82 text-[#FFF8FA] shadow-md backdrop-blur-md transition hover:bg-[#6E2D40] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF8FA] disabled:pointer-events-none disabled:opacity-40"
+          className="absolute right-2.5 bottom-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-[#1E0A14]/88 text-[#FFF8FA] shadow-md transition hover:bg-[#6E2D40] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF8FA] disabled:pointer-events-none disabled:opacity-40"
         >
           {playing ? (
             <Pause size={17} aria-hidden="true" />

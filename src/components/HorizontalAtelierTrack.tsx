@@ -149,7 +149,7 @@ function ChapterMedia({
       onLostPointerCapture={clearLight}
     >
       <motion.div
-        className="absolute inset-0 will-change-transform"
+        className="absolute inset-0"
         style={{ scale: reducedMotion ? 1 : zoom }}
       >
         {source && media ? (
@@ -178,7 +178,7 @@ function ChapterMedia({
       )}
 
       {showHint && (
-        <p className="pointer-events-none absolute inset-x-3 bottom-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md bg-[#260E18]/82 px-3 py-1.5 text-[0.6875rem] leading-snug text-[#FFF4F7] backdrop-blur-sm sm:inset-x-5 sm:bottom-5 sm:text-xs">
+        <p className="pointer-events-none absolute inset-x-3 bottom-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md bg-[#260E18]/88 px-3 py-1.5 text-[0.6875rem] leading-snug text-[#FFF4F7] sm:inset-x-5 sm:bottom-5 sm:text-xs">
           <MoveHorizontal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span>Mueve el cursor o desliza sobre la foto para ver el brillo</span>
         </p>
@@ -232,7 +232,7 @@ function ChapterCard({
       >
         <motion.article
           aria-labelledby={headingId}
-          className="relative isolate grid origin-top overflow-hidden rounded-[1.5rem] border border-[#E7A9BA]/45 shadow-[0_18px_42px_-16px_rgba(56,26,39,0.6)] will-change-transform md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:rounded-[2rem]"
+          className="relative isolate grid origin-top overflow-hidden rounded-[1.5rem] border border-[#E7A9BA]/45 shadow-[0_18px_42px_-16px_rgba(56,26,39,0.6)] md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] md:rounded-[2rem]"
           style={{
             backgroundColor: chapter.surface,
             color: chapter.accent,
@@ -366,7 +366,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
         </header>
 
         <div
-          className={`liquid-glass-pill relative z-20 mb-5 flex min-w-0 items-center gap-3 border border-white/75 px-2.5 py-1.5 sm:gap-5 sm:px-3.5 ${
+          className={`relative z-20 mb-5 flex min-w-0 items-center gap-3 rounded-full border border-white/75 bg-[#FFF8FA]/94 px-2.5 py-1.5 shadow-[0_8px_24px_-12px_rgba(56,26,39,0.28)] sm:gap-5 sm:px-3.5 ${
             reducedMotion
               ? ''
               : 'sticky top-[4.5rem] sm:top-[4.85rem] [@media(max-height:680px)]:static'

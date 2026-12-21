@@ -62,13 +62,17 @@ export const HeroSection = memo(function HeroSection({
   const imageRef = useRef<HTMLImageElement>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const reduceMotion = useMotionReduced();
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(any-pointer: coarse)').matches;
   const [loupeImage, setLoupeImage] = useState(centerpiece?.src ?? '');
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
     offset: ['start start', 'end end'],
   });
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 });
+  const springProgress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 });
+  const progress = isCoarsePointer ? scrollYProgress : springProgress;
 
   const frameScale = useTransform(progress, [0, 1], [1, 0.88]);
   const frameRadius = useTransform(progress, [0, 1], ['0px', '36px']);
@@ -258,11 +262,13 @@ export const HeroSection = memo(function HeroSection({
           />
 
           <motion.div
-            className="absolute inset-0 isolate grid overflow-hidden bg-[#381A27] shadow-[0_32px_90px_-24px_rgba(56,26,39,0.55)] lg:grid-cols-[66%_34%] will-change-transform"
+            className="absolute inset-0 isolate grid overflow-hidden bg-[#381A27] shadow-[0_32px_90px_-24px_rgba(56,26,39,0.55)] lg:grid-cols-[66%_34%]"
             style={
               reduceMotion
                 ? undefined
-                : { scale: frameScale, borderRadius: frameRadius, y: frameY }
+                : isCoarsePointer
+                  ? { scale: frameScale, y: frameY }
+                  : { scale: frameScale, borderRadius: frameRadius, y: frameY }
             }
           >
             {/* Primary Nail Photography Stage + Optical 2.2x Relief Magnifier Loupe */}
@@ -275,7 +281,7 @@ export const HeroSection = memo(function HeroSection({
               onPointerCancel={hideLoupe}
             >
               <motion.div
-                className="pointer-events-none absolute inset-x-0 -inset-y-14 will-change-transform"
+                className="pointer-events-none absolute inset-x-0 -inset-y-14"
                 style={reduceMotion ? undefined : { scale: mainScale, y: mainY }}
               >
                 {centerpiece && (

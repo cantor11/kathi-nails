@@ -96,7 +96,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
               className="pointer-events-none absolute -inset-x-12 -inset-y-10 -z-10 bg-[radial-gradient(ellipse_at_50%_46%,rgba(169,68,99,0.44)_0%,rgba(116,39,67,0.22)_38%,rgba(116,39,67,0.06)_62%,transparent_78%)]"
             />
             <motion.div
-              className="relative aspect-[5/6] origin-bottom overflow-hidden border border-[#D496A8]/40 bg-[#4D2333] shadow-2xl shadow-[#17070E]/60 [border-radius:50%_50%_24px_24px/38%_38%_24px_24px] will-change-transform"
+              className="relative aspect-[5/6] origin-bottom overflow-hidden border border-[#D496A8]/40 bg-[#4D2333] shadow-2xl shadow-[#17070E]/60 [border-radius:50%_50%_24px_24px/38%_38%_24px_24px]"
               style={
                 reduceMotion
                   ? undefined
@@ -117,7 +117,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
                 className={
                   reduceMotion
                     ? 'absolute inset-0 h-full w-full object-cover object-[42%_50%]'
-                    : 'absolute inset-x-0 -top-14 h-[calc(100%+7rem)] w-full object-cover object-[42%_50%] will-change-transform'
+                    : 'absolute inset-x-0 -top-14 h-[calc(100%+7rem)] w-full object-cover object-[42%_50%]'
                 }
                 style={reduceMotion ? undefined : { y: imgY, scale: imgScale }}
               />

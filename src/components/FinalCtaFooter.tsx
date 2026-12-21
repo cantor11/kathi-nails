@@ -140,15 +140,19 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useMotionReduced();
+  const isCoarsePointer =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(any-pointer: coarse)').matches;
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'center center'],
   });
-  const progress = useSpring(scrollYProgress, {
+  const springProgress = useSpring(scrollYProgress, {
     stiffness: 110,
     damping: 26,
     mass: 0.45,
   });
+  const progress = isCoarsePointer ? scrollYProgress : springProgress;
   const scale = useTransform(progress, [0, 1], [0.88, 1]);
   const y = useTransform(progress, [0, 1], [72, 0]);
   const borderRadius = useTransform(progress, [0, 1], ['48px', '32px']);
@@ -163,8 +167,14 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
         className="px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-16"
       >
         <motion.div
-          className="relative isolate mx-auto flex min-h-[20rem] max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[32px] border border-[#B9768D]/60 bg-[#411B2D] px-5 py-14 text-center shadow-2xl shadow-[#12060B]/50 sm:px-10 lg:min-h-[18.5rem] lg:py-14 xl:max-w-6xl will-change-transform"
-          style={reduceMotion ? undefined : { scale, y, borderRadius }}
+          className="relative isolate mx-auto flex min-h-[20rem] max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[32px] border border-[#B9768D]/60 bg-[#411B2D] px-5 py-14 text-center shadow-2xl shadow-[#12060B]/50 sm:px-10 lg:min-h-[18.5rem] lg:py-14 xl:max-w-6xl"
+          style={
+            reduceMotion
+              ? undefined
+              : isCoarsePointer
+                ? { scale, y }
+                : { scale, y, borderRadius }
+          }
         >
           <div
             aria-hidden="true"

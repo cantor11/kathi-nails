@@ -26,6 +26,15 @@ let disposeSetup: (() => void) | undefined;
 const easeInOutQuart = (t: number): number =>
   t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 
+function isTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(any-pointer: coarse)').matches ||
+    window.matchMedia?.('(pointer: coarse)').matches ||
+    navigator.maxTouchPoints > 0
+  );
+}
+
 export function getLenis(): Lenis | null {
   return lenis;
 }
@@ -107,7 +116,7 @@ export function useSmoothScroll(): void {
       };
 
       const configure = () => {
-        if (!isMotionEnabled()) {
+        if (!isMotionEnabled() || isTouchDevice()) {
           cancelPendingScroll();
           teardownLenis();
           return;
@@ -119,9 +128,9 @@ export function useSmoothScroll(): void {
           autoRaf: false,
           lerp: 0.145,
           smoothWheel: true,
-          syncTouch: true,
-          wheelMultiplier: 1.35,
-          touchMultiplier: 1.85,
+          syncTouch: false,
+          wheelMultiplier: 1,
+          touchMultiplier: 1,
           respectReducedMotion: false,
         });
 
@@ -130,7 +139,6 @@ export function useSmoothScroll(): void {
         instance.resize();
 
         gsap.ticker.add(tick);
-        gsap.ticker.lagSmoothing(0);
       };
 
       configure();
@@ -320,58 +328,74 @@ export function useActiveSection(hrefsOrIds: readonly string[]): string | null {
     }));
 
     let frame = 0;
+    let cachedSections: { raw: string; top: number }[] = [];
+    let maxScroll = 0;
+
+    const measure = () => {
+      const scrollY = window.scrollY;
+      cachedSections = entries
+        .flatMap(({ raw, id }) => {
+          const el = document.getElementById(id);
+          return el
+            ? [{ raw, top: el.getBoundingClientRect().top + scrollY }]
+            : [];
+        })
+        .sort((a, b) => a.top - b.top);
+      const root = document.scrollingElement ?? document.documentElement;
+      maxScroll = Math.max(0, root.scrollHeight - window.innerHeight);
+    };
 
     const update = () => {
       frame = 0;
+      if (cachedSections.length === 0) return;
 
-      const sections = entries
-        .flatMap(({ raw, id }) => {
-          const el = document.getElementById(id);
-          return el ? [{ raw, top: el.getBoundingClientRect().top }] : [];
-        })
-        .sort((a, b) => a.top - b.top);
-
-      if (sections.length === 0) return;
-
-      const root = document.scrollingElement ?? document.documentElement;
-      const atBottom =
-        window.scrollY > 0 &&
-        window.scrollY + window.innerHeight >= root.scrollHeight - 4;
-
-      if (atBottom) {
-        setActive(sections[sections.length - 1].raw);
+      const y = window.scrollY;
+      if (y > 0 && y >= maxScroll - 4) {
+        const next = cachedSections[cachedSections.length - 1].raw;
+        setActive((prev) => (prev === next ? prev : next));
         return;
       }
 
+      const threshold = y + HEADER_OFFSET + 48;
       let current: string | null = null;
-
-      for (const section of sections) {
-        if (section.top > HEADER_OFFSET + 48) break;
+      for (const section of cachedSections) {
+        if (section.top > threshold) break;
         current = section.raw;
       }
 
-      setActive(current);
+      setActive((prev) => (prev === current ? prev : current));
     };
 
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
 
+    let measureTimer: number | undefined;
+    const scheduleMeasure = () => {
+      window.clearTimeout(measureTimer);
+      measureTimer = window.setTimeout(() => {
+        measure();
+        schedule();
+      }, 150);
+    };
+
     const observer =
       typeof ResizeObserver === 'undefined'
         ? undefined
-        : new ResizeObserver(schedule);
+        : new ResizeObserver(scheduleMeasure);
 
     observer?.observe(document.body);
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    measure();
     update();
 
     return () => {
       window.cancelAnimationFrame(frame);
+      window.clearTimeout(measureTimer);
       observer?.disconnect();
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', scheduleMeasure);
     };
   }, [key]);
 

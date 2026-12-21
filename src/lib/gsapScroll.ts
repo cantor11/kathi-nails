@@ -6,14 +6,33 @@ import { isMotionEnabled, subscribeMotion } from './motionPreference';
 export function useGsapScrollReveals(): void {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
     const body = document.body;
     let context: gsap.Context | undefined;
     let disposed = false;
     let resizeTimer: number | undefined;
+    let refreshPending = false;
+    let isScrolling = false;
+    let scrollIdleTimer: number | undefined;
 
     const refresh = () => {
-      if (!disposed && context) ScrollTrigger.refresh();
+      if (disposed || !context) return;
+      if (isScrolling) {
+        refreshPending = true;
+        return;
+      }
+      refreshPending = false;
+      ScrollTrigger.refresh(true);
+    };
+
+    const handleScrollActivity = () => {
+      isScrolling = true;
+      window.clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = window.setTimeout(() => {
+        isScrolling = false;
+        if (refreshPending) refresh();
+      }, 280);
     };
 
     const configure = () => {
@@ -139,12 +158,13 @@ export function useGsapScrollReveals(): void {
         ? undefined
         : new ResizeObserver(() => {
             window.clearTimeout(resizeTimer);
-            resizeTimer = window.setTimeout(refresh, 180);
+            resizeTimer = window.setTimeout(refresh, 320);
           });
 
     configure();
     const unsubscribe = subscribeMotion(configure);
     observer?.observe(body);
+    window.addEventListener('scroll', handleScrollActivity, { passive: true });
     window.addEventListener('load', refresh);
     void document.fonts?.ready.then(refresh, refresh);
     const settledLayout = window.setTimeout(refresh, 450);
@@ -153,8 +173,10 @@ export function useGsapScrollReveals(): void {
       disposed = true;
       unsubscribe();
       observer?.disconnect();
+      window.removeEventListener('scroll', handleScrollActivity);
       window.removeEventListener('load', refresh);
       window.clearTimeout(resizeTimer);
+      window.clearTimeout(scrollIdleTimer);
       window.clearTimeout(settledLayout);
       context?.revert();
     };
