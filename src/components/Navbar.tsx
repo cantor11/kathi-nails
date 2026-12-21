@@ -39,57 +39,18 @@ const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6E2D40]';
 
 const backdropVariants: Variants = {
-  closed: {
-    opacity: 0,
-    transition: { duration: 0.3, ease: 'easeIn' },
-  },
-  open: {
-    opacity: 1,
-    transition: { duration: 0.36, ease: 'easeOut' },
-  },
+  closed: { opacity: 0, transition: { duration: 0.19 } },
+  open: { opacity: 1, transition: { duration: 0.24, ease: 'easeOut' } },
 };
 
 const drawerVariants: Variants = {
   closed: {
-    x: '100%',
-    opacity: 0.85,
-    transition: { duration: 0.34, ease: [0.4, 0, 0.2, 1] },
+    transform: 'translateX(100%)',
+    transition: { duration: 0.22, ease: [0.4, 0, 0.2, 1] },
   },
   open: {
-    x: '0%',
-    opacity: 1,
-    transition: { duration: 0.44, ease: [0.22, 1, 0.36, 1] },
-  },
-};
-
-const menuListVariants: Variants = {
-  closed: { transition: { staggerChildren: 0.03, staggerDirection: -1 } },
-  open: { transition: { delayChildren: 0.1, staggerChildren: 0.065 } },
-};
-
-const menuItemVariants: Variants = {
-  closed: {
-    x: 28,
-    opacity: 0,
-    transition: { duration: 0.2, ease: 'easeIn' },
-  },
-  open: {
-    x: 0,
-    opacity: 1,
-    transition: { duration: 0.28, ease: 'easeOut' },
-  },
-};
-
-const bookingButtonVariants: Variants = {
-  closed: {
-    y: 16,
-    opacity: 0,
-    transition: { duration: 0.2, ease: 'easeIn' },
-  },
-  open: {
-    y: 0,
-    opacity: 1,
-    transition: { delay: 0.2, duration: 0.28, ease: 'easeOut' },
+    transform: 'translateX(0%)',
+    transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
   },
 };
 
@@ -333,7 +294,7 @@ export const Navbar = memo(function Navbar({
                 <motion.div
                   aria-hidden="true"
                   onClick={closeMenu}
-                  className="absolute inset-0 bg-[#23131b]/55 backdrop-blur-md"
+                  className="absolute inset-0 bg-[#23131b]/55 backdrop-blur-[8px]"
                   variants={backdropVariants}
                 />
 
@@ -344,7 +305,7 @@ export const Navbar = memo(function Navbar({
                   aria-modal="true"
                   aria-label="Menú de navegación"
                   variants={drawerVariants}
-                  className="liquid-glass relative flex h-full w-full max-w-[22rem] flex-col overflow-y-auto overscroll-contain border-l border-white/65 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-[#381A27]"
+                  className="nav-sheet relative flex h-full w-full max-w-[22rem] flex-col overflow-y-auto overscroll-contain border-l border-white/65 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-[#381A27]"
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-[#C27C92]/25 pb-4">
                     <img
@@ -366,15 +327,14 @@ export const Navbar = memo(function Navbar({
                   </div>
 
                   <nav aria-label="Secciones" className="my-8">
-                    <motion.ul
-                      variants={menuListVariants}
+                    <ul
                       className="divide-y divide-[#C27C92]/25 border-y border-[#C27C92]/25"
                     >
                       {LINKS.map((link) => {
                         const Icon = link.Icon;
                         const active = activeSection === link.href;
                         return (
-                          <motion.li key={link.href} variants={menuItemVariants}>
+                          <li key={link.href}>
                             <a
                               href={link.href}
                               aria-current={active ? 'location' : undefined}
@@ -405,20 +365,19 @@ export const Navbar = memo(function Navbar({
                                 }`}
                               />
                             </a>
-                          </motion.li>
+                          </li>
                         );
                       })}
-                    </motion.ul>
+                    </ul>
                   </nav>
 
-                  <motion.button
+                  <button
                     type="button"
                     onClick={() => openBooking(true)}
-                    variants={bookingButtonVariants}
                     className={`mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] transition-colors hover:bg-[#381A27] ${FOCUS_RING}`}
                   >
                     Agendar cita por WhatsApp
-                  </motion.button>
+                  </button>
                 </motion.aside>
               </motion.div>
             )}

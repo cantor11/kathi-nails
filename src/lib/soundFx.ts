@@ -14,7 +14,7 @@ export type SfxKind =
 type AudioGraph = {
   context: AudioContext;
   input: BiquadFilterNode;
-  noise: AudioBuffer;
+  noise?: AudioBuffer;
 };
 
 type Note = readonly [
@@ -111,6 +111,11 @@ function getGraph(): AudioGraph | undefined {
   compressor.connect(master);
   master.connect(context.destination);
 
+  graph = { context, input };
+  return graph;
+}
+
+function createSweepNoise(context: AudioContext): AudioBuffer {
   const noise = context.createBuffer(
     1,
     Math.ceil(context.sampleRate * 0.32),
@@ -121,8 +126,7 @@ function getGraph(): AudioGraph | undefined {
     samples[index] = Math.random() * 2 - 1;
   }
 
-  graph = { context, input, noise };
-  return graph;
+  return noise;
 }
 
 function envelope(
@@ -186,13 +190,13 @@ function phrase(
 }
 
 function silkSweep(audio: AudioGraph, time: number): void {
-  const { context, input, noise } = audio;
+  const { context, input } = audio;
   const source = context.createBufferSource();
   const filter = context.createBiquadFilter();
   const gain = context.createGain();
   const end = time + 0.3;
 
-  source.buffer = noise;
+  source.buffer = audio.noise ??= createSweepNoise(context);
   filter.type = 'bandpass';
   filter.Q.value = 0.7;
   filter.frequency.setValueAtTime(360, time);
