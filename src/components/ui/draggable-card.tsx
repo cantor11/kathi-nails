@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  animate,
   motion,
   useMotionValue,
   useSpring,
   useTransform,
+  type AnimationPlaybackControls,
 } from 'motion/react';
 import { useMotionReduced } from '@/lib/motionPreference';
 import { getLenis } from '@/lib/smoothScroll';
@@ -29,6 +31,13 @@ function releaseScrollLock(): void {
     getLenis()?.start();
   }
 }
+
+const resetSpring = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 34,
+  velocity: 0,
+} as const;
 
 export function DraggableCardContainer({
   className,
@@ -61,6 +70,11 @@ export function DraggableCardBody({
   const scrollLocked = useRef(false);
   const activePointerId = useRef<number | null>(null);
   const activeTouches = useRef(new Set<number>());
+
+  const prevResetSignal = useRef(resetSignal);
+  const resetControlsRef = useRef<AnimationPlaybackControls[]>([]);
+  const resetFrameRef = useRef<number | null>(null);
+  const dragSession = useRef(0);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -116,11 +130,96 @@ export function DraggableCardBody({
     [unlockScroll],
   );
 
+  const stopResetAnimation = useCallback(() => {
+    dragSession.current += 1;
+
+    if (resetFrameRef.current !== null) {
+      cancelAnimationFrame(resetFrameRef.current);
+      resetFrameRef.current = null;
+    }
+
+    for (const control of resetControlsRef.current) {
+      control.stop();
+    }
+
+    resetControlsRef.current = [];
+  }, []);
+
+  const startResetSpring = useCallback(() => {
+    resetControlsRef.current = [
+      animate(x, 0, resetSpring),
+      animate(y, 0, resetSpring),
+    ];
+  }, [x, y]);
+
   useEffect(() => {
-    x.set(0);
-    y.set(0);
+    if (resetSignal === prevResetSignal.current) return;
+
+    prevResetSignal.current = resetSignal;
+
+    x.stop();
+    y.stop();
+    rotateX.stop();
+    rotateY.stop();
+    glareOpacity.stop();
+
+    mouseX.set(0);
+    mouseY.set(0);
+
+    stopResetAnimation();
+
     setZIndex(1);
-  }, [resetSignal, x, y]);
+    releaseInteraction();
+
+    if (reduced) {
+      x.jump(0);
+      y.jump(0);
+      return;
+    }
+
+    const session = dragSession.current;
+
+    startResetSpring();
+
+    // Reassert the reset after Motion finishes scheduling drag inertia.
+    resetFrameRef.current = requestAnimationFrame(() => {
+      resetFrameRef.current = null;
+
+      if (dragSession.current !== session) return;
+
+      if (x.isAnimating() || y.isAnimating()) {
+        x.stop();
+        y.stop();
+
+        for (const control of resetControlsRef.current) {
+          control.stop();
+        }
+
+        resetControlsRef.current = [];
+
+        startResetSpring();
+      }
+    });
+  }, [
+    resetSignal,
+    reduced,
+    x,
+    y,
+    rotateX,
+    rotateY,
+    glareOpacity,
+    mouseX,
+    mouseY,
+    stopResetAnimation,
+    startResetSpring,
+    releaseInteraction,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      stopResetAnimation();
+    };
+  }, [stopResetAnimation]);
 
   useEffect(() => {
     const card = cardRef.current;
@@ -214,6 +313,12 @@ export function DraggableCardBody({
       drag={!reduced}
       dragConstraints={{ top: -120, bottom: 120, left: -140, right: 140 }}
       dragElastic={0.18}
+      dragTransition={{
+        bounceStiffness: 340,
+        bounceDamping: 26,
+        power: 0.35,
+        timeConstant: 240,
+      }}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0) return;
 
@@ -221,6 +326,7 @@ export function DraggableCardBody({
 
         if (reduced) return;
 
+        stopResetAnimation();
         activePointerId.current = event.pointerId;
         lockScroll();
       }}
@@ -231,6 +337,7 @@ export function DraggableCardBody({
         releasePointer(event.pointerId);
       }}
       onDragStart={() => {
+        stopResetAnimation();
         lockScroll();
         setZIndex(30);
         playSfx('tap');
