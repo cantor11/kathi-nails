@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 import {
   motion,
   useScroll,
@@ -133,12 +133,10 @@ const CONTACTS = [
   },
 ] as const;
 
-export function FinalCtaFooter({
+export const FinalCtaFooter = memo(function FinalCtaFooter({
   onOpenBooking,
-  onOpenCookies,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
-  onOpenCookies: () => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useMotionReduced();
@@ -296,20 +294,10 @@ export function FinalCtaFooter({
               <Link to="/terminos" className={textLink}>
                 Términos y condiciones
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx('tap');
-                  onOpenCookies();
-                }}
-                className={`${textLink} cursor-pointer`}
-              >
-                Preferencias de cookies
-              </button>
             </nav>
           </div>
         </div>
       </footer>
     </div>
   );
-}
+});

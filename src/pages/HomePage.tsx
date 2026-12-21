@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
-import { getConsent } from '../lib/analytics';
 import { useGsapScrollReveals } from '../lib/gsapScroll';
 import { useSmoothScroll } from '../lib/smoothScroll';
 import { initGlobalSfx } from '../lib/soundFx';
@@ -15,8 +14,12 @@ import { NailStudioSection } from '../components/NailStudioSection';
 import { StudioAndDomicilio } from '../components/StudioAndDomicilio';
 import { FinalCtaFooter } from '../components/FinalCtaFooter';
 import { MobileStickyDock } from '../components/MobileStickyDock';
-import { BookingDrawer } from '../components/BookingDrawer';
-import { CookieBanner } from '../components/CookieBanner';
+
+const BookingDrawer = lazy(() =>
+  import('../components/BookingDrawer').then((m) => ({
+    default: m.BookingDrawer,
+  })),
+);
 
 export function HomePage() {
   useSmoothScroll();
@@ -32,13 +35,16 @@ export function HomePage() {
   });
 
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingMounted, setBookingMounted] = useState(false);
   const [bookingPreset, setBookingPreset] = useState<BookingPreset | null>(null);
-  const [cookiesOpen, setCookiesOpen] = useState(() => getConsent() === null);
 
-  const openBooking = (preset?: BookingPreset) => {
+  const openBooking = useCallback((preset?: BookingPreset) => {
+    setBookingMounted(true);
     setBookingPreset(preset ?? null);
     setBookingOpen(true);
-  };
+  }, []);
+
+  const closeBooking = useCallback(() => setBookingOpen(false), []);
 
   return (
     <div className="min-h-dvh bg-[#F7E4E9] text-[#381A27]">
@@ -52,17 +58,17 @@ export function HomePage() {
         <NailStudioSection />
         <StudioAndDomicilio onOpenBooking={openBooking} />
       </main>
-      <FinalCtaFooter
-        onOpenBooking={openBooking}
-        onOpenCookies={() => setCookiesOpen(true)}
-      />
+      <FinalCtaFooter onOpenBooking={openBooking} />
       <MobileStickyDock onOpenBooking={openBooking} />
-      <BookingDrawer
-        open={bookingOpen}
-        preset={bookingPreset}
-        onClose={() => setBookingOpen(false)}
-      />
-      <CookieBanner open={cookiesOpen} onClose={() => setCookiesOpen(false)} />
+      {bookingMounted && (
+        <Suspense fallback={null}>
+          <BookingDrawer
+            open={bookingOpen}
+            preset={bookingPreset}
+            onClose={closeBooking}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
