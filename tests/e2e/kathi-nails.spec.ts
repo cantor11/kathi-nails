@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const SHOTS =
   process.env.SHOTS_DIR ??
-  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v15';
+  'C:\\Users\\Jr Cantor\\.gemini\\antigravity\\brain\\c6ae86c1-35f3-4a82-9ffb-9414eb90e545\\screenshots-v16';
 
 const SERVICES = [
   'Acrílicas',
@@ -63,6 +63,14 @@ for (const vp of VIEWPORTS) {
       test.setTimeout(240_000);
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
+      // Verify Three.js chunk is NOT eagerly downloaded on initial hero paint (low-end mobile perf)
+      const initialThreeRequests = await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .map((e) => e.name)
+          .filter((name) => /three.*\.js/i.test(name)),
+      );
+      expect(initialThreeRequests, 'three.js chunk deferred until near #probador-3d').toEqual([]);
       // allow IntroCurtain (~1.1s) to open cleanly before taking hero screenshot
       await page.waitForTimeout(1350);
       await page.screenshot({ path: `${SHOTS}\\${vp.name}-hero.png` });
@@ -138,7 +146,7 @@ for (const vp of VIEWPORTS) {
       expect(boxC1 && boxC2 && Math.abs(boxC1.y - boxC2.y) <= 2, 'service categories on single row').toBe(true);
 
       // Verify #probador-3d is a pure interactive 3D simulator (no booking CTA or modality),
-      // Ángulo de luz is first above Pose de la mano, and Acabado pills stay on 1 single row
+      // Ángulo de luz is first above Pose de la mano, Extralargo exists, and Acabado & Color swatches stay on 1 single scrollable row
       const studioSec = page.locator('#probador-3d');
       await expect(studioSec.getByText(/Reservar esta combinación/i)).toHaveCount(0);
       await expect(studioSec.getByText(/Modalidad/i)).toHaveCount(0);
@@ -146,6 +154,15 @@ for (const vp of VIEWPORTS) {
       const lightLabelBox = await studioSec.getByText('Ángulo de luz').boundingBox();
       const poseLegendBox = await studioSec.getByText('Pose de la mano').boundingBox();
       expect(lightLabelBox && poseLegendBox && lightLabelBox.y < poseLegendBox.y, 'light angle above pose').toBe(true);
+      await expect(studioSec.getByRole('button', { name: 'Extralargo', exact: true })).toBeVisible();
+      const colorGroup = studioSec.getByRole('group', { name: 'Color del gel' });
+      const colorButtons = colorGroup.getByRole('button');
+      expect(await colorButtons.count(), '16 gel color swatches').toBeGreaterThanOrEqual(14);
+      const [boxCol1, boxColLast] = await Promise.all([
+        colorButtons.first().boundingBox(),
+        colorButtons.last().boundingBox(),
+      ]);
+      expect(boxCol1 && boxColLast && Math.abs(boxCol1.y - boxColLast.y) <= 2, 'gel colors on single horizontal row').toBe(true);
       const firstFinish = studioSec.getByRole('button', { name: 'Ojo de Gato', exact: true });
       const lastFinish = studioSec.getByRole('button', { name: 'Vino Espejo', exact: true });
       const [boxF1, boxF2] = await Promise.all([firstFinish.boundingBox(), lastFinish.boundingBox()]);
@@ -212,6 +229,7 @@ for (const vp of VIEWPORTS) {
 
         await studio.getByRole('button', { name: 'Garras', exact: true }).click();
         await studio.getByRole('button', { name: 'Almendrada', exact: true }).click();
+        await studio.getByRole('button', { name: 'Extralargo', exact: true }).click();
         await studio.getByRole('button', { name: 'Vino Terciopelo', exact: true }).click();
         await studio.getByRole('button', { name: 'Relieve Floral', exact: true }).click();
         await studio.locator('input[type="range"]').fill('0');
@@ -292,6 +310,7 @@ for (const vp of VIEWPORTS) {
       await expect(dlg.locator('#booking-servicio')).toHaveValue('Builder gel');
       const directWa = dlg.locator('a[href="https://wa.me/573043546295"]');
       await expect(directWa).toBeVisible();
+      await expect(directWa).toHaveText('Escribir por WhatsApp sin mensaje previo');
       await expect(directWa).toHaveAttribute('target', '_blank');
       if (vp.isMobile) {
         await page.screenshot({ path: `${SHOTS}\\mobile-booking.png` });
@@ -348,9 +367,12 @@ for (const vp of VIEWPORTS) {
       await accordionBtn.scrollIntoViewIfNeeded();
       await accordionBtn.click();
       await expect(accordionBtn).toHaveAttribute('aria-expanded', 'true');
-      // Verify Mesa creativa stops inertia immediately on first click of "Reordenar fotos"
+      // Verify Mesa creativa cards stay freely where dropped (do not pull to center / get stuck)
+      // and reset cleanly in a single click even during inertia
       const resetBtn = gal.getByRole('button', { name: 'Reordenar fotos' });
-      const firstPolaroid = gal.locator('[data-lenis-prevent-touch]').first();
+      const polaroids = gal.locator('[data-lenis-prevent-touch]');
+      const firstPolaroid = polaroids.first();
+      const secondPolaroid = polaroids.nth(1);
       await firstPolaroid.scrollIntoViewIfNeeded();
       const beforeDrag = await firstPolaroid.boundingBox();
       expect(beforeDrag).not.toBeNull();
@@ -365,12 +387,35 @@ for (const vp of VIEWPORTS) {
         await firstPolaroid.scrollIntoViewIfNeeded();
       }
       const dragStart = await firstPolaroid.boundingBox();
-      expect(dragStart).not.toBeNull();
+      const secondStart = await secondPolaroid.boundingBox();
+      expect(dragStart && secondStart).toBeTruthy();
+
+      // Drag first card downward-left and settle -> stays displaced (does not pull back to center)
       await page.mouse.move(dragStart!.x + dragStart!.width / 2, dragStart!.y + dragStart!.height / 2);
       await page.mouse.down();
-      await page.mouse.move(dragStart!.x + dragStart!.width / 2 + 120, dragStart!.y + dragStart!.height / 2 + 80, { steps: 3 });
+      await page.mouse.move(dragStart!.x + dragStart!.width / 2 - 12, dragStart!.y + dragStart!.height / 2 + 95, { steps: 6 });
       await page.mouse.up();
-      // Click reset IMMEDIATELY while inertia is still active
+      await page.waitForTimeout(750);
+      const firstDropped = await firstPolaroid.boundingBox();
+      expect(firstDropped && firstDropped.y > dragStart!.y + 40, 'first polaroid stays where dropped').toBe(true);
+
+      // Drag second card downward-right -> first card keeps its exact spot and remains grabbable again
+      await page.mouse.move(secondStart!.x + secondStart!.width / 2, secondStart!.y + secondStart!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(secondStart!.x + secondStart!.width / 2 + 12, secondStart!.y + secondStart!.height / 2 + 95, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(450);
+      const firstAfterSecond = await firstPolaroid.boundingBox();
+      expect(
+        firstAfterSecond && Math.abs(firstAfterSecond.y - firstDropped!.y) <= 12,
+        'first polaroid keeps its position when another card moves',
+      ).toBe(true);
+
+      // Drag first card again and immediately click reset while inertia is active
+      await page.mouse.move(firstAfterSecond!.x + firstAfterSecond!.width / 2, firstAfterSecond!.y + firstAfterSecond!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(firstAfterSecond!.x + firstAfterSecond!.width / 2 + 30, firstAfterSecond!.y + firstAfterSecond!.height / 2 - 35, { steps: 3 });
+      await page.mouse.up();
       await resetBtn.click();
       await page.waitForTimeout(650);
       const afterReset = await firstPolaroid.boundingBox();
@@ -381,14 +426,36 @@ for (const vp of VIEWPORTS) {
         'polaroid returns to origin on single reset click during inertia',
       ).toBe(true);
 
+      // Verify Colección completa smooth arrow glide and filter fade switch
       const grid = gal.getByTestId('lookbook-grid');
-      const items = grid.getByRole('button', { name: /^(Ampliar|Ver) diseño/ });
+      await grid.scrollIntoViewIfNeeded();
+      const nextLookbookBtn = gal.getByRole('button', { name: 'Siguiente diseño en colección' });
+      const initialTrackLeft = await grid.evaluate((el) => el.scrollLeft);
+      await nextLookbookBtn.click();
+      await page.waitForTimeout(160);
+      const midTrackLeft = await grid.evaluate((el) => el.scrollLeft);
+      await page.waitForTimeout(480);
+      const finalTrackLeft = await grid.evaluate((el) => el.scrollLeft);
+      expect(finalTrackLeft, 'lookbook arrow scrolls forward').toBeGreaterThan(initialTrackLeft + 100);
+      expect(midTrackLeft, 'lookbook arrow animates smoothly mid-glide').toBeGreaterThan(initialTrackLeft + 10);
+      expect(midTrackLeft, 'lookbook arrow is still gliding at 160ms').toBeLessThan(finalTrackLeft - 10);
+
+      // Switch filter tab and verify grid smoothly transitions and updates
+      await gal.getByRole('button', { name: 'Relieve floral', exact: true }).click();
+      await page.waitForTimeout(460);
+      await expect(gal.getByTestId('lookbook-grid')).toBeVisible();
+      await gal.getByRole('button', { name: 'Todos', exact: true }).click();
+      await page.waitForTimeout(460);
+
+      const items = gal.getByTestId('lookbook-grid').getByRole('button', { name: /^(Ampliar|Ver) diseño/ });
       expect(await items.count()).toBeGreaterThan(5);
       await items.first().scrollIntoViewIfNeeded();
       await items.first().click();
       const dlg = gal.locator('dialog');
       await expect(dlg).toBeVisible();
-      await expect(dlg.locator('a[href="https://wa.me/573043546295"]')).toBeVisible();
+      // Gallery preview modals must NOT include a direct WhatsApp link (only "Cotizar este diseño")
+      await expect(dlg.locator('a[href^="https://wa.me"]')).toHaveCount(0);
+      await expect(dlg.getByRole('button', { name: 'Cotizar este diseño' })).toBeVisible();
       const t1 = await dlg.locator('h3').innerText();
       await dlg.getByRole('button', { name: 'Siguiente diseño' }).click();
       const t2 = await dlg.locator('h3').innerText();
@@ -406,23 +473,10 @@ for (const vp of VIEWPORTS) {
       expect(errors).toEqual([]);
     });
 
-    test('cookie banner persistence', async ({ page }) => {
+    test('no unnecessary cookie banner or footer cookie preferences', async ({ page }) => {
       await gotoClean(page);
-      const banner = page.getByRole('complementary', { name: 'Preferencias de cookies' });
-      await expect(banner).toBeVisible();
-      await banner.getByRole('button', { name: 'Rechazar' }).click();
-      await expect(banner).toBeHidden();
-      expect(await page.evaluate(() => localStorage.getItem('kathi_cookie_consent'))).toBe('rejected');
-      await page.reload();
-      await expect(page.locator('h1').first()).toBeVisible();
-      await expect(banner).toBeHidden();
-      await page.evaluate(() => localStorage.removeItem('kathi_cookie_consent'));
-      await page.reload();
-      await expect(banner).toBeVisible();
-      await banner.getByRole('button', { name: 'Aceptar' }).click();
-      expect(await page.evaluate(() => localStorage.getItem('kathi_cookie_consent'))).toBe('accepted');
-      await page.reload();
-      await expect(banner).toBeHidden();
+      await expect(page.getByRole('complementary', { name: 'Preferencias de cookies' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Preferencias de cookies' })).toHaveCount(0);
     });
 
     test('legal routes, 404, robots, sitemap, internal links', async ({ page, request }) => {
@@ -478,6 +532,20 @@ for (const vp of VIEWPORTS) {
         const drawer = page.locator('#navbar-drawer');
         await expect(drawer).toBeVisible();
         await page.waitForTimeout(480);
+
+        // Verify every mobile sidebar navigation item has an editorial SVG icon
+        const drawerLinks = drawer.locator('nav a');
+        const drawerLinkCount = await drawerLinks.count();
+        expect(drawerLinkCount).toBe(5);
+        for (let i = 0; i < drawerLinkCount; i += 1) {
+          expect(await drawerLinks.nth(i).locator('svg').count()).toBeGreaterThanOrEqual(1);
+        }
+
+        // Verify mobile bottom dock link order matches page order: Galería -> Servicios -> Angie
+        const dockNav = page.getByRole('navigation', { name: 'Accesos rápidos móviles' });
+        const dockLabels = await dockNav.locator('a').allInnerTexts();
+        expect(dockLabels.map((t) => t.trim())).toEqual(['Galería', 'Servicios', 'Angie']);
+
         await page.screenshot({ path: `${SHOTS}\\mobile-drawer-open.png` });
 
         // Pressing Enter on close button or clicking it closes smoothly
