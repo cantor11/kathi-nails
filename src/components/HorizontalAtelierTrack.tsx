@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -158,7 +159,7 @@ function ChapterMedia({
             decoding="async"
             draggable={false}
             height={media.height}
-            loading={index < 2 ? 'eager' : 'lazy'}
+            loading="lazy"
             sizes="(min-width: 1280px) 640px, (min-width: 768px) 55vw, calc(100vw - 2rem)"
             src={source}
             srcSet={sourceSet}
@@ -295,7 +296,7 @@ function ChapterCard({
   );
 }
 
-export function HorizontalAtelierTrack({
+export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
   onOpenBooking,
 }: HorizontalAtelierTrackProps) {
   const deckRef = useRef<HTMLDivElement>(null);
@@ -429,4 +430,4 @@ export function HorizontalAtelierTrack({
       </div>
     </section>
   );
-}
+});

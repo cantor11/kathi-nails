@@ -75,10 +75,10 @@ function band(height: number, center: number, width: number): number {
   return Math.exp(-0.5 * distance * distance);
 }
 
-function createTextureCanvas() {
+function createTextureCanvas(textureSize: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = TEXTURE_SIZE;
-  canvas.height = TEXTURE_SIZE;
+  canvas.width = textureSize;
+  canvas.height = textureSize;
 
   const context = canvas.getContext('2d');
   if (context === null) {
@@ -88,7 +88,7 @@ function createTextureCanvas() {
   return {
     canvas,
     context,
-    pixels: context.createImageData(TEXTURE_SIZE, TEXTURE_SIZE),
+    pixels: context.createImageData(textureSize, textureSize),
   };
 }
 
@@ -116,17 +116,17 @@ function writeGray(
   data[offset + 3] = 255;
 }
 
-export function createSkinTextures(): SkinTextureSet {
-  const color = createTextureCanvas();
-  const bump = createTextureCanvas();
-  const roughness = createTextureCanvas();
+export function createSkinTextures(textureSize = TEXTURE_SIZE): SkinTextureSet {
+  const color = createTextureCanvas(textureSize);
+  const bump = createTextureCanvas(textureSize);
+  const roughness = createTextureCanvas(textureSize);
 
-  for (let y = 0; y < TEXTURE_SIZE; y += 1) {
-    const v = 1 - (y + 0.5) / TEXTURE_SIZE;
+  for (let y = 0; y < textureSize; y += 1) {
+    const v = 1 - (y + 0.5) / textureSize;
 
-    for (let x = 0; x < TEXTURE_SIZE; x += 1) {
-      const u = (x + 0.5) / TEXTURE_SIZE;
-      const offset = (y * TEXTURE_SIZE + x) * 4;
+    for (let x = 0; x < textureSize; x += 1) {
+      const u = (x + 0.5) / textureSize;
+      const offset = (y * textureSize + x) * 4;
       const angle = TAU * u;
       const mottling = periodicNoise(u, v, 7, 10, 11);
       const warmth = periodicNoise(u, v, 15, 19, 23);

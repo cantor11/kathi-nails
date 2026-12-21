@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { memo, useId, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -51,7 +51,7 @@ const SUPPORTING_PROMISES = [
 
 type ModalityId = (typeof MODALITIES)[number]['id'];
 
-export function StudioAndDomicilio({
+export const StudioAndDomicilio = memo(function StudioAndDomicilio({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
@@ -75,14 +75,6 @@ export function StudioAndDomicilio({
   const archScale = useTransform(progress, [0, 0.46], [0.88, 1]);
   const archY = useTransform(progress, [0, 0.46], [56, 0]);
   const archRotate = useTransform(progress, [0, 0.46], [-2, 0]);
-  const archClip = useTransform(
-    progress,
-    [0, 0.46],
-    [
-      'inset(9% 7% 10% 7% round 50% 50% 24px 24px / 38% 38% 24px 24px)',
-      'inset(0% 0% 0% 0% round 50% 50% 24px 24px / 38% 38% 24px 24px)',
-    ],
-  );
   const imgY = useTransform(progress, [0, 1], [54, -44]);
   const imgScale = useTransform(progress, [0, 1], [1.14, 1]);
 
@@ -101,7 +93,7 @@ export function StudioAndDomicilio({
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 bg-[radial-gradient(ellipse_at_50%_46%,#A94463_0%,#742743_30%,transparent_70%)] opacity-50 blur-3xl"
+              className="pointer-events-none absolute -inset-x-12 -inset-y-10 -z-10 bg-[radial-gradient(ellipse_at_50%_46%,rgba(169,68,99,0.44)_0%,rgba(116,39,67,0.22)_38%,rgba(116,39,67,0.06)_62%,transparent_78%)]"
             />
             <motion.div
               className="relative aspect-[5/6] origin-bottom overflow-hidden border border-[#D496A8]/40 bg-[#4D2333] shadow-2xl shadow-[#17070E]/60 [border-radius:50%_50%_24px_24px/38%_38%_24px_24px] will-change-transform"
@@ -112,7 +104,6 @@ export function StudioAndDomicilio({
                       scale: archScale,
                       y: archY,
                       rotate: archRotate,
-                      clipPath: archClip,
                     }
               }
             >
@@ -274,4 +265,4 @@ export function StudioAndDomicilio({
       </div>
     </section>
   );
-}
+});

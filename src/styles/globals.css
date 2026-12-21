@@ -72,6 +72,15 @@
   backdrop-filter: blur(22px) saturate(180%);
 }
 
+@media (max-width: 767px) {
+  .liquid-glass,
+  .liquid-glass-pill,
+  .liquid-glass-dark {
+    -webkit-backdrop-filter: blur(12px) saturate(155%);
+    backdrop-filter: blur(12px) saturate(155%);
+  }
+}
+
 .liquid-glass,
 .liquid-glass-pill {
   background: linear-gradient(

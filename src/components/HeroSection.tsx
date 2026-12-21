@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { ZoomIn } from 'lucide-react';
 import {
   motion,
@@ -52,7 +52,7 @@ const marqueeTop = 'Acrílicas con relieve · Builder Gel · Press On · Base Ru
 const marqueeBottom =
   'Efecto ojo de gato · French de autor · Estudio & Domicilio · Cali, Colombia · ';
 
-export function HeroSection({
+export const HeroSection = memo(function HeroSection({
   onOpenBooking,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
@@ -284,6 +284,7 @@ export function HeroSection({
                     {...centerpiece}
                     sizes="(min-width: 64rem) 66vw, 100vw"
                     loading="eager"
+                    decoding="async"
                     fetchPriority="high"
                     draggable={false}
                     className="absolute inset-0 size-full object-cover object-center"
@@ -348,7 +349,7 @@ export function HeroSection({
                     <img
                       {...upperPhoto}
                       sizes="(min-width: 64rem) 36vw, 320px"
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                       draggable={false}
                       className="absolute inset-0 size-full object-cover"
@@ -365,7 +366,7 @@ export function HeroSection({
                     <img
                       {...lowerPhoto}
                       sizes="(min-width: 64rem) 36vw, 320px"
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                       draggable={false}
                       className="absolute inset-0 size-full object-cover"
@@ -500,4 +501,4 @@ export function HeroSection({
       </div>
     </>
   );
-}
+});
