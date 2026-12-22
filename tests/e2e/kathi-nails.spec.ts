@@ -63,7 +63,12 @@ for (const vp of VIEWPORTS) {
 
     test.beforeEach(async ({ page }) => {
       // Keep the suite independent of the external providers' scripts and network availability.
-      await page.route(/^https:\/\/www\.(google\.com\/maps\/embed\?|instagram\.com\/kathi_nails__\/embed\/)/, (route) =>
+      await page.route('**/api/instagram', (route) => route.fulfill({ json: { posts: [] } }));
+      await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#eddfe0"/></svg>',
+      }));
+      await page.route('https://www.instagram.com/kathi_nails__/embed/', (route) =>
         route.fulfill({ contentType: 'text/html', body: `<main>Vista externa</main>
           <script>parent.postMessage(JSON.stringify({type:'MEASURE',details:{height:innerWidth*2/3+180}}),'*')</script>` }),
       );
@@ -84,6 +89,13 @@ for (const vp of VIEWPORTS) {
       const map = section.getByRole('link', { name: 'Abrir Kathi Nails en Google Maps' });
       await expect(map).toBeVisible();
       await expect(map).toHaveAttribute('href', 'https://maps.app.goo.gl/k7H7ivi9zU12V43bA');
+      const tiles = section.locator('.leaflet-tile-loaded');
+      await expect(tiles.first()).toBeVisible();
+      await expect(section.locator('.studio-pin')).toBeVisible();
+      await section.getByRole('button', { name: 'Acercar mapa' }).click();
+      await expect(section.locator('img[src*="openstreetmap.org/18/"]').first()).toBeAttached();
+      await section.getByRole('button', { name: 'Centrar en el estudio' }).click();
+      await expect(section.locator('img[src*="openstreetmap.org/18/"]')).toHaveCount(0);
       await section.getByRole('link', { name: 'Ver perfil' }).scrollIntoViewIfNeeded();
       if (vp.isMobile) {
         await expect(section.locator('iframe')).toHaveCount(0);
@@ -97,16 +109,9 @@ for (const vp of VIEWPORTS) {
         const profile = section.locator('iframe[title*="Instagram"]');
         await expect(profile).toHaveCSS('opacity', '1');
         await expect(section.locator('iframe')).toHaveCount(1);
-        await section.getByRole('button', { name: 'Explorar mapa' }).click();
-        await expect(section.locator('iframe')).toHaveCount(2);
-        for (const frame of await section.locator('iframe').all()) {
-          await expect(frame.contentFrame().locator('main')).toHaveText('Vista externa');
-          const innerWidth = await frame.contentFrame().locator('main').evaluate(() => window.innerWidth);
-          const outerWidth = await frame.evaluate((el) => el.parentElement!.clientWidth);
-          expect(Math.abs(innerWidth - outerWidth)).toBeLessThanOrEqual(1);
-        }
-        await section.getByRole('button', { name: 'Volver al plano' }).click();
-        await expect(map).toBeVisible();
+        const innerWidth = await profile.contentFrame().locator('main').evaluate(() => window.innerWidth);
+        const outerWidth = await profile.evaluate((el) => el.parentElement!.clientWidth);
+        expect(Math.abs(innerWidth - outerWidth)).toBeLessThanOrEqual(1);
       }
       expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
@@ -122,10 +127,31 @@ for (const vp of VIEWPORTS) {
         await expect(photos).toHaveCount(6);
         expect(new Set(await photos.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).size).toBe(6);
         await photos.first().click({ trial: true });
-        await section.getByRole('button', { name: 'Explorar mapa' }).click();
-        await expect(section.locator('iframe[title*="Google Maps"]')).toBeVisible();
+        await expect(section.locator('.studio-pin')).toBeVisible();
       });
     }
+
+    test('fresh posts replace the previous feed without a page reload', async ({ page }) => {
+      let revision = 0;
+      await page.route('**/api/instagram', (route) => route.fulfill({
+        json: { posts: Array.from({ length: 6 }, (_, i) => ({
+          url: `https://www.instagram.com/p/test${revision}_${i}/`,
+          image: '/media/portfolio/encaje-negro-ojo-de-gato-rosa-480.webp',
+        })) },
+      }));
+      await gotoClean(page);
+      const section = page.locator('#ubicacion');
+      await section.scrollIntoViewIfNeeded();
+      await expect(section.locator('a[href*="/p/test0_"]')).toHaveCount(6);
+      revision++;
+      await page.evaluate(() => {
+        const now = Date.now() + 16 * 60_000;
+        Date.now = () => now;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect(section.locator('a[href*="/p/test1_"]')).toHaveCount(6);
+      await expect(section.locator('iframe')).toHaveCount(0);
+    });
 
     test('hero photography stays edge to edge as the headline fades out and back in', async ({ page }) => {
       const errors = await gotoClean(page);

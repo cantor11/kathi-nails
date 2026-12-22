@@ -60,9 +60,9 @@ export function PrivacyPage() {
             3. Mapa y publicaciones de Instagram
           </h2>
           <p className="mt-2">
-            Al acercarte al perfil de Instagram, tu navegador puede conectarse
-            con Meta para mostrar sus publicaciones. Si eliges «Explorar mapa»,
-            el mapa interactivo se carga desde Google. Estos servicios
+            Al acercarte a esta sección, tu navegador puede conectarse
+            con Meta para mostrar las publicaciones de Instagram y con
+            OpenStreetMap para cargar las calles del mapa. Estos servicios
             pueden recibir tu dirección IP y usar cookies. Si eliges «Cómo
             llegar», Google Maps se abre en otra pestaña y allí puedes elegir
             tu punto de partida.

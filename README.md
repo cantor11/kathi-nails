@@ -56,9 +56,13 @@ El repositorio está conectado a Vercel. Los pushes a ramas de trabajo generan v
 
 ## Ubicación e Instagram
 
-El plano utiliza [datos de OpenStreetMap](https://www.openstreetmap.org/copyright) y se centra en el punto de la ficha de Google Maps. Si cambia la sede, actualiza el plano, los enlaces de `src/config/brand.ts` y los datos estructurados de `index.html`.
+El mapa interactivo usa Leaflet y [datos de OpenStreetMap](https://www.openstreetmap.org/copyright). Con ahorro de datos o si las calles no cargan, muestra un plano local con zoom limitado. Si cambia la sede, actualiza el plano, las coordenadas y los enlaces de `src/config/brand.ts` y los datos estructurados de `index.html`.
 
-El perfil público de Instagram se carga al acercarse a la sección. Si el navegador no puede mostrarlo, hay seis publicaciones de respaldo con fotos del portafolio. Para renovar esa selección, cambia los códigos de publicación y los identificadores de foto en `src/components/StudioLinks.tsx`.
+La sección consulta `/api/instagram` al acercarse y cada 15 minutos mientras está a la vista. Vercel almacena las respuestas con fotos hasta 15 minutos. Si falta autorización, se vuelve a cargar el perfil público de Instagram, cuyo contenido y tiempos de actualización controla Meta. Si el perfil no se puede mostrar, la selección local de seis enlaces en `src/components/StudioLinks.tsx` permanece fija.
+
+Para mostrar las publicaciones recientes en la cuadrícula propia, usa una cuenta profesional de Instagram y una app de Meta con Instagram Login. Autoriza `instagram_business_basic` para `@kathi_nails__` y configura un token de larga duración en `INSTAGRAM_ACCESS_TOKEN` en el entorno de producción de Vercel. Vuelve a desplegar y comprueba que `/api/instagram` devuelve enlaces y fotos. Renueva la credencial antes de que caduque. Nunca la incluyas en Git ni en las variables `VITE_*`. Si cambia el usuario, actualiza también la comprobación de cuenta en `api/instagram.js`.
+
+Ejecuta `node --test tests/instagram.test.js` para probar la función con respuestas simuladas. Para ejecutar la función en local usa `vercel dev`. La vista previa de Vite solo sirve el frontend.
 
 ## Derechos de autor
 
