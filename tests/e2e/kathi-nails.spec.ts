@@ -60,6 +60,29 @@ for (const vp of VIEWPORTS) {
       deviceScaleFactor: vp.isMobile ? 2 : 1,
     });
 
+    test('hero photography stays edge to edge as the headline fades out and back in', async ({ page }) => {
+      const errors = await gotoClean(page);
+      const hero = page.locator('#inicio');
+      const stage = hero.locator('section > .grid');
+      const text = page.locator('#hero-heading').locator('../..');
+      const opacity = () => text.evaluate((el) => Number(getComputedStyle(el).opacity));
+      const distance = await hero.evaluate((el) => el.offsetHeight - innerHeight);
+      const contentWidth = await page.evaluate(() => document.documentElement.clientWidth);
+      expect(distance).toBeGreaterThan(0);
+      await page.waitForTimeout(1250);
+
+      for (const fraction of [0.5, 1, 0]) {
+        await page.evaluate((y) => window.scrollTo(0, y), distance * fraction);
+        await expect.poll(opacity).toBeCloseTo(1 - fraction, 1);
+        const bounds = await stage.boundingBox();
+        expect(bounds!.x).toBeCloseTo(0, 0);
+        expect(bounds!.width).toBeCloseTo(contentWidth, 0);
+        expect(bounds!.height).toBeCloseTo(vp.height, 0);
+        expect(Math.abs(bounds!.y)).toBeLessThan(1);
+      }
+      expect(errors).toEqual([]);
+    });
+
     test('no console errors, no overflow, images ok, services present, screenshots', async ({ page }) => {
       test.setTimeout(240_000);
       const errors = await gotoClean(page);

@@ -69,16 +69,13 @@ export const HeroSection = memo(function HeroSection({
     target: trackRef,
     offset: ['start start', 'end end'],
   });
-  const { progress, isCoarsePointer } = useScrollSpring(scrollYProgress, {
+  const { progress } = useScrollSpring(scrollYProgress, {
     stiffness: 140,
     damping: 28,
   });
 
-  const frameScale = useTransform(progress, [0, 1], [1, 0.88]);
-  const frameRadius = useTransform(progress, [0, 1], ['0px', '36px']);
-  const frameY = useTransform(progress, [0, 1], [0, 18]);
-  const mainScale = useTransform(progress, [0, 1], [1, 1.18]);
-  const mainY = useTransform(progress, [0, 1], [0, -54]);
+  const mainScale = useTransform(progress, [0, 1], [1, 1.06]);
+  const mainY = useTransform(progress, [0, 1], [0, -36]);
   const upperX = useTransform(progress, [0, 1], [0, 24]);
   const upperY = useTransform(progress, [0, 1], [0, -72]);
   const lowerX = useTransform(progress, [0, 1], [0, -18]);
@@ -246,7 +243,7 @@ export const HeroSection = memo(function HeroSection({
       <div
         ref={trackRef}
         id="inicio"
-        className={`relative bg-[#F7E4E9] ${
+        className={`relative bg-[#381A27] ${
           reduceMotion ? 'h-auto' : 'h-[140svh] lg:h-[126svh]'
         }`}
       >
@@ -256,21 +253,7 @@ export const HeroSection = memo(function HeroSection({
             reduceMotion ? 'relative' : 'sticky'
           }`}
         >
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_54%_68%,#E7A9BA66,transparent_72%)]"
-          />
-
-          <motion.div
-            className="absolute inset-0 isolate grid overflow-hidden bg-[#381A27] shadow-[0_32px_90px_-24px_rgba(56,26,39,0.55)] lg:grid-cols-[66%_34%]"
-            style={
-              reduceMotion
-                ? undefined
-                : isCoarsePointer
-                  ? { scale: frameScale, y: frameY }
-                  : { scale: frameScale, borderRadius: frameRadius, y: frameY }
-            }
-          >
+          <div className="absolute inset-0 isolate grid overflow-hidden lg:grid-cols-[66%_34%]">
             {/* Primary Nail Photography Stage + Optical 2.2x Relief Magnifier Loupe */}
             <div
               ref={panelRef}
@@ -385,7 +368,7 @@ export const HeroSection = memo(function HeroSection({
                 />
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Editorial Cover Masthead & Primary Actions */}
           <motion.div
@@ -459,7 +442,7 @@ export const HeroSection = memo(function HeroSection({
               </motion.div>
 
               <motion.p
-                className="pointer-events-none absolute inset-x-0 bottom-2 z-20 px-4 text-center text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-[#552438] sm:text-xs"
+                className="pointer-events-none absolute inset-x-0 bottom-2 z-20 px-4 text-center text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-[#F8CDD5] sm:text-xs"
                 style={{ y: captionY, opacity: captionOpacity }}
               >
                 Artesanal · Cali, Colombia
