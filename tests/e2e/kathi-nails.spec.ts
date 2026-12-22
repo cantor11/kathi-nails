@@ -66,7 +66,9 @@ for (const vp of VIEWPORTS) {
       const stage = hero.locator('section > .grid');
       const text = page.locator('#hero-heading').locator('../..');
       const opacity = () => text.evaluate((el) => Number(getComputedStyle(el).opacity));
-      const distance = await hero.evaluate((el) => el.offsetHeight - innerHeight);
+      const distance = vp.isMobile
+        ? vp.height * 0.56
+        : await hero.evaluate((el) => el.offsetHeight - innerHeight);
       const contentWidth = await page.evaluate(() => document.documentElement.clientWidth);
       expect(distance).toBeGreaterThan(0);
       await page.waitForTimeout(1250);
@@ -78,10 +80,55 @@ for (const vp of VIEWPORTS) {
         expect(bounds!.x).toBeCloseTo(0, 0);
         expect(bounds!.width).toBeCloseTo(contentWidth, 0);
         expect(bounds!.height).toBeCloseTo(vp.height, 0);
-        expect(Math.abs(bounds!.y)).toBeLessThan(1);
+        const expectedTop = vp.isMobile ? -Math.round(distance * fraction) : 0;
+        expect(Math.abs(bounds!.y - expectedTop)).toBeLessThan(1);
       }
       expect(errors).toEqual([]);
     });
+
+    if (vp.isMobile) {
+      test('touch scroll moves the cover immediately and fades the text smoothly in both directions', async ({ page }) => {
+        const errors = await gotoClean(page);
+        await page.waitForTimeout(1250);
+        const read = () => page.evaluate(() => {
+          const title = document.querySelector('#hero-heading')!;
+          const photo = document.querySelector('#inicio img')!.getBoundingClientRect();
+          return {
+            y: window.scrollY,
+            title: title.getBoundingClientRect().top,
+            photo: photo.top + photo.height / 2,
+            opacity: Number(getComputedStyle(title.parentElement!.parentElement!).opacity),
+          };
+        });
+        const start = await read();
+        const client = await page.context().newCDPSession(page);
+        const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) =>
+          client.send('Input.dispatchTouchEvent', {
+            type, touchPoints: type === 'touchEnd' ? [] : [{ x: 160, y, id: 1 }],
+          });
+        await touch('touchStart', 640);
+        for (const y of [570, 410, 270, 125, 410, 570]) {
+          await touch('touchMove', y);
+          await expect.poll(async () => {
+            const current = await read();
+            return Math.abs(current.y - (640 - y));
+          }).toBeLessThan(30);
+          const current = await read();
+          expect(start.title - current.title).toBeCloseTo(current.y, 0);
+          expect(start.photo - current.photo).toBeGreaterThan(current.y * 0.65);
+          expect(start.photo - current.photo).toBeLessThan(current.y * 0.95);
+          if (y === 570) expect(current.opacity).toBeGreaterThan(0.92);
+          if (y === 410) {
+            expect(current.opacity).toBeGreaterThan(0.4);
+            expect(current.opacity).toBeLessThan(0.65);
+          }
+          if (y === 270) expect(current.opacity).toBeLessThan(0.15);
+          if (y === 125) expect(current.opacity).toBe(0);
+        }
+        await touch('touchEnd', 0);
+        expect(errors).toEqual([]);
+      });
+    }
 
     test('no console errors, no overflow, images ok, services present, screenshots', async ({ page }) => {
       test.setTimeout(240_000);

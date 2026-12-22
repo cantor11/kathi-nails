@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { ZoomIn } from 'lucide-react';
 import {
+  easeInOut,
   motion,
   useMotionValue,
   useScroll,
@@ -48,6 +49,8 @@ const LOUPE_DIAMETER = 152;
 const LOUPE_RADIUS = LOUPE_DIAMETER / 2;
 const LOUPE_ZOOM = 2.2;
 const LOUPE_FORMAT = '(min-width: 64rem) and (any-hover: hover)';
+const TOUCH_COVER = '(pointer: coarse) and (max-width: 63.999rem)';
+const TOUCH_FADE_END = 0.56;
 
 const marqueeTop = 'Acrílicas con relieve · Builder Gel · Press On · Base Ruber · ';
 const marqueeBottom =
@@ -64,16 +67,29 @@ export const HeroSection = memo(function HeroSection({
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const reduceMotion = useMotionReduced();
   const [loupeImage, setLoupeImage] = useState(centerpiece?.src ?? '');
+  const [touchCover, setTouchCover] = useState(() => window.matchMedia(TOUCH_COVER).matches);
 
+  useEffect(() => {
+    const media = window.matchMedia(TOUCH_COVER);
+    const update = () => setTouchCover(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  const pinned = !touchCover && !reduceMotion;
   const { scrollYProgress } = useScroll({
     target: trackRef,
-    offset: ['start start', 'end end'],
+    offset: ['start start', pinned ? 'end end' : 'end start'],
   });
   const { progress } = useScrollSpring(scrollYProgress, {
     stiffness: 140,
     damping: 28,
   });
 
+  const touchPhoto = useTransform(scrollYProgress, [0, 1], [
+    'translateY(0%) scale(1)',
+    'translateY(16%) scale(1.045)',
+  ]);
   const mainScale = useTransform(progress, [0, 1], [1, 1.06]);
   const mainY = useTransform(progress, [0, 1], [0, -36]);
   const upperX = useTransform(progress, [0, 1], [0, 24]);
@@ -81,12 +97,18 @@ export const HeroSection = memo(function HeroSection({
   const lowerX = useTransform(progress, [0, 1], [0, -18]);
   const lowerY = useTransform(progress, [0, 1], [0, 64]);
   const foregroundY = useTransform(progress, [0, 1], [0, -84]);
-  const foregroundOpacity = useTransform(progress, [0, 1], [1, 0]);
-  const foregroundVisibility = useTransform(() =>
-    progress.get() >= 0.99 ? 'hidden' : 'visible',
+  const foregroundOpacity = useTransform(
+    progress,
+    touchCover ? [0, TOUCH_FADE_END, 1] : [0, 1],
+    touchCover ? [1, 0, 0] : [1, 0],
+    touchCover ? { ease: [easeInOut, easeInOut] } : undefined,
   );
-  const indicatorOpacity = useTransform(progress, [0, 0.28], [1, 0]);
-  const captionOpacity = useTransform(progress, [0.55, 0.95], [0, 1]);
+  const foregroundVisibility = useTransform(() =>
+    progress.get() >= (touchCover ? TOUCH_FADE_END : 0.99) ? 'hidden' : 'visible',
+  );
+  const shadeOpacity = useTransform(progress, [0, 0.18, 0.62, 1], [1, 1, 0.62, 0.62]);
+  const indicatorOpacity = useTransform(progress, [0, 0.28, 1], [1, 0, 0]);
+  const captionOpacity = useTransform(progress, [0, 0.55, 0.95, 1], [0, 0, 1, 1]);
   const captionY = useTransform(progress, [0.55, 0.95], [10, 0]);
 
   const loupeTargetX = useMotionValue(0);
@@ -244,13 +266,14 @@ export const HeroSection = memo(function HeroSection({
         ref={trackRef}
         id="inicio"
         className={`relative bg-[#381A27] ${
-          reduceMotion ? 'h-auto' : 'h-[140svh] lg:h-[126svh]'
+          pinned ? 'h-[140svh] lg:h-[126svh]' : 'h-auto'
         }`}
       >
         <section
+          key={pinned ? 'pinned' : 'flow'}
           aria-labelledby="hero-heading"
           className={`top-0 isolate h-svh min-h-svh w-full overflow-hidden ${
-            reduceMotion ? 'relative' : 'sticky'
+            pinned ? 'sticky' : 'relative'
           }`}
         >
           <div className="absolute inset-0 isolate grid overflow-hidden lg:grid-cols-[66%_34%]">
@@ -265,7 +288,13 @@ export const HeroSection = memo(function HeroSection({
             >
               <motion.div
                 className="pointer-events-none absolute inset-x-0 -inset-y-14"
-                style={reduceMotion ? undefined : { scale: mainScale, y: mainY }}
+                style={
+                  reduceMotion
+                    ? undefined
+                    : touchCover
+                      ? { transform: touchPhoto }
+                      : { scale: mainScale, y: mainY }
+                }
               >
                 {centerpiece && (
                   <img
@@ -291,8 +320,9 @@ export const HeroSection = memo(function HeroSection({
                 )}
               </motion.div>
 
-              <div
+              <motion.div
                 aria-hidden="true"
+                style={touchCover && !reduceMotion ? { opacity: shadeOpacity } : undefined}
                 className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#200D1700_24%,#29121D26_42%,#29121DB8_66%,#29121DF5_90%)] lg:bg-[linear-gradient(180deg,#200D173B,transparent_24%,transparent_39%,#29121D8C_67%,#29121DEA)]"
               />
 
@@ -377,7 +407,7 @@ export const HeroSection = memo(function HeroSection({
               reduceMotion
                 ? undefined
                 : {
-                    y: foregroundY,
+                    y: touchCover ? undefined : foregroundY,
                     opacity: foregroundOpacity,
                     visibility: foregroundVisibility,
                   }
