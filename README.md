@@ -54,6 +54,12 @@ npx playwright test
 
 El repositorio está conectado a Vercel. Los pushes a ramas de trabajo generan vistas previas. La configuración de rutas y cabeceras está en [vercel.json](vercel.json).
 
+## Ubicación e Instagram
+
+El plano utiliza [datos de OpenStreetMap](https://www.openstreetmap.org/copyright) y se centra en el punto de la ficha de Google Maps. Si cambia la sede, actualiza el plano, los enlaces de `src/config/brand.ts` y los datos estructurados de `index.html`.
+
+El perfil público de Instagram se carga al acercarse a la sección. Si el navegador no puede mostrarlo, hay seis publicaciones de respaldo con fotos del portafolio. Para renovar esa selección, cambia los códigos de publicación y los identificadores de foto en `src/components/StudioLinks.tsx`.
+
 ## Derechos de autor
 
 Todos los derechos reservados sobre el contenido original del proyecto. Las dependencias y los recursos de terceros conservan sus licencias y condiciones. [Aviso completo](LICENSE)

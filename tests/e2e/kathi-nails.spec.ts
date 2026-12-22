@@ -64,11 +64,12 @@ for (const vp of VIEWPORTS) {
     test.beforeEach(async ({ page }) => {
       // Keep the suite independent of the external providers' scripts and network availability.
       await page.route(/^https:\/\/www\.(google\.com\/maps\/embed\?|instagram\.com\/kathi_nails__\/embed\/)/, (route) =>
-        route.fulfill({ contentType: 'text/html', body: '<main>Vista externa</main>' }),
+        route.fulfill({ contentType: 'text/html', body: `<main>Vista externa</main>
+          <script>parent.postMessage(JSON.stringify({type:'MEASURE',details:{height:innerWidth*2/3+180}}),'*')</script>` }),
       );
     });
 
-    test('studio directions and public Instagram load only when approaching the section', async ({ page }) => {
+    test('studio directions, profile and local previews work across screen densities', async ({ page }) => {
       await gotoClean(page);
       const section = page.locator('#ubicacion');
       await expect(section.locator('iframe')).toHaveCount(0);
@@ -80,13 +81,51 @@ for (const vp of VIEWPORTS) {
       expect(route.searchParams.get('destination')).toBe('3.4028802,-76.5104369');
       expect(route.searchParams.has('origin')).toBe(false);
       await expect(section.getByRole('link', { name: 'Ver perfil' })).toHaveAttribute('href', 'https://www.instagram.com/kathi_nails__/');
-      await section.locator('a').last().scrollIntoViewIfNeeded();
-      await expect(section.locator('iframe')).toHaveCount(2);
-      for (const frame of await section.locator('iframe').all()) {
-        await expect(frame.contentFrame().locator('main')).toHaveText('Vista externa');
+      const map = section.getByRole('link', { name: 'Abrir Kathi Nails en Google Maps' });
+      await expect(map).toBeVisible();
+      await expect(map).toHaveAttribute('href', 'https://maps.app.goo.gl/k7H7ivi9zU12V43bA');
+      await section.getByRole('link', { name: 'Ver perfil' }).scrollIntoViewIfNeeded();
+      if (vp.isMobile) {
+        await expect(section.locator('iframe')).toHaveCount(0);
+        const posts = section.locator('a[href*="instagram.com/p/"] img');
+        await expect(posts).toHaveCount(6);
+        await expect.poll(() => posts.evaluateAll((images) => images.every((img) =>
+          (img as HTMLImageElement).naturalWidth > 0 && img.clientWidth > 100,
+        ))).toBe(true);
+        await expect(map).toContainText('Abrir en Maps');
+      } else {
+        const profile = section.locator('iframe[title*="Instagram"]');
+        await expect(profile).toHaveCSS('opacity', '1');
+        await expect(section.locator('iframe')).toHaveCount(1);
+        await section.getByRole('button', { name: 'Explorar mapa' }).click();
+        await expect(section.locator('iframe')).toHaveCount(2);
+        for (const frame of await section.locator('iframe').all()) {
+          await expect(frame.contentFrame().locator('main')).toHaveText('Vista externa');
+          const innerWidth = await frame.contentFrame().locator('main').evaluate(() => window.innerWidth);
+          const outerWidth = await frame.evaluate((el) => el.parentElement!.clientWidth);
+          expect(Math.abs(innerWidth - outerWidth)).toBeLessThanOrEqual(1);
+        }
+        await section.getByRole('button', { name: 'Volver al plano' }).click();
+        await expect(map).toBeVisible();
       }
       expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
+
+    if (!vp.isMobile) {
+      test('an unavailable profile leaves six linked photos and a working map', async ({ page }) => {
+        await page.route('https://www.instagram.com/kathi_nails__/embed/', (route) => route.abort());
+        await gotoClean(page);
+        const section = page.locator('#ubicacion');
+        await section.scrollIntoViewIfNeeded();
+        await expect(section.locator('iframe[title*="Instagram"]')).toHaveCSS('opacity', '0');
+        const photos = section.locator('a[href*="instagram.com/p/"]');
+        await expect(photos).toHaveCount(6);
+        expect(new Set(await photos.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).size).toBe(6);
+        await photos.first().click({ trial: true });
+        await section.getByRole('button', { name: 'Explorar mapa' }).click();
+        await expect(section.locator('iframe[title*="Google Maps"]')).toBeVisible();
+      });
+    }
 
     test('hero photography stays edge to edge as the headline fades out and back in', async ({ page }) => {
       const errors = await gotoClean(page);
@@ -148,10 +187,7 @@ for (const vp of VIEWPORTS) {
         const section = page.locator('#ubicacion');
         await section.scrollIntoViewIfNeeded();
         await expect(section.locator('iframe')).toHaveCount(0);
-        await section.getByRole('button', { name: 'Mostrar mapa' }).click();
-        await expect(section.locator('iframe')).toHaveCount(1);
-        await section.getByRole('button', { name: 'Mostrar publicaciones' }).click();
-        await expect(section.locator('iframe')).toHaveCount(2);
+        await expect(section.locator('a[href*="instagram.com/p/"]')).toHaveCount(6);
       });
 
       test('chapter depth and both portfolio rows ease to a stop', async ({ page }) => {
