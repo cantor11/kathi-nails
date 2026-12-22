@@ -7,6 +7,7 @@ import {
 } from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
+import { StudioLinks } from './StudioLinks';
 import { BRAND } from '@/config/brand';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
@@ -225,12 +226,10 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
                 </button>
               </Magnetic>
               <a
-                href={BRAND.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#ubicacion"
                 className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-[#F1BDC9] underline decoration-[#E5A6B7] underline-offset-4 hover:text-[#FFF7FA] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
               >
-                Ver zona en Google Maps
+                Ver ubicación del estudio
               </a>
             </div>
           </div>
@@ -262,6 +261,8 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
             ))}
           </ul>
         </div>
+
+        <StudioLinks />
       </div>
     </section>
   );

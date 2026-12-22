@@ -46,8 +46,8 @@ export function TermsPage() {
             2. Citas, cambios y puntualidad
           </h2>
           <p className="mt-2">
-            La dirección exacta del estudio privado en Cali se comparte al
-            confirmar la cita. Si necesitas reprogramar, agradecemos avisar con
+            El estudio atiende con cita previa en {BRAND.address}.
+            Si necesitas reprogramar, agradecemos avisar con
             anticipación por WhatsApp para reasignar tu espacio.
           </p>
         </section>

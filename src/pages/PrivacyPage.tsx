@@ -57,7 +57,20 @@ export function PrivacyPage() {
 
         <section>
           <h2 className="font-display text-2xl font-semibold text-[#381A27]">
-            3. Derechos del titular
+            3. Mapa y publicaciones de Instagram
+          </h2>
+          <p className="mt-2">
+            Al acercarte al mapa y al perfil de Instagram, tu navegador se
+            conecta con Google y Meta para mostrar ese contenido. Estos servicios
+            pueden recibir tu dirección IP y usar cookies. Si eliges «Cómo
+            llegar», Google Maps se abre en otra pestaña y allí puedes elegir
+            tu punto de partida.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-2xl font-semibold text-[#381A27]">
+            4. Derechos del titular
           </h2>
           <p className="mt-2">
             Puedes conocer, actualizar, rectificar o solicitar la supresión de

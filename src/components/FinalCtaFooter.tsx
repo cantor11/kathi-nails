@@ -237,7 +237,7 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
                 className="h-11 w-auto max-w-full"
               />
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#EDC3D0]">
-                {BRAND.locationCopy}
+                {BRAND.address}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-x-5">
                 <a
@@ -246,7 +246,7 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
                   rel="noopener noreferrer"
                   className={textLink}
                 >
-                  Ver zona en Google Maps
+                  Ver estudio en Google Maps
                 </a>
                 <a href={`mailto:${BRAND.email}`} className={textLink}>
                   <span className="[overflow-wrap:anywhere]">{BRAND.email}</span>

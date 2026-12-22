@@ -61,6 +61,33 @@ for (const vp of VIEWPORTS) {
       deviceScaleFactor: vp.isMobile ? 2 : 1,
     });
 
+    test.beforeEach(async ({ page }) => {
+      // Keep the suite independent of the external providers' scripts and network availability.
+      await page.route(/^https:\/\/www\.(google\.com\/maps\/embed\?|instagram\.com\/kathi_nails__\/embed\/)/, (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<main>Vista externa</main>' }),
+      );
+    });
+
+    test('studio directions and public Instagram load only when approaching the section', async ({ page }) => {
+      await gotoClean(page);
+      const section = page.locator('#ubicacion');
+      await expect(section.locator('iframe')).toHaveCount(0);
+      await page.locator('a[href="#ubicacion"]').click();
+      await expect(section).toBeInViewport();
+      await expect(section).toContainText('Cra. 44A #47-06, tercer piso');
+      const route = new URL((await section.getByRole('link', { name: 'Cómo llegar' }).getAttribute('href'))!);
+      expect(route.origin + route.pathname).toBe('https://www.google.com/maps/dir/');
+      expect(route.searchParams.get('destination')).toBe('3.4028802,-76.5104369');
+      expect(route.searchParams.has('origin')).toBe(false);
+      await expect(section.getByRole('link', { name: 'Ver perfil' })).toHaveAttribute('href', 'https://www.instagram.com/kathi_nails__/');
+      await section.locator('a').last().scrollIntoViewIfNeeded();
+      await expect(section.locator('iframe')).toHaveCount(2);
+      for (const frame of await section.locator('iframe').all()) {
+        await expect(frame.contentFrame().locator('main')).toHaveText('Vista externa');
+      }
+      expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    });
+
     test('hero photography stays edge to edge as the headline fades out and back in', async ({ page }) => {
       const errors = await gotoClean(page);
       const hero = page.locator('#inicio');
@@ -118,6 +145,13 @@ for (const vp of VIEWPORTS) {
         )).toEqual([]);
         await page.locator('#probador-3d').evaluate((el) => el.scrollIntoView());
         await expect(page.locator('#probador-3d canvas')).toBeVisible({ timeout: 10000 });
+        const section = page.locator('#ubicacion');
+        await section.scrollIntoViewIfNeeded();
+        await expect(section.locator('iframe')).toHaveCount(0);
+        await section.getByRole('button', { name: 'Mostrar mapa' }).click();
+        await expect(section.locator('iframe')).toHaveCount(1);
+        await section.getByRole('button', { name: 'Mostrar publicaciones' }).click();
+        await expect(section.locator('iframe')).toHaveCount(2);
       });
 
       test('chapter depth and both portfolio rows ease to a stop', async ({ page }) => {
