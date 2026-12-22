@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
 import { useScrollReveals } from '../lib/scrollReveals';
+import { useMotionReduced } from '../lib/motionPreference';
+import { saveData } from '../lib/pageMedia';
 import { useSmoothScroll } from '../lib/smoothScroll';
 import { initGlobalSfx } from '../lib/soundFx';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
@@ -35,6 +37,11 @@ export function HomePage() {
   });
 
   const [bookingOpen, setBookingOpen] = useState(false);
+  const reduced = useMotionReduced();
+  const [showCurtain, setShowCurtain] = useState(!reduced);
+  const [studioPrepared, setStudioPrepared] = useState(saveData);
+  const markStudioPrepared = useCallback(() => setStudioPrepared(true), []);
+  const finishIntro = useCallback(() => setShowCurtain(false), []);
   const [bookingMounted, setBookingMounted] = useState(false);
   const [bookingPreset, setBookingPreset] = useState<BookingPreset | null>(null);
 
@@ -47,28 +54,32 @@ export function HomePage() {
   const closeBooking = useCallback(() => setBookingOpen(false), []);
 
   return (
-    <div className="min-h-dvh bg-[#F7E4E9] text-[#381A27]">
-      <IntroCurtain />
-      <Navbar onOpenBooking={openBooking} />
-      <main>
-        <HeroSection onOpenBooking={openBooking} />
-        <HorizontalAtelierTrack onOpenBooking={openBooking} />
-        <PortfolioGallery onOpenBooking={openBooking} />
-        <ServicesShowcase onOpenBooking={openBooking} />
-        <NailStudioSection />
-        <StudioAndDomicilio onOpenBooking={openBooking} />
-      </main>
-      <FinalCtaFooter onOpenBooking={openBooking} />
-      <MobileStickyDock onOpenBooking={openBooking} />
-      {bookingMounted && (
-        <Suspense fallback={null}>
-          <BookingDrawer
-            open={bookingOpen}
-            preset={bookingPreset}
-            onClose={closeBooking}
-          />
-        </Suspense>
+    <>
+      {showCurtain && !reduced && (
+        <IntroCurtain studioPrepared={studioPrepared} onFinished={finishIntro} />
       )}
-    </div>
+      <div inert={showCurtain && !reduced} className="min-h-dvh bg-[#F7E4E9] text-[#381A27]">
+        <Navbar onOpenBooking={openBooking} />
+        <main>
+          <HeroSection onOpenBooking={openBooking} />
+          <HorizontalAtelierTrack onOpenBooking={openBooking} />
+          <PortfolioGallery onOpenBooking={openBooking} />
+          <ServicesShowcase onOpenBooking={openBooking} />
+          <NailStudioSection onPrepared={markStudioPrepared} />
+          <StudioAndDomicilio onOpenBooking={openBooking} />
+        </main>
+        <FinalCtaFooter onOpenBooking={openBooking} />
+        <MobileStickyDock onOpenBooking={openBooking} />
+        {bookingMounted && (
+          <Suspense fallback={null}>
+            <BookingDrawer
+              open={bookingOpen}
+              preset={bookingPreset}
+              onClose={closeBooking}
+            />
+          </Suspense>
+        )}
+      </div>
+    </>
   );
 }

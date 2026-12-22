@@ -660,7 +660,7 @@ function mountStudio(
       if (
         !disposed &&
         !frame &&
-        visible &&
+        (visible || firstRender) &&
         pageVisible &&
         sized &&
         previous &&
@@ -674,7 +674,7 @@ function mountStudio(
       frame = 0;
       if (
         disposed ||
-        !visible ||
+        (!visible && !firstRender) ||
         !pageVisible ||
         !sized ||
         !previous ||
@@ -889,11 +889,16 @@ function mountStudio(
   }
 }
 
-export function NailStudio3D(props: PropsWithChildren<NailStudio3DProps>) {
+export function NailStudio3D(props: PropsWithChildren<NailStudio3DProps & { onPrepared: () => void }>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const studioRef = useRef<Studio | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [ready, setReady] = useState(false);
+  const { onPrepared } = props;
+
+  useEffect(() => {
+    if (ready || unavailable) onPrepared();
+  }, [ready, unavailable, onPrepared]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

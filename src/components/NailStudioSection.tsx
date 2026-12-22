@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { preload } from 'react-dom';
 import { Hand, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { playSfx } from '@/lib/soundFx';
+import { saveData } from '@/lib/pageMedia';
 import { MaskedSplitText } from './ui/kinetic-text';
 import {
-  HAND_MODEL_URL,
   HAND_POSE_LABELS,
   NAIL_COLORS,
   NAIL_FINISH_LABELS,
@@ -50,14 +49,20 @@ const optionFocusClass =
 const viewButtonClass =
   'inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#FFF4F7] transition-colors hover:bg-[#FAE5ED]/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FFF4F7] disabled:cursor-default disabled:text-[#B99AA7] disabled:hover:bg-transparent';
 
+type StageProps = { onPrepared: () => void };
+
 class StageErrorBoundary extends React.Component<
-  React.PropsWithChildren,
+  React.PropsWithChildren<StageProps>,
   { failed: boolean }
 > {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onPrepared();
   }
 
   render() {
@@ -134,11 +139,11 @@ function ChoiceGroup<Id extends string>({
   );
 }
 
-export const NailStudioSection = React.memo(function NailStudioSection() {
+export const NailStudioSection = React.memo(function NailStudioSection({ onPrepared }: StageProps) {
   const lightId = React.useId();
   const stageRef = React.useRef<HTMLDivElement>(null);
 
-  const [stageReady, setStageReady] = React.useState(false);
+  const [stageReady, setStageReady] = React.useState(!saveData);
   const [pose, setPose] = React.useState<HandPoseId>('showcase');
   const [shape, setShape] = React.useState<NailShapeId>('almond');
   const [length, setLength] = React.useState<NailLengthId>('medium');
@@ -149,6 +154,7 @@ export const NailStudioSection = React.memo(function NailStudioSection() {
   const [resetSignal, setResetSignal] = React.useState(0);
 
   React.useEffect(() => {
+    if (!saveData) return;
     const node = stageRef.current;
 
     if (!node || typeof IntersectionObserver === 'undefined') {
@@ -160,7 +166,6 @@ export const NailStudioSection = React.memo(function NailStudioSection() {
       ([entry]) => {
         if (!entry?.isIntersecting) return;
 
-        preload(HAND_MODEL_URL, { as: 'fetch', crossOrigin: 'anonymous' });
         setStageReady(true);
         observer.disconnect();
       },
@@ -222,10 +227,11 @@ export const NailStudioSection = React.memo(function NailStudioSection() {
               aria-label="Vista interactiva de la mano en 3D"
               className="relative isolate h-[380px] touch-none overflow-hidden rounded-2xl border border-[#E7A9BA]/28 bg-[#391725] bg-[radial-gradient(ellipse_at_50%_36%,#6D364B_0%,#391725_58%,#1C0A13_100%)] sm:h-[440px] lg:h-[450px] xl:h-[480px]"
             >
-              <StageErrorBoundary>
+              <StageErrorBoundary onPrepared={onPrepared}>
                 {stageReady && (
                   <React.Suspense fallback={stageLoader}>
                     <NailStudio3D
+                      onPrepared={onPrepared}
                       shape={shape}
                       length={length}
                       finish={finish}

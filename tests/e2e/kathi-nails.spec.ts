@@ -31,6 +31,7 @@ async function gotoClean(page: Page, path = '/') {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   await page.goto(path, { waitUntil: 'load' });
   await page.locator('main').waitFor({ state: 'attached' });
+  await page.locator('[data-curtain]').waitFor({ state: 'detached', timeout: 12_000 });
   return errors;
 }
 
@@ -71,7 +72,6 @@ for (const vp of VIEWPORTS) {
         : await hero.evaluate((el) => el.offsetHeight - innerHeight);
       const contentWidth = await page.evaluate(() => document.documentElement.clientWidth);
       expect(distance).toBeGreaterThan(0);
-      await page.waitForTimeout(1250);
 
       for (const fraction of [0.5, 1, 0]) {
         await page.evaluate((y) => window.scrollTo(0, y), distance * fraction);
@@ -87,9 +87,70 @@ for (const vp of VIEWPORTS) {
     });
 
     if (vp.isMobile) {
+      test('curtain waits for the hand, then releases the page with the preview ready', async ({ page }) => {
+        let release!: () => void;
+        const hold = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/models/hand-right.glb', async (route) => {
+          await hold;
+          await route.continue();
+        });
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        const curtain = page.locator('[data-curtain]');
+        await expect(curtain.getByRole('button', { name: 'Entrar ahora' })).toBeVisible();
+        await expect(curtain).toHaveAttribute('data-curtain', 'loading');
+        await expect(page.locator('main').locator('..')).toHaveAttribute('inert', '');
+        release();
+        await expect(curtain).toHaveCount(0, { timeout: 8000 });
+        await expect(page.locator('#probador-3d canvas')).toBeAttached();
+        await expect(page.locator('#probador-3d [role="status"]')).toHaveCount(0);
+        await expect(page.locator('main').locator('..')).not.toHaveAttribute('inert', '');
+      });
+
+      test('data saver keeps the 3D module and reels off the initial network path', async ({ page }) => {
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+        });
+        const requests: string[] = [];
+        page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+        await gotoClean(page);
+        expect(requests.filter((path) =>
+          /\/three-.*\.js$|\/models\/|\/media\/reels\//.test(path),
+        )).toEqual([]);
+        await page.locator('#probador-3d').evaluate((el) => el.scrollIntoView());
+        await expect(page.locator('#probador-3d canvas')).toBeVisible({ timeout: 10000 });
+      });
+
+      test('chapter depth and both portfolio rows ease to a stop', async ({ page }) => {
+        const errors = await gotoClean(page);
+        for (const selector of ['#historia article', '#galeria .overflow-clip > div']) {
+          const samples = await page.evaluate(async (selector) => {
+            const deck = selector.startsWith('#historia');
+            const targets = Array.from(document.querySelectorAll(selector)).slice(0, deck ? 1 : 2);
+            const sample = () => targets.map((node) => {
+              const transform = new DOMMatrixReadOnly(getComputedStyle(node).transform);
+              return deck ? transform.a : transform.e;
+            });
+            const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+            window.scrollBy(0, targets[0].getBoundingClientRect().top + (deck ? 30 : -430));
+            await wait(950);
+            const start = sample();
+            window.scrollBy(0, 150);
+            await wait(75);
+            const moving = sample();
+            await wait(800);
+            const settled = sample();
+            return start.map((value, i) => (moving[i] - value) / (settled[i] - value));
+          }, selector);
+          for (const fraction of samples) {
+            expect(fraction).toBeGreaterThan(0);
+            expect(fraction).toBeLessThan(0.99);
+          }
+        }
+        expect(errors).toEqual([]);
+      });
+
       test('touch scroll moves the cover immediately and fades the text smoothly in both directions', async ({ page }) => {
         const errors = await gotoClean(page);
-        await page.waitForTimeout(1250);
         const read = () => page.evaluate(() => {
           const title = document.querySelector('#hero-heading')!;
           const photo = document.querySelector('#inicio img')!.getBoundingClientRect();
@@ -134,15 +195,24 @@ for (const vp of VIEWPORTS) {
       test.setTimeout(240_000);
       const errors = await gotoClean(page);
       await expect(page.locator('h1').first()).toBeVisible();
-      await page.waitForTimeout(1350);
       const initialResources = await page.evaluate(() =>
         performance
           .getEntriesByType('resource')
           .map((entry) => new URL(entry.name).pathname),
       );
-      expect(initialResources.filter((path) =>
-        /\/three-.*\.js$|\/models\/|\/media\/reels\//.test(path),
-      ), 'defer the 3D model, renderer and reels until near the viewport').toEqual([]);
+      expect(initialResources.some((path) => /\/three-.*\.js$/.test(path))).toBe(true);
+      expect(initialResources.filter((path) => path.endsWith('/hand-right.glb'))).toHaveLength(1);
+      await expect(page.locator('#probador-3d canvas')).toBeAttached();
+      await expect(page.locator('#probador-3d [role="status"]')).toHaveCount(0);
+      expect(await page.locator('#galeria video').evaluateAll((videos) =>
+        videos.map((node) => {
+          const video = node as HTMLVideoElement;
+          return video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+        }),
+      )).toEqual([true, true]);
+      expect(await page.evaluate(() => Array.from(document.images).filter(
+        (img) => !img.complete || !img.naturalWidth,
+      ).map((img) => img.src))).toEqual([]);
       if (vp.hasTouch) {
         expect(initialResources.some((path) => /\/lenis-.*\.js$/.test(path))).toBe(false);
       }
@@ -160,11 +230,6 @@ for (const vp of VIEWPORTS) {
       }));
       expect(overflow.sw, 'horizontal overflow').toBeLessThanOrEqual(overflow.iw);
 
-      // eager-load all lazy images
-      await page.evaluate(() => {
-        document.querySelectorAll('img[loading="lazy"]').forEach((i) => ((i as HTMLImageElement).loading = 'eager'));
-      });
-      await page.waitForTimeout(1500);
       const bad = await page.evaluate(() =>
         Array.from(document.querySelectorAll('img'))
           .filter((i) => !i.closest('dialog'))
@@ -246,7 +311,8 @@ for (const vp of VIEWPORTS) {
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
       await page.reload({ waitUntil: 'load' });
-      await page.waitForTimeout(250);
+      await page.locator('main').waitFor({ state: 'attached' });
+      await page.locator('[data-curtain]').waitFor({ state: 'detached', timeout: 12_000 });
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
       // screenshots of sections
@@ -553,7 +619,6 @@ for (const vp of VIEWPORTS) {
       const errors = await gotoClean(page);
       const card = page.locator('#galeria [data-lenis-prevent-touch]').first();
       await card.evaluate((el) => el.parentElement!.scrollIntoView({ block: 'center' }));
-      await page.waitForTimeout(1250);
       const margins = () => card.evaluate((el) => {
         const table = el.parentElement!.getBoundingClientRect();
         const photo = el.getBoundingClientRect();
@@ -682,7 +747,6 @@ for (const vp of VIEWPORTS) {
       test('mobile sidebar opens/closes smoothly and navigates under OS reduced-motion', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         const errors = await gotoClean(page);
-        await page.waitForTimeout(1350);
         await acceptCookies(page);
 
         const openBtn = page.getByRole('button', { name: 'Abrir menú de navegación' });

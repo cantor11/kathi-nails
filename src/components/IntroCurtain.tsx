@@ -1,28 +1,51 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { EDITORIAL_IMAGES } from '@/data/services';
-import { useMotionReduced } from '@/lib/motionPreference';
+import { preparePageMedia } from '@/lib/pageMedia';
 import { playSfx } from '@/lib/soundFx';
 
 const curtainEase = [0.77, 0, 0.175, 1] as const;
 
-export function IntroCurtain() {
-  const reducedMotion = useMotionReduced();
-  const [finished, setFinished] = useState(false);
-  const [opening, setOpening] = useState(false);
-  useEffect(() => {
-    if (reducedMotion) return;
-    const deadline = window.setTimeout(() => setFinished(true), 1150);
-    return () => window.clearTimeout(deadline);
-  }, [reducedMotion]);
+export function IntroCurtain({ studioPrepared, onFinished }: {
+  studioPrepared: boolean;
+  onFinished: () => void;
+}) {
+  const [mediaPrepared, setMediaPrepared] = useState(false);
+  const [logoDrawn, setLogoDrawn] = useState(false);
+  const [canSkip, setCanSkip] = useState(false);
+  const [skip, setSkip] = useState(false);
+  const opening = skip || (logoDrawn && mediaPrepared && studioPrepared);
 
-  if (reducedMotion || finished) return null;
+  useEffect(() => {
+    const controller = new AbortController();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    void preparePageMedia(controller.signal).then(() => {
+      if (!controller.signal.aborted) setMediaPrepared(true);
+    });
+    const prompt = window.setTimeout(() => setCanSkip(true), 1600);
+    const deadline = window.setTimeout(() => setSkip(true), 6000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(prompt);
+      window.clearTimeout(deadline);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!opening) return;
+    playSfx('intro');
+    const fallback = window.setTimeout(onFinished, 700);
+    return () => window.clearTimeout(fallback);
+  }, [opening, onFinished]);
 
   return (
     <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[100] isolate overflow-hidden"
+      data-curtain={opening ? 'opening' : 'loading'}
+      className="fixed inset-0 z-[100] isolate touch-none overflow-hidden"
     >
+      <span role="status" className="sr-only">Preparando el portafolio y el probador de uñas</span>
       <motion.div
         className="absolute inset-x-0 top-0 h-[50.2%] origin-top bg-[#220B15]"
         style={{
@@ -43,7 +66,7 @@ export function IntroCurtain() {
         animate={{ y: opening ? '100%' : '0%' }}
         transition={{ duration: 0.48, ease: curtainEase }}
         onAnimationComplete={() => {
-          if (opening) setFinished(true);
+          if (opening) onFinished();
         }}
       />
 
@@ -76,10 +99,7 @@ export function IntroCurtain() {
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
               transition={{ duration: 0.46, ease: 'easeOut' }}
-              onAnimationComplete={() => {
-                setOpening(true);
-                playSfx('intro');
-              }}
+              onAnimationComplete={() => setLogoDrawn(true)}
               d="M6 32C49 37 91 7 136 8c22 0 22 18-7 21-21 3-17-11 14-14 34-3 65 9 111-6"
               stroke="url(#intro-rose-gold)"
               strokeWidth="1.75"
@@ -88,6 +108,15 @@ export function IntroCurtain() {
           </svg>
         </div>
       </motion.div>
+      {canSkip && !opening && (
+        <button
+          type="button"
+          onClick={() => setSkip(true)}
+          className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] left-1/2 min-h-11 -translate-x-1/2 cursor-pointer rounded-full border border-[#E7A9BA]/45 px-5 text-sm text-[#FFEAEF]"
+        >
+          Entrar ahora
+        </button>
+      )}
     </div>
   );
 }

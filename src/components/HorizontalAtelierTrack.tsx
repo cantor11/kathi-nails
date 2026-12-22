@@ -9,7 +9,6 @@ import {
 import { MoveHorizontal } from 'lucide-react';
 import {
   motion,
-  useInView,
   useMotionTemplate,
   useMotionValue,
   useScroll,
@@ -93,8 +92,6 @@ function ChapterMedia({
   zoom: MotionValue<number>;
   reducedMotion: boolean;
 }) {
-  const mediaRef = useRef<HTMLDivElement>(null);
-  const nearViewport = useInView(mediaRef, { once: true, margin: '500px 0px' });
   const lightPosition = useMotionValue(50);
   const lightStrength = useMotionValue(0);
   const sheenOpacity = useSpring(lightStrength, { stiffness: 260, damping: 32 });
@@ -136,7 +133,6 @@ function ChapterMedia({
 
   return (
     <div
-      ref={mediaRef}
       className={`relative isolate min-h-0 overflow-hidden bg-[#562034] ${
         reducedMotion ? '' : 'touch-pan-y'
       }`}
@@ -156,7 +152,7 @@ function ChapterMedia({
         className="absolute inset-0"
         style={{ scale: reducedMotion ? 1 : zoom }}
       >
-        {source && media && (index === 0 || nearViewport) ? (
+        {source && media ? (
           <img
             alt={media.alt}
             className="h-full w-full select-none object-cover"
@@ -231,7 +227,7 @@ const ChapterCard = memo(function ChapterCard({
       style={frameStyle}
     >
       <div
-        data-reveal-card=""
+        data-reveal-card={window.matchMedia('(pointer: coarse)').matches ? undefined : ''}
         style={{ perspective: reducedMotion ? undefined : '1100px' }}
       >
         <motion.article
@@ -310,6 +306,16 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
     target: deckRef,
     offset: ['start start', 'end end'],
   });
+  const soften = !reducedMotion && window.matchMedia('(pointer: coarse)').matches;
+  const idle = useMotionValue(0);
+  const smooth = useSpring(soften ? scrollYProgress : idle, {
+    stiffness: 330,
+    damping: 34,
+    mass: 0.85,
+    restDelta: 0.00015,
+    restSpeed: 0.002,
+  });
+  const progress = soften ? smooth : scrollYProgress;
 
   useEffect(() => {
     let lastChapter = -1;
@@ -323,9 +329,9 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
       setActiveChapter(index);
     }
 
-    updateChapter(scrollYProgress.get());
-    return scrollYProgress.on('change', updateChapter);
-  }, [scrollYProgress]);
+    updateChapter(progress.get());
+    return progress.on('change', updateChapter);
+  }, [progress]);
 
   function openBooking() {
     playSfx('confirm');
@@ -401,7 +407,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
               style={{
                 scaleX: reducedMotion
                   ? (activeChapter + 1) / chapterCount
-                  : scrollYProgress,
+                  : progress,
               }}
             />
           </div>
@@ -413,7 +419,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
               key={chapter.id}
               chapter={chapter}
               index={index}
-              progress={scrollYProgress}
+              progress={progress}
               reducedMotion={reducedMotion}
             />
           ))}

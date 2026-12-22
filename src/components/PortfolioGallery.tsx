@@ -12,6 +12,7 @@ import {
   motion,
   useInView,
   useScroll,
+  useSpring,
   useTransform,
 } from 'motion/react';
 import {
@@ -24,7 +25,7 @@ import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
-import { useScrollSpring } from '@/lib/useScrollSpring';
+import { saveData } from '@/lib/pageMedia';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, PortfolioItem } from '@/types/kathi';
 
@@ -104,7 +105,12 @@ const Filmstrip = memo(function Filmstrip({
     target: ref,
     offset: ['start end', 'end start'],
   });
-  const { progress: track } = useScrollSpring(scrollYProgress, { stiffness: 90, damping: 24 });
+  const track = useSpring(scrollYProgress, {
+    stiffness: 108,
+    damping: 21,
+    restDelta: 0.00015,
+    restSpeed: 0.002,
+  });
   const firstX = useTransform(track, [0, 1], ['3%', '-20%']);
   const secondX = useTransform(track, [0, 1], ['-20%', '3%']);
 
@@ -166,7 +172,6 @@ function ReelPreview({
   const videoRef = useRef<HTMLVideoElement>(null);
   const nearViewport = useInView(videoRef, { once: true, margin: '500px 0px' });
   const [visibility, setVisibility] = useState<'hidden' | 'partial' | 'visible'>('hidden');
-  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
   );
@@ -194,7 +199,7 @@ function ReelPreview({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !item.src) return;
     const autoplay = intent === 'auto' && !reducedMotion && !saveData;
     const shouldPlay = autoplay ? visibility === 'visible' : intent === 'play' && visibility !== 'hidden';
     if (!pageVisible || lightboxOpen || !shouldPlay) {
@@ -205,7 +210,7 @@ function ReelPreview({
       void video.play().catch(() => {});
     }, autoplay ? 180 : 0);
     return () => window.clearTimeout(timer);
-  }, [visibility, intent, lightboxOpen, pageVisible, reducedMotion, saveData]);
+  }, [visibility, intent, lightboxOpen, pageVisible, reducedMotion, item.src]);
 
   function togglePlayback() {
     const video = videoRef.current;
@@ -228,14 +233,14 @@ function ReelPreview({
         <video
           ref={videoRef}
           src={item.src}
-          poster={nearViewport ? item.poster : undefined}
+          poster={!saveData || nearViewport ? item.poster : undefined}
           width={item.width}
           height={item.height}
           aria-hidden="true"
           muted
           loop
           playsInline
-          preload="none"
+          preload={saveData ? 'none' : 'auto'}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           className="size-full object-cover"

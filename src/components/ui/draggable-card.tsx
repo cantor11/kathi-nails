@@ -7,11 +7,16 @@ import { playSfx } from '@/lib/soundFx';
 
 let topCardZIndex = 1;
 
-type Drag = ReturnType<typeof measureCard> & {
+type Drag = {
   id: number;
   moved: boolean;
   startX: number;
   startY: number;
+  originX: number;
+  originY: number;
+  x: number;
+  y: number;
+  frame: number;
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -42,6 +47,9 @@ function positionCard(
 ) {
   const dx = clamp(x, bounds.left, bounds.right);
   const dy = clamp(y, bounds.top, bounds.bottom);
+  if (dx === bounds.originX && dy === bounds.originY) return;
+  bounds.originX = dx;
+  bounds.originY = dy;
   card.style.transform = `translate(${dx}px, ${dy}px) rotate(${angle}deg)`;
 }
 
@@ -75,7 +83,9 @@ export function DraggableCardBody({
   onCardClick?: () => void;
 }) {
   const reduced = useMotionReduced();
+  const canTilt = !reduced && window.matchMedia('(any-hover: hover)').matches;
   const cardRef = useRef<HTMLDivElement>(null);
+  const boundsRef = useRef<ReturnType<typeof measureCard> | null>(null);
   const drag = useRef<Drag | null>(null);
   const skipClick = useRef(false);
   const prevResetSignal = useRef(resetSignal);
@@ -95,9 +105,14 @@ export function DraggableCardBody({
   const endDrag = useCallback(() => {
     const active = drag.current;
     if (!active) return;
+    cancelAnimationFrame(active.frame);
     drag.current = null;
     const card = cardRef.current;
     if (card?.hasPointerCapture(active.id)) card.releasePointerCapture(active.id);
+    if (card) {
+      card.onpointermove = null;
+      card.style.willChange = '';
+    }
     if (active.moved) getLenis()?.start();
   }, []);
 
@@ -106,10 +121,7 @@ export function DraggableCardBody({
     const observer = new ResizeObserver(() => {
       reset.current?.cancel();
       const bounds = measureCard(card);
-      if (drag.current) {
-        const { left, right, top, bottom } = bounds;
-        Object.assign(drag.current, { left, right, top, bottom });
-      }
+      boundsRef.current = bounds;
       if (bounds.originX || bounds.originY) positionCard(card, bounds, initialRotate);
     });
     observer.observe(card.parentElement!);
@@ -131,6 +143,7 @@ export function DraggableCardBody({
     const card = cardRef.current!;
     const from = getComputedStyle(card).transform;
     reset.current?.cancel();
+    boundsRef.current = null;
     card.style.zIndex = '';
     card.style.transform = origin;
     if (!reduced) {
@@ -146,35 +159,49 @@ export function DraggableCardBody({
     skipClick.current = false;
     if (reduced) return;
     const card = event.currentTarget;
-    const bounds = measureCard(card);
-    if (reset.current) {
+    const bounds = boundsRef.current ??= measureCard(card);
+    if (reset.current?.playState === 'running') {
+      const from = getComputedStyle(card).transform;
       reset.current.cancel();
-      reset.current = null;
-      positionCard(card, bounds, initialRotate);
+      card.style.transform = from;
     }
+    reset.current = null;
     clearTilt();
     card.setPointerCapture(event.pointerId);
+    card.onpointermove = updateDrag;
+    card.style.willChange = 'transform';
     card.style.zIndex = String(++topCardZIndex);
     drag.current = {
       id: event.pointerId,
       moved: false,
       startX: event.clientX,
       startY: event.clientY,
-      ...bounds,
+      originX: bounds.originX,
+      originY: bounds.originY,
+      x: bounds.originX,
+      y: bounds.originY,
+      frame: 0,
     };
   }
 
-  function pointerMove(event: PointerEvent<HTMLDivElement>) {
+  function paintDrag() {
     const active = drag.current;
-    if (!active) {
-      if (!reduced && event.pointerType === 'mouse' && !event.buttons) {
-        const rect = event.currentTarget.getBoundingClientRect();
-        mouseX.set(event.clientX - rect.left - rect.width / 2);
-        mouseY.set(event.clientY - rect.top - rect.height / 2);
-      }
-      return;
-    }
-    if (active.id !== event.pointerId) return;
+    if (!active || !cardRef.current || !boundsRef.current) return;
+    active.frame = 0;
+    positionCard(cardRef.current, boundsRef.current, initialRotate, active.x, active.y);
+  }
+
+  function hover(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse' || event.buttons || drag.current) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    mouseX.set(event.clientX - rect.left - rect.width / 2);
+    mouseY.set(event.clientY - rect.top - rect.height / 2);
+  }
+
+  function updateDrag(event: globalThis.PointerEvent) {
+    const active = drag.current;
+    if (active?.id !== event.pointerId) return;
+    if (event.type === 'pointermove') event.stopPropagation();
     const dx = event.clientX - active.startX;
     const dy = event.clientY - active.startY;
     if (!active.moved) {
@@ -184,13 +211,19 @@ export function DraggableCardBody({
       getLenis()?.stop();
       playSfx('tap');
     }
-    positionCard(event.currentTarget, active, initialRotate, active.originX + dx, active.originY + dy);
+    active.x = active.originX + dx;
+    active.y = active.originY + dy;
+    if (!active.frame) active.frame = requestAnimationFrame(paintDrag);
   }
 
   function pointerEnd(event: PointerEvent<HTMLDivElement>) {
     const active = drag.current;
     if (active?.id !== event.pointerId) return;
-    if (event.type === 'pointerup') pointerMove(event);
+    if (event.type === 'pointerup') updateDrag(event.nativeEvent);
+    if (active.frame) {
+      cancelAnimationFrame(active.frame);
+      paintDrag();
+    }
     endDrag();
     if (event.type !== 'pointerup') return;
     if (active.moved) {
@@ -207,7 +240,7 @@ export function DraggableCardBody({
       ref={cardRef}
       data-lenis-prevent-touch={reduced ? undefined : ''}
       onPointerDown={pointerDown}
-      onPointerMove={pointerMove}
+      onPointerMove={canTilt ? hover : undefined}
       onPointerLeave={clearTilt}
       onPointerUp={pointerEnd}
       onPointerCancel={pointerEnd}
@@ -223,15 +256,17 @@ export function DraggableCardBody({
         !reduced && 'touch-none select-none',
       )}
     >
-      <motion.div
-        tabIndex={-1}
-        style={reduced ? undefined : { rotateX, rotateY }}
-        whileHover={reduced ? undefined : { scale: 1.03 }}
-        whileTap={reduced ? undefined : { scale: 0.98 }}
-      >
-        {children}
-      </motion.div>
-      {!reduced && (
+      {canTilt ? (
+        <motion.div
+          tabIndex={-1}
+          style={{ rotateX, rotateY }}
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          {children}
+        </motion.div>
+      ) : children}
+      {canTilt && (
         <motion.div
           aria-hidden="true"
           style={{ opacity: glareOpacity }}
