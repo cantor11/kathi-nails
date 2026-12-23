@@ -7,44 +7,55 @@ export function useScrollReveals() {
   useEffect(() => {
     if (reduced || !window.IntersectionObserver || !Element.prototype.animate) return;
 
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set<Animation>();
     const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer.unobserve(entry.target);
+      if (preference.matches) return;
+      const siblings = new Map<Element, number>();
 
-        const targets = entry.target.hasAttribute('data-reveal-stagger')
-          ? Array.from(entry.target.children)
-          : [entry.target];
+      for (const { target, isIntersecting, boundingClientRect, rootBounds } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        const parent = target.parentElement;
+        if (!parent || boundingClientRect.top < 0 || target.matches(':focus-within')) continue;
 
-        targets.forEach((target, index) => {
-          const animation = target.animate(
-            [
-              { opacity: 0, transform: 'translateY(26px) scale(0.985)' },
-              { opacity: 1, transform: 'none' },
-            ],
-            {
-              duration: 480,
-              delay: index * 50,
-              easing: 'cubic-bezier(0.33, 1, 0.68, 1)',
-              fill: 'backwards',
-            },
-          );
-          animations.add(animation);
-          animation.onfinish = () => animations.delete(animation);
-        });
+        const index = siblings.get(parent) ?? 0;
+        siblings.set(parent, index + 1);
+        const row = target.getAttribute('data-reveal') === 'row';
+        const behindDock = rootBounds && rootBounds.width < 768 && boundingClientRect.top > rootBounds.bottom - 68;
+        const animation = target.animate(
+          [
+            { opacity: 0, transform: row ? 'translateY(12px)' : 'translateY(22px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          {
+            duration: row ? 440 : 520,
+            delay: (behindDock ? 60 : 0) + Math.min(index, 4) * (row ? 36 : 55),
+            easing: 'cubic-bezier(0.28, 0.12, 0.2, 1)',
+            fill: 'backwards',
+          },
+        );
+        animations.add(animation);
+        animation.onfinish = animation.oncancel = () => animations.delete(animation);
       }
     });
 
-    const cutoff = window.innerHeight * 0.92;
-    const targets = document.querySelectorAll('[data-reveal], [data-reveal-card], [data-reveal-stagger]');
-    for (const target of targets) {
-      if (target.getBoundingClientRect().top >= cutoff) observer.observe(target);
-    }
-
-    return () => {
+    function stop() {
       observer.disconnect();
       animations.forEach((animation) => animation.cancel());
+      animations.clear();
+    }
+
+    function sync() {
+      if (preference.matches) return stop();
+      document.querySelectorAll('[data-reveal]').forEach((target) => observer.observe(target));
+    }
+
+    sync();
+    preference.addEventListener('change', sync);
+    return () => {
+      preference.removeEventListener('change', sync);
+      stop();
     };
   }, [reduced]);
 }

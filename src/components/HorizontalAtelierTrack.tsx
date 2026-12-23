@@ -220,7 +220,7 @@ const ChapterCard = memo(function ChapterCard({
       style={frameStyle}
     >
       <div
-        data-reveal-card={window.matchMedia('(pointer: coarse)').matches ? undefined : ''}
+        data-reveal=""
         style={{ perspective: reducedMotion ? undefined : '1100px' }}
       >
         <motion.article
@@ -328,20 +328,15 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack() {
     <section
       id="historia"
       aria-labelledby="historia-heading"
-      className="relative isolate scroll-mt-24 bg-gradient-to-b from-[#F7E4E9] via-[#F2D5DF] to-[#F7E4E9] px-4 pb-10 pt-10 text-[#381A27] sm:px-8 sm:py-12"
+      className="atelier-paper relative isolate scroll-mt-24 px-4 pb-10 pt-10 text-[#381A27] sm:px-8 sm:py-12"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_10%_8%,#E7A9BA_0%,transparent_36%),radial-gradient(ellipse_at_93%_54%,#E7A9BA_0%,transparent_44%)] opacity-75"
-      />
-
       <div className="mx-auto max-w-5xl xl:max-w-6xl">
         <header
           data-reveal=""
           className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8"
         >
           <div>
-            <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
+            <p className="studio-kicker mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
               Técnica del estudio
             </p>
             <div
@@ -363,6 +358,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack() {
         </header>
 
         <div
+          data-reveal="row"
           className={`relative z-20 mb-5 flex min-w-0 items-center gap-3 rounded-full border border-white/75 bg-[#FFF8FA]/94 px-2.5 py-1.5 shadow-[0_8px_24px_-12px_rgba(56,26,39,0.28)] max-[420px]:flex-col max-[420px]:gap-1 sm:gap-5 sm:px-3.5 ${
             reducedMotion
               ? ''

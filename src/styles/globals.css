@@ -2,6 +2,49 @@
 @import "lenis/dist/lenis.css";
 @import "./tokens.css";
 
+.service-paper,
+.atelier-paper {
+  --blush: radial-gradient(ellipse min(86vw, 44rem) 23rem at 9% var(--bloom-y), #e7a9ba80, transparent);
+  background-color: #f7e4e9;
+}
+
+.service-paper {
+  --bloom-y: calc(100% + 5rem);
+  background-image: var(--blush), linear-gradient(#f5dde6, #f7e4e9);
+}
+
+.atelier-paper {
+  --bloom-y: 5rem;
+  background-image:
+    var(--blush),
+    radial-gradient(ellipse 70% 40% at 95% 55%, #e7a9ba85, transparent),
+    linear-gradient(#f7e4e9, #f2d5df 50%, #f6e2ea);
+}
+
+.studio-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.studio-kicker::before {
+  content: "";
+  width: 1.75rem;
+  height: 1px;
+  background: linear-gradient(90deg, currentColor, #b9768d80);
+}
+
+.floral-heading::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: -1.5rem;
+  right: 0;
+  width: clamp(0px, 100% - 15rem, min(25vw, 10rem));
+  height: calc(100% + 1.5rem);
+  background: url("/media/editorial/flor-trazo.svg") right center / contain no-repeat;
+}
+
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-weight: 300 600;

@@ -57,10 +57,6 @@ export function ServicesShowcase({
   );
   const [previewService, setPreviewService] = React.useState(() => SERVICES[0]);
 
-  const visibleServices = SERVICES.filter(
-    (service) => category === 'all' || service.category === category,
-  );
-
   const transition = {
     duration: reduceMotion ? 0 : 0.36,
     ease: [0.22, 1, 0.36, 1] as const,
@@ -144,14 +140,14 @@ export function ServicesShowcase({
     <section
       id="servicios"
       aria-labelledby="carta-heading"
-      className="relative scroll-mt-24 bg-gradient-to-b from-[#F5DDE6] to-[#F7E4E9] pt-12 pb-6 text-[#381A27] sm:pt-16 sm:pb-10"
+      className="service-paper relative scroll-mt-24 pt-12 pb-6 text-[#381A27] sm:pt-16 sm:pb-10"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
         <header
           data-reveal=""
-          className="mb-6 border-b border-[#C7899A]/65 pb-5 sm:mb-8"
+          className="floral-heading relative mb-6 border-b border-[#C7899A]/65 pb-5 sm:mb-8"
         >
-          <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
+          <p className="studio-kicker mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
             Uñas, cejas y pestañas
           </p>
           <div id="carta-heading">
@@ -168,6 +164,7 @@ export function ServicesShowcase({
         <div className="grid min-w-0 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="min-w-0 lg:col-span-7">
             <motion.div
+              data-reveal=""
               layoutRoot
               layoutScroll
               role="group"
@@ -213,13 +210,14 @@ export function ServicesShowcase({
             </motion.div>
 
             <ul className="m-0 min-w-0 list-none border-b border-[#C7899A]/65 p-0">
-              {visibleServices.map((service) => {
+              {SERVICES.map((service) => {
                 const isExpanded = expandedId === service.id;
                 const panelId = `${instanceId}-${service.id}-panel`;
 
                 return (
                   <li
                     key={service.id}
+                    data-reveal="row"
                     ref={(el) => {
                       if (el) {
                         itemRefs.current.set(service.id, el);
@@ -227,7 +225,9 @@ export function ServicesShowcase({
                         itemRefs.current.delete(service.id);
                       }
                     }}
-                    className="flow-root min-w-0 border-t border-[#C7899A]/65"
+                    className={category === 'all' || category === service.category
+                      ? 'flow-root min-w-0 border-t border-[#C7899A]/65'
+                      : 'hidden'}
                   >
                     <div
                       className={`min-w-0 rounded-2xl transition-[margin,background-color,color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -243,7 +243,7 @@ export function ServicesShowcase({
                           aria-controls={panelId}
                           onClick={() => toggleService(service)}
                           onMouseEnter={() => playSfx('hover')}
-                          className={`flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl text-left px-5 py-3.5 sm:px-6 lg:min-h-12 lg:py-2.5 ${
+                          className={`group flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl text-left px-5 py-3.5 sm:px-6 lg:min-h-12 lg:py-2.5 ${
                             isExpanded ? darkFocus : `${lightFocus} hover:bg-[#FFF5F8]`
                           }`}
                         >
@@ -265,9 +265,11 @@ export function ServicesShowcase({
                             initial={false}
                             animate={{ rotate: isExpanded ? 45 : 0 }}
                             transition={transition}
-                            className="shrink-0"
+                            className={`grid size-8 shrink-0 place-items-center rounded-full border transition-colors ${
+                              isExpanded ? 'border-[#F4C9D6]/45' : 'border-[#B9768D]/45 text-[#6E2D40] group-hover:border-[#6E2D40]'
+                            }`}
                           >
-                            <Plus className="size-5" />
+                            <Plus className="size-4" strokeWidth={1.6} />
                           </motion.span>
                         </button>
                       </h3>
@@ -361,7 +363,7 @@ export function ServicesShowcase({
           </div>
 
           <div className="hidden min-w-0 gap-4 lg:sticky lg:top-24 lg:col-span-5 lg:grid">
-            <figure className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/4.2] lg:max-h-[460px]">
+            <figure data-reveal="" className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/4.2] lg:max-h-[460px]">
               <AnimatePresence initial={false}>
                 <motion.img
                   key={previewService.image}

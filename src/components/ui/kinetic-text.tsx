@@ -112,7 +112,7 @@ function ScrubWord({
   progress: MotionValue<number>;
   range: [number, number];
 }) {
-  const opacity = useTransform(progress, range, [0.22, 1]);
+  const opacity = useTransform(progress, range, [0.55, 1]);
   return (
     <motion.span
       aria-hidden="true"
@@ -135,7 +135,7 @@ export function ScrollWordReveal({
   const reduced = useMotionReduced();
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ['start 0.88', 'end 0.38'],
+    offset: ['start 0.92', 'end 0.65'],
   });
 
   if (reduced) {

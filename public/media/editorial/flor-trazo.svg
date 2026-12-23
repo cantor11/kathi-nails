@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 130" fill="none" stroke="#973e5a" stroke-linecap="round">
+  <defs>
+    <g id="petalo">
+      <path d="M0 0C-18-6-37-38-16-52C6-69 34-52 23-27C19-16 6-10 0 0Z"/>
+      <path d="M0 0C2-19-16-42 7-55M-4-7C-8-19-19-32-13-45M4-8Q16-27 14-37" stroke-width=".7"/>
+    </g>
+  </defs>
+  <g opacity=".53">
+    <path d="M1 127C21 122 42 107 49 96S71 67 91 67M17 120C39 109 54 82 52 54C29 63 13 83 17 120ZM29 113C51 93 72 102 86 119C60 110 54 131 29 113ZM17 120C28 90 28 83 44 68M29 113Q50 106 68 114"/>
+    <g transform="translate(95 62) rotate(-19)">
+      <use href="#petalo"/>
+      <use href="#petalo" transform="rotate(72)"/>
+      <use href="#petalo" transform="rotate(144)"/>
+      <use href="#petalo" transform="rotate(216)"/>
+      <use href="#petalo" transform="rotate(288)"/>
+      <circle r="4" fill="#973e5a"/>
+    </g>
+    <path d="M26 24Q26 36 17 36Q26 36 26 48Q26 36 35 36Q26 36 26 24ZM142 96Q142 104 136 104Q142 104 142 112Q142 104 148 104Q142 104 142 96Z"/>
+  </g>
+</svg>

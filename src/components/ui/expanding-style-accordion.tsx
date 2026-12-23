@@ -50,6 +50,7 @@ export function ExpandingStyleAccordion({
     return (
       <div
         key={item.id}
+        data-reveal=""
         className={[
           'relative isolate min-w-0 overflow-hidden rounded-2xl bg-[#1B0812]',
           'duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',

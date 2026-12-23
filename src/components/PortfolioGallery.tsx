@@ -233,6 +233,7 @@ function ReelPreview({
 
   return (
     <figure
+      data-reveal=""
       className={`min-w-0 lg:max-w-[230px] ${index === 1 ? 'pt-8 sm:pt-12 lg:pt-7' : ''}`}
     >
       <div className="relative aspect-[9/14] overflow-hidden rounded-2xl bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)] lg:aspect-[2/3]">
@@ -273,8 +274,8 @@ function ReelPreview({
           )}
         </button>
       </div>
-      <figcaption className="mt-2.5 break-words text-xs font-medium text-[#542D40] sm:text-sm">
-        {item.title}
+      <figcaption className="mt-3 text-pretty font-display text-lg font-medium italic leading-tight text-[#542D40] sm:text-xl">
+        {item.title.replace(/^Reel: /, '')}
       </figcaption>
     </figure>
   );
@@ -345,7 +346,7 @@ const CreativeTable = memo(function CreativeTable({
         ))}
       </DraggableCardContainer>
 
-      <div className="md:self-start">
+      <div data-reveal="" className="md:self-start">
         <p className="font-display text-2xl font-medium leading-tight sm:text-3xl">¿Ya tienes una referencia?</p>
         <button
           type="button"
@@ -481,7 +482,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
     >
       <header data-reveal="" className="mx-auto mb-6 flex max-w-6xl flex-wrap items-end justify-between gap-x-5 gap-y-1 px-4 sm:mb-9 sm:px-8">
         <div id="galeria-heading">
-          <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">Trabajos reales</p>
+          <p className="studio-kicker mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">Trabajos reales</p>
           <MaskedSplitText
             as="h2"
             text="Portafolio"
@@ -499,11 +500,10 @@ export const PortfolioGallery = memo(function PortfolioGallery({
 
       <div className="mx-auto max-w-6xl space-y-12 px-4 pt-12 sm:space-y-16 sm:px-8 sm:pt-16">
         <section
-          data-reveal=""
           aria-labelledby="galeria-signature-heading"
           className="min-w-0"
         >
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+          <div data-reveal="" className="mb-5 flex flex-wrap items-end justify-between gap-2">
             <h3
               id="galeria-signature-heading"
               className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
@@ -583,7 +583,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
             </div>
           </div>
 
-          <div className="pt-6 sm:pt-8">
+          <div data-reveal="" className="pt-6 sm:pt-8">
             <AnimatePresence initial={false} mode="wait">
               <motion.div
                 key={filter}
@@ -618,10 +618,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
                 Mira cómo cambia el brillo al mover la mano.
               </p>
             </header>
-            <div
-              data-reveal-stagger=""
-              className="grid grid-cols-2 gap-3 sm:gap-5"
-            >
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
               {REELS.map((item, index) => (
                 <ReelPreview
                   key={item.id}

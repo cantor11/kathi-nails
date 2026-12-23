@@ -182,7 +182,7 @@ function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
 
   return (
     <div ref={ref}>
-      <header className="mb-5 flex min-h-[4.25rem] flex-wrap items-center justify-between gap-2">
+      <header data-reveal="" className="mb-5 flex min-h-[4.25rem] flex-wrap items-center justify-between gap-2">
         <div>
           <h3 id="instagram-heading" className="font-display text-3xl italic tracking-tight lg:text-4xl">En Instagram</h3>
           <p className="mt-1 text-sm text-[#6B3A4E]">{instagram.handle}</p>
@@ -196,7 +196,7 @@ function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
           Ver perfil <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       </header>
-      <div className="relative overflow-hidden rounded-2xl">
+      <div data-reveal="" className="relative overflow-hidden rounded-2xl shadow-[0_16px_36px_-24px_rgba(56,26,39,0.32)]">
         <div aria-hidden="true" className={canEmbed && !saveData && !current ? 'aspect-[3/2] box-content w-full pb-[180px]' : 'aspect-[9/8]'} />
         {nearby && !live && (
           <div className={`absolute inset-0 grid gap-1 ${posts.length <= 3 ? 'grid-flow-col auto-cols-fr' : posts.length === 4 ? 'grid-cols-2 grid-rows-2' : 'grid-cols-3 grid-rows-2'}`}>

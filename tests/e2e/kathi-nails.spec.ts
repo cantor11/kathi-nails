@@ -74,6 +74,45 @@ for (const vp of VIEWPORTS) {
       );
     });
 
+    test('scroll reveals run per item, finish once and respect reduced motion', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await gotoClean(page);
+      const rows = page.locator('#servicios li[data-reveal]');
+      const styles = page.getByTestId('style-accordion').locator('[data-reveal]:visible');
+      const reels = page.locator('#galeria figure[data-reveal]');
+      const feed = page.locator('#instagram div[data-reveal]');
+      await expect(rows).toHaveCount(SERVICES.length);
+      await expect(styles).toHaveCount(5);
+      await expect(reels).toHaveCount(2);
+      await page.evaluate(() => {
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (...args) {
+          const animation = animate.apply(this, args);
+          if (this.hasAttribute('data-reveal')) {
+            this.setAttribute('data-entries', String(Number(this.getAttribute('data-entries')) + 1));
+          }
+          return animation;
+        };
+      });
+      for (const item of [rows.first(), rows.last(), page.locator('#historia [data-reveal]:has(> article)').first(), styles.first(), styles.last(), reels.first()]) {
+        await item.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await expect(item).toHaveAttribute('data-entries', '1');
+      }
+      await expect(reels.last()).toHaveAttribute('data-entries', '1');
+      await feed.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect(feed).toHaveAttribute('data-entries', '1');
+      await rows.first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect.poll(() => rows.first().evaluate(el => el.getAnimations().length)).toBe(0);
+      await expect(rows.first()).toHaveAttribute('data-entries', '1');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await page.locator('[data-curtain]').waitFor({ state: 'detached' });
+      await styles.first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(100);
+      expect(await styles.first().evaluate(el => el.getAnimations().length)).toBe(0);
+      await expect(styles.first()).toHaveCSS('opacity', '1');
+    });
+
     test('the service menu leads to the portfolio and keeps the appointment preference', async ({ page }) => {
       await gotoClean(page);
       const order = [
