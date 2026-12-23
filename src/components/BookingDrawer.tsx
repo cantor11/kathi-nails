@@ -422,9 +422,9 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             <div className="pt-2">
               <button
                 type="submit"
-                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-6 py-3.5 text-sm font-medium text-[#F7E4E9] transition hover:bg-[#381A27] active:scale-[0.98]"
+                className="cta cta--wine inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-3.5 py-3.5 text-sm font-semibold text-[#FFF7FA] max-[360px]:text-xs sm:px-6"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
                 Cotizar y agendar por WhatsApp
               </button>
 

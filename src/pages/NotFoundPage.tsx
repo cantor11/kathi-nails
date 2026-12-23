@@ -34,7 +34,7 @@ export function NotFoundPage() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             to="/"
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#6E2D40] px-7 py-3 text-sm font-medium text-[#F7E4E9] transition hover:bg-[#98546D]"
+            className="cta cta--wine inline-flex min-h-12 items-center gap-2 rounded-full bg-[#6E2D40] px-7 py-3 text-sm font-medium text-[#F7E4E9] focus-visible:outline-[#F8D6E1]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Volver al inicio
@@ -43,7 +43,7 @@ export function NotFoundPage() {
             href={BRAND.whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#E7A9BA]/35 bg-[#2A101C]/70 px-7 py-3 text-sm font-medium text-[#F7E4E9] transition hover:border-[#E7A9BA]/65"
+            className="cta cta--glass inline-flex min-h-12 items-center gap-2 rounded-full border border-[#E7A9BA]/35 bg-[#2A101C]/70 px-7 py-3 text-sm font-medium text-[#F7E4E9] focus-visible:outline-[#F8D6E1]"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
             Escribir por WhatsApp

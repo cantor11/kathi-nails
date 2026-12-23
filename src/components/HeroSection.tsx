@@ -443,7 +443,7 @@ export const HeroSection = memo(function HeroSection({
                         trackEvent('cta_click', { location: 'hero' });
                         onOpenBooking();
                       }}
-                      className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#F7E4E9] px-6 py-3 text-sm font-semibold text-[#381A27] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.5)] transition-colors hover:bg-[#FFD4DE] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
+                      className="cta cta--blush inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-[#F7E4E9] px-6 py-3 text-sm font-semibold text-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
                     >
                       Agendar mi cita por WhatsApp
                     </button>
@@ -452,7 +452,7 @@ export const HeroSection = memo(function HeroSection({
                 <a
                   href="#galeria"
                   onClick={handlePortfolioClick}
-                  className="liquid-glass-dark pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-[#FFF1EB]/38 px-5 py-2.5 text-sm font-semibold text-[#FFF1EB] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
+                  className="cta cta--glass pointer-events-auto inline-flex min-h-11 items-center rounded-full border border-[#FFF1EB]/38 bg-[#2A101C]/85 px-5 py-2.5 text-sm font-semibold text-[#FFF1EB] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF1EB]"
                 >
                   Ver portafolio
                 </a>

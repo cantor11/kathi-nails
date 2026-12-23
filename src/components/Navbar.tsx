@@ -259,7 +259,7 @@ export const Navbar = memo(function Navbar({
               type="button"
               onClick={() => openBooking(false)}
               onMouseEnter={() => playSfx('hover')}
-              className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-4 text-xs font-semibold text-[#FFF7FA] transition hover:bg-[#381A27] active:scale-[0.97] sm:px-5 sm:text-sm ${FOCUS_RING}`}
+              className={`cta cta--wine cta--compact inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-4 text-xs font-semibold text-[#FFF7FA] sm:px-5 sm:text-sm ${FOCUS_RING}`}
             >
               Agendar
             </button>
@@ -374,7 +374,7 @@ export const Navbar = memo(function Navbar({
                   <button
                     type="button"
                     onClick={() => openBooking(true)}
-                    className={`mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] transition-colors hover:bg-[#381A27] ${FOCUS_RING}`}
+                    className={`cta cta--wine mt-auto inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] ${FOCUS_RING}`}
                   >
                     Agendar cita por WhatsApp
                   </button>

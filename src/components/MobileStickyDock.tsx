@@ -66,7 +66,7 @@ export const MobileStickyDock = memo(function MobileStickyDock({
 
         <motion.button
           type="button"
-          className={`${ITEM_CLASS} cursor-pointer bg-[#6E2D40] text-[#FFF7FA] hover:bg-[#381A27]`}
+          className={`${ITEM_CLASS} cta cta--wine cta--compact cursor-pointer bg-[#6E2D40] text-[#FFF7FA]`}
           whileTap={reduceMotion ? undefined : { scale: 0.96 }}
           onClick={() => {
             playSfx('confirm');

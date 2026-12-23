@@ -205,7 +205,7 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
                   trackEvent('booking_open', { source: 'final_cta' });
                   onOpenBooking();
                 }}
-                className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1] sm:px-7"
+                className="cta cta--ivory inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1] max-[360px]:px-3.5 sm:px-7"
               >
                 Agendar mi cita por WhatsApp
               </button>
@@ -214,7 +214,7 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
               href={BRAND.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${textLink} text-center`}
+              className={`${textLink} text-center max-[360px]:text-xs`}
               onClick={() => {
                 playSfx('tap');
                 trackEvent('whatsapp_click', { source: 'final_cta_direct' });

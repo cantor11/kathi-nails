@@ -226,6 +226,64 @@
     0 24px 56px -24px rgba(30, 10, 21, 0.58);
 }
 
+.cta {
+  --cta-light: rgb(255 255 255 / 80%);
+  --cta-edge: rgb(126 53 76 / 18%);
+  --cta-glow: rgb(249 196 218 / 46%);
+  --cta-shadow: 0 10px 26px -10px var(--cta-glow);
+  background-image: var(--cta-fill);
+  box-shadow:
+    inset 0 1px 1px var(--cta-light),
+    inset 0 -2px 3px var(--cta-edge),
+    0 2px 4px -2px rgb(42 14 27 / 32%),
+    var(--cta-shadow);
+  transition: filter 160ms ease, scale 160ms ease;
+}
+
+.cta--blush {
+  --cta-fill: linear-gradient(105deg, #f9dce6, #fff2f6 52%, #f2d5be);
+}
+
+.cta--ivory {
+  --cta-fill: linear-gradient(105deg, #fce6ed, #fffafb 52%, #f9e4d5);
+}
+
+.cta--wine {
+  --cta-fill:
+    linear-gradient(175deg, rgb(255 218 228 / 13%), transparent 48%),
+    linear-gradient(105deg, #602237, #883b52 53%, #682339);
+  --cta-light: rgb(255 221 230 / 40%);
+  --cta-edge: rgb(43 6 23 / 38%);
+  --cta-glow: rgb(116 32 60 / 44%);
+}
+
+.cta--glass {
+  --cta-fill: linear-gradient(115deg, rgb(255 231 242 / 16%), transparent 54%, rgb(238 171 195 / 11%));
+  --cta-light: rgb(255 235 243 / 30%);
+  --cta-edge: rgb(45 11 25 / 26%);
+  --cta-glow: rgb(197 111 147 / 28%);
+}
+
+.cta--compact {
+  --cta-shadow: 0 4px 10px -5px var(--cta-glow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover {
+    filter: brightness(1.045);
+  }
+}
+
+.cta:active {
+  filter: brightness(0.95);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="on"] .cta:not(.cta--compact):active {
+    scale: 0.985;
+  }
+}
+
 .velvet-aura {
   background:
     radial-gradient(62% 52% at 72% 34%, rgba(194, 124, 146, 0.34) 0%, rgba(110, 45, 64, 0.16) 44%, transparent 74%),

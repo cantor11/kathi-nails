@@ -342,7 +342,7 @@ export function ServicesShowcase({
                                   type="button"
                                   aria-label={`Cotizar y agendar por WhatsApp – ${service.name}`}
                                   onClick={() => bookService(service)}
-                                  className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#FFF7FA]/80 bg-gradient-to-r from-[#F9DCE6] via-[#FFF2F6] to-[#F2D5BE] px-5 py-2.5 text-center text-sm font-semibold text-[#2A0E1B] shadow-[0_10px_28px_-10px_rgba(249,212,226,0.52)] transition-all hover:brightness-[1.04] hover:shadow-[0_14px_32px_-10px_rgba(249,212,226,0.72)] active:scale-[0.985] motion-reduce:transition-none ${darkFocus}`}
+                                  className={`cta cta--blush flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#FFF7FA]/80 bg-[#F7E4E9] px-5 py-2.5 text-center text-sm font-semibold text-[#2A0E1B] ${darkFocus}`}
                                 >
                                   <MessageCircle
                                     aria-hidden="true"

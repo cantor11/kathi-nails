@@ -351,7 +351,7 @@ const CreativeTable = memo(function CreativeTable({
         <button
           type="button"
           onClick={onQuote}
-          className="mt-4 inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-center text-sm font-semibold text-[#FFF7FA] hover:bg-[#542035] focus-visible:outline-offset-4"
+          className="cta cta--wine mt-4 inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-center text-sm font-semibold text-[#FFF7FA] focus-visible:outline-offset-4"
         >
           Cotizar mi diseño por WhatsApp
         </button>
@@ -810,7 +810,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
                       });
                       requestClose();
                     }}
-                    className="inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                    className="cta cta--wine inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
                   >
                     Cotizar este diseño
                   </button>

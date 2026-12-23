@@ -201,7 +201,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
               <Magnetic>
                 <button
                   type="button"
-                  className="inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] transition-colors hover:bg-[#F8D6E1] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
+                  className="cta cta--ivory inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#FFF7FA] px-6 py-3 text-center text-sm font-semibold text-[#381A27] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F8D6E1]"
                   onClick={() => {
                     playSfx('confirm');
                     trackEvent('booking_open', {

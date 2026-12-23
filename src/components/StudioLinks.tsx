@@ -18,7 +18,7 @@ const savedPosts = [
   return { url: `https://www.instagram.com/p/${code}/`, image: photo.src480!, alt: photo.alt };
 });
 
-const mapAction = 'absolute bottom-3 left-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFF7FA] px-4 text-xs font-semibold text-[#542035] shadow-md';
+const mapAction = 'cta cta--ivory cta--compact absolute bottom-3 left-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFF7FA] px-4 text-xs font-semibold text-[#542035]';
 
 type MapControls = ReturnType<typeof import('./studioMap').mountStudioMap>;
 
@@ -58,7 +58,7 @@ export function StudioMap() {
           {BRAND.address}
         </address>
         <a
-          className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border border-[#D496A8]/65 px-4 text-sm font-semibold text-[#FFF2F6] hover:bg-[#542035] focus-visible:outline-offset-4 md:mt-5"
+          className="cta cta--glass cta--compact mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border border-[#D496A8]/65 px-4 text-sm font-semibold text-[#FFF2F6] focus-visible:outline-[#F8D6E1] focus-visible:outline-offset-4 md:mt-5"
           href={BRAND.directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -188,7 +188,7 @@ function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
           <p className="mt-1 text-sm text-[#6B3A4E]">{instagram.handle}</p>
         </div>
         <a
-          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#B9768D] px-4 text-sm font-semibold text-[#6E2D40] hover:bg-[#FFF7FA] focus-visible:outline-offset-4"
+          className="cta cta--glass cta--compact inline-flex min-h-11 items-center gap-1 rounded-full border border-[#B9768D] bg-[#FFF7FA]/40 px-4 text-sm font-semibold text-[#6E2D40] focus-visible:outline-offset-4"
           href={instagram.url}
           target="_blank"
           rel="noopener noreferrer"
