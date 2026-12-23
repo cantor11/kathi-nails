@@ -9,7 +9,7 @@ La pregunta principal para ordenar la página fue qué necesita saber una client
 | Portada y franja de técnicas | La portada ya explicaba la oferta en Cali. Se conservaron los accesos a WhatsApp y al portafolio. La franja de técnicas ahora introduce la carta. |
 | Carta de servicios | Antes había que recorrer las cuatro tarjetas de técnica y todo el portafolio para consultar los servicios. La carta aparece al terminar la portada. En móvil, la foto acompaña al servicio abierto. |
 | Técnica del estudio | Las cuatro tarjetas explican cómo trabajamos después de presentar los servicios. La última reúne los cuidados que se repetían junto a la ubicación. |
-| Portafolio | Las fotos destacadas y los estilos llevan a la colección filtrable. Cada tarjeta de Estilos de firma abre el diseño completo al tocarla. |
+| Portafolio | Las fotos destacadas y los estilos llevan a la colección filtrable. El primer toque despliega una tarjeta cerrada de Estilos de firma. Al tocar la tarjeta abierta se ve el diseño completo. |
 | Reels e Instagram | Instagram interrumpía el paso del mapa a la reserva. Ahora acompaña a los videos dentro del portafolio. En escritorio se ven juntos y en móvil van uno tras otro. |
 | Mesa creativa y probador 3D | Primero se comparan referencias. Quien ya tiene una puede cotizar ahí mismo. Quien sigue explorando puede probar formas y acabados y guardar una captura. |
 | Estudio, modalidad y mapa | La presentación de Kathi Nails precede a la elección de lugar. La carta y esta sección comparten la selección y la pasan al formulario. La dirección y el mapa quedan juntos, con el enlace para calcular la ruta. |

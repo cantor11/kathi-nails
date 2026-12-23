@@ -320,7 +320,7 @@ export const Navbar = memo(function Navbar({
                       type="button"
                       aria-label="Cerrar menú de navegación"
                       onClick={closeMenu}
-                      className={`inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#F7E4E9] text-[#381A27] transition hover:bg-[#381A27] hover:text-[#FFF8FA] ${FOCUS_RING}`}
+                      className="dialog-control"
                     >
                       <X size={20} aria-hidden="true" />
                     </button>

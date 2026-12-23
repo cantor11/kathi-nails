@@ -18,13 +18,6 @@ export function ExpandingStyleAccordion({
 
   if (styles.length === 0) return null;
 
-  function activatePanel(index: number) {
-    if (index === currentIndex) return;
-
-    setActiveIndex(index);
-    playSfx('hover');
-  }
-
   function renderPanel(item: PortfolioItem, index: number, mobile: boolean) {
     const isActive = index === currentIndex;
     const srcSet =
@@ -54,7 +47,8 @@ export function ExpandingStyleAccordion({
         key={item.id}
         data-reveal=""
         aria-label={item.title}
-        aria-haspopup="dialog"
+        aria-expanded={isActive}
+        aria-haspopup={isActive ? 'dialog' : undefined}
         className={[
           'relative isolate min-w-0 cursor-pointer overflow-hidden rounded-2xl bg-[#1B0812] text-left text-white',
           'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white',
@@ -64,14 +58,12 @@ export function ExpandingStyleAccordion({
             : 'h-full transition-[flex-grow]',
           panelSize,
         ].join(' ')}
-        onPointerEnter={(event) => {
-          if (!mobile && event.pointerType === 'mouse') activatePanel(index);
-        }}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(':focus-visible')) setActiveIndex(index);
-        }}
         onClick={(event) => {
-          setActiveIndex(index);
+          if (!isActive) {
+            playSfx('tap');
+            setActiveIndex(index);
+            return;
+          }
           onSelectItem(item, event.currentTarget);
         }}
       >
@@ -95,7 +87,7 @@ export function ExpandingStyleAccordion({
           aria-hidden="true"
           className={[
             'pointer-events-none absolute inset-0 bg-[#1B0812]/62',
-            'transition-opacity duration-300',
+            'transition-opacity duration-300 motion-reduce:transition-none',
             isActive ? 'opacity-0' : 'opacity-100',
           ].join(' ')}
         />
@@ -104,7 +96,7 @@ export function ExpandingStyleAccordion({
           aria-hidden="true"
           className={[
             'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B0812]/92 via-[#1B0812]/48 to-transparent',
-            'transition-opacity duration-500',
+            'transition-opacity duration-500 motion-reduce:transition-none',
             isActive ? 'opacity-100' : 'opacity-0',
           ].join(' ')}
         />

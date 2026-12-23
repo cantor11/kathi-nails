@@ -284,6 +284,104 @@
   }
 }
 
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.dialog-surface {
+  border: 1px solid rgb(255 255 255 / 85%);
+  border-radius: 1.75rem;
+  background: radial-gradient(ellipse at top right, #f9dce6, transparent 65%), #fff9fb;
+}
+
+.dialog-control {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: #542035;
+  background-color: #fff9fbf5;
+  box-shadow: inset 0 0 0 1px #a559732e, 0 4px 12px -6px #381a2740;
+  cursor: pointer;
+  transition: color 160ms, background-color 160ms;
+}
+
+.dialog-control:focus-visible {
+  outline: 2px solid #6e2d40;
+  outline-offset: -4px;
+}
+
+@media (hover: hover) {
+  .dialog-control:hover {
+    color: white;
+    background-color: #6e2d40;
+  }
+}
+
+.media-dialog {
+  width: min(100% - 1.5rem, 29rem);
+  max-height: calc(100dvh - 1.5rem);
+  border-radius: 1.75rem;
+  box-shadow: 0 24px 80px -18px #18080fb3;
+}
+
+.media-frame {
+  width: 100%;
+  max-height: max(12rem, 100dvh - 16rem);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+@media (min-width: 48rem) {
+  .media-dialog {
+    width: min(100% - 3rem, 55rem);
+  }
+
+  .media-frame {
+    max-height: max(17rem, 100dvh - 5rem);
+  }
+}
+
+@media (min-width: 35rem) and (max-height: 32rem) {
+  .media-dialog {
+    width: min(100% - 1.5rem, 100dvh + 22rem);
+  }
+
+  .media-dialog .dialog-surface {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 1fr);
+  }
+
+  .media-frame {
+    max-height: calc(100dvh - 3rem);
+  }
+
+  .media-caption {
+    padding: 1rem;
+    justify-content: center;
+  }
+
+  .media-caption header {
+    padding: 1.5rem 0 0;
+  }
+
+  .media-caption .studio-kicker {
+    margin-right: 2.75rem;
+  }
+
+  .media-caption h3 {
+    font-size: 1.5rem;
+  }
+
+  .media-caption footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+  }
+}
+
 .velvet-aura {
   background:
     radial-gradient(62% 52% at 72% 34%, rgba(194, 124, 146, 0.34) 0%, rgba(110, 45, 64, 0.16) 44%, transparent 74%),

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, MapPin, LocateFixed, Minus, Plus } from 'lucide-react';
+import { ArrowUpRight, MapPin, LocateFixed, Maximize2, Minus, Plus } from 'lucide-react';
 import { useInView } from 'motion/react';
 import { BRAND } from '@/config/brand';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { saveData } from '@/lib/pageMedia';
+import type { PortfolioItem } from '@/types/kathi';
 
 const instagram = BRAND.socials.instagram;
 const savedPosts = [
@@ -15,7 +16,7 @@ const savedPosts = [
   ['DWNauQijNpH', 'french-vino-mini-lazos-blancos'],
 ].map(([code, id]) => {
   const photo = PORTFOLIO_ITEMS.find((item) => item.id === id)!;
-  return { url: `https://www.instagram.com/p/${code}/`, image: photo.src480!, alt: photo.alt };
+  return { url: `https://www.instagram.com/p/${code}/`, image: photo.src480!, photo };
 });
 
 const mapAction = 'cta cta--ivory cta--compact absolute bottom-3 left-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFF7FA] px-4 text-xs font-semibold text-[#542035]';
@@ -95,7 +96,29 @@ export function StudioMap() {
   );
 }
 
-type InstagramPost = { url: string; image: string; alt?: string };
+type InstagramPost = { url: string; image: string; photo?: PortfolioItem };
+export type InstagramItem = Omit<PortfolioItem, 'category'> & { category: 'instagram'; postUrl: string };
+type InstagramPanelProps = {
+  onPreview: (items: InstagramItem[], index: number, trigger: HTMLAnchorElement) => void;
+};
+
+function toInstagramItem({ url, image, photo }: InstagramPost, index: number): InstagramItem {
+  const title = `Publicación de ${BRAND.name}`;
+  return {
+    id: url,
+    type: 'image',
+    src: image,
+    width: 480,
+    height: 480,
+    title,
+    alt: `${title} en Instagram, ${index + 1}`,
+    styleTag: instagram.handle,
+    ...photo,
+    category: 'instagram',
+    categoryLabel: instagram.handle,
+    postUrl: url,
+  };
+}
 const refreshInterval = 15 * 60 * 1000;
 
 function useInstagramFeed(active: boolean) {
@@ -147,7 +170,7 @@ function useInstagramFeed(active: boolean) {
   return feed;
 }
 
-function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
+function InstagramContent({ canEmbed, onPreview }: InstagramPanelProps & { canEmbed: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const nearby = useInView(ref, { once: true, margin: '280px 0px' });
@@ -200,18 +223,31 @@ function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
         <div aria-hidden="true" className={canEmbed && !saveData && !current ? 'aspect-[3/2] box-content w-full pb-[180px]' : 'aspect-[9/8]'} />
         {nearby && !live && (
           <div className={`absolute inset-0 grid gap-1 ${posts.length <= 3 ? 'grid-flow-col auto-cols-fr' : posts.length === 4 ? 'grid-cols-2 grid-rows-2' : 'grid-cols-3 grid-rows-2'}`}>
-            {posts.map(({ image, alt, url }, index) => (
-              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="relative overflow-hidden focus-visible:outline-offset-[-4px]">
+            {posts.map(({ image, photo, url }, index) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-haspopup="dialog"
+                aria-label={`Ampliar publicación de Instagram ${index + 1}`}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                  event.preventDefault();
+                  onPreview(posts.map(toInstagramItem), index, event.currentTarget);
+                }}
+                className="relative overflow-hidden focus-visible:outline-offset-[-4px]"
+              >
                 <img
                   src={image}
-                  alt={alt || `Publicación ${index + 1} de Kathi Nails en Instagram`}
+                  alt={photo?.alt || `Publicación ${index + 1} de Kathi Nails en Instagram`}
                   width={480}
                   height={480}
                   loading="lazy"
                   onError={current ? () => setFailed(feed.revision) : undefined}
                   className="size-full object-cover"
                 />
-                <ArrowUpRight aria-hidden="true" size={18} className="absolute top-2 right-2 text-white drop-shadow-md" />
+                <Maximize2 aria-hidden="true" size={15} className="absolute top-2 right-2 text-white drop-shadow-md" />
               </a>
             ))}
           </div>
@@ -233,7 +269,7 @@ function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
   );
 }
 
-export function InstagramPanel() {
+export function InstagramPanel({ onPreview }: InstagramPanelProps) {
   const ref = useRef<HTMLElement>(null);
   const [canEmbed, setCanEmbed] = useState(false);
   useEffect(() => {
@@ -263,7 +299,7 @@ export function InstagramPanel() {
       aria-labelledby="instagram-heading"
       className="mx-auto w-full max-w-[460px] min-w-0 scroll-mt-24"
     >
-      <InstagramContent canEmbed={canEmbed} />
+      <InstagramContent canEmbed={canEmbed} onPreview={onPreview} />
     </section>
   );
 }

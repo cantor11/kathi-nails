@@ -6,7 +6,7 @@ import {
   type PointerEvent,
   type SyntheticEvent,
 } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Film, MessageCircle, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
   AnimatePresence,
   motion,
@@ -22,7 +22,7 @@ import {
 import { ExpandingStyleAccordion } from '@/components/ui/expanding-style-accordion';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
-import { InstagramPanel } from './StudioLinks';
+import { InstagramPanel, type InstagramItem } from './StudioLinks';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -58,16 +58,14 @@ const FILTERS = [
 ] as const;
 
 type Filter = (typeof FILTERS)[number]['value'];
-type Selection = { items: readonly PortfolioItem[]; index: number };
+type GalleryItem = PortfolioItem | InstagramItem;
+type Selection = { items: readonly GalleryItem[]; index: number };
 
-const ICON_BUTTON =
-  'inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#FFF8FA] text-[#542D40] ring-1 ring-inset ring-[#D7A9BC] transition-colors hover:bg-[#381A27] hover:text-[#FFF8FA] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#823B5D] disabled:opacity-40';
-
-function photoSource(item: PortfolioItem) {
+function photoSource(item: GalleryItem) {
   return item.src960 ?? item.src480 ?? item.src;
 }
 
-function photoSrcSet(item: PortfolioItem) {
+function photoSrcSet(item: GalleryItem) {
   return (
     [item.src480 && `${item.src480} 480w`, item.src960 && `${item.src960} 960w`]
       .filter(Boolean)
@@ -390,7 +388,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
 
   useEffect(() => () => cardPress.current?.cancel(), []);
 
-  function openLightbox(items: readonly PortfolioItem[], index: number, trigger?: HTMLButtonElement) {
+  function openLightbox(items: readonly GalleryItem[], index: number, trigger?: HTMLElement) {
     const item = items[index];
     if (!item || dialogRef.current?.open) return;
 
@@ -650,7 +648,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
               ))}
             </div>
           </section>
-          <InstagramPanel />
+          <InstagramPanel onPreview={openLightbox} />
         </div>
 
         <CreativeTable
@@ -665,6 +663,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
 
       <dialog
         ref={dialogRef}
+        data-lenis-prevent=""
         {...({ closedby: 'any' } as Record<string, unknown>)}
         aria-labelledby="galeria-lightbox-heading"
         onCancel={handleCancel}
@@ -690,46 +689,40 @@ export const PortfolioGallery = memo(function PortfolioGallery({
             step(event.key === 'ArrowLeft' ? -1 : 1);
           }
         }}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-1.25rem)] w-[min(calc(100%-1.25rem),50rem)] max-w-none overflow-x-hidden overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-[#381A27] backdrop:bg-[#240D18]/80 backdrop:backdrop-blur-md"
+        className="media-dialog fixed inset-0 m-auto max-w-none overflow-x-hidden overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-[#381A27] backdrop:bg-[#210C17]/75 backdrop:backdrop-blur-sm"
       >
         <AnimatePresence initial={false} onExitComplete={finishClose}>
           {selection && selectedItem && (
             <motion.div
               key="lightbox-shell"
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.9, y: 24 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 0.97, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={
                 reducedMotion
                   ? { opacity: 0, transition: { duration: 0 } }
-                  : { opacity: 0, scale: 0.94, y: 14, transition: { duration: 0.16 } }
+                  : { opacity: 0, scale: 0.98, y: 8, transition: { duration: 0.16 } }
               }
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="overflow-hidden rounded-3xl border border-[#D7A9BC] bg-[#FFF8FA] shadow-2xl"
+              className="dialog-surface relative grid min-w-0 gap-0 p-1.5 md:grid-cols-[1.15fr_1fr] md:p-2"
             >
-              <header className="flex min-w-0 items-start justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-                <div className="min-w-0" aria-live="polite" aria-atomic="true">
-                  <p className="text-xs font-semibold text-[#6E2D40]">
-                    {selectedItem.categoryLabel}
-                  </p>
-                  <h3
-                    id="galeria-lightbox-heading"
-                    className="mt-0.5 min-w-0 break-words font-display text-2xl italic leading-tight sm:text-3xl"
-                  >
-                    {selectedItem.title}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  autoFocus
-                  aria-label="Cerrar vista ampliada"
-                  onClick={requestClose}
-                  className={ICON_BUTTON}
+              <button
+                type="button"
+                autoFocus
+                aria-label="Cerrar vista ampliada"
+                onClick={requestClose}
+                className="dialog-control absolute top-4 right-4 z-10"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+              <div className="relative min-w-0 self-center overflow-hidden rounded-[1.35rem] bg-[#200D17]">
+                <span
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#210C17]/75 px-3 py-1.5 text-xs font-semibold text-white tabular-nums"
                 >
-                  <X size={20} aria-hidden="true" />
-                </button>
-              </header>
-
-              <div className="px-4 pb-4 sm:px-6 sm:pb-5">
+                  {selectedItem.type === 'video' && <Film size={14} aria-hidden="true" />}
+                  {selection.index + 1} / {selection.items.length}
+                </span>
                 <motion.div
                   key={selectedItem.id}
                   initial={reducedMotion ? false : { opacity: 0.45, scale: 0.98 }}
@@ -740,7 +733,8 @@ export const PortfolioGallery = memo(function PortfolioGallery({
                   onPointerCancel={() => {
                     touchStartRef.current = null;
                   }}
-                  className="grid touch-pan-y place-items-center overflow-hidden rounded-2xl bg-[#1E0A14]"
+                  className="media-frame grid touch-pan-y place-items-center"
+                  style={{ aspectRatio: `${selectedItem.width} / ${selectedItem.height}` }}
                 >
                   {selectedItem.type === 'video' ? (
                     <video
@@ -752,56 +746,74 @@ export const PortfolioGallery = memo(function PortfolioGallery({
                       controls
                       playsInline
                       preload="metadata"
-                      className="block max-h-[58dvh] max-w-full"
+                      className="block size-full min-h-0 object-contain"
                     />
                   ) : (
                     <img
                       src={photoSource(selectedItem)}
                       srcSet={photoSrcSet(selectedItem)}
-                      sizes="(min-width: 800px) 740px, 92vw"
+                      sizes="(min-width: 768px) 465px, 95vw"
                       alt={selectedItem.alt}
                       width={selectedItem.width}
                       height={selectedItem.height}
                       draggable={false}
-                      className="block h-auto max-h-[58dvh] w-auto max-w-full object-contain"
+                      className="block size-full min-h-0 object-contain"
                     />
                   )}
                 </motion.div>
+              </div>
 
-                <footer className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label="Diseño anterior"
-                      disabled={selection.items.length < 2}
-                      onClick={() => step(-1)}
-                      className={ICON_BUTTON}
-                    >
-                      <ChevronLeft size={20} aria-hidden="true" />
-                    </button>
-                    <p
-                      aria-live="polite"
-                      aria-atomic="true"
-                      className="min-w-14 text-center text-xs font-semibold tabular-nums text-[#6B3A4E] sm:text-sm"
-                    >
-                      {selection.index + 1} / {selection.items.length}
-                    </p>
-                    <button
-                      type="button"
-                      aria-label="Siguiente diseño"
-                      disabled={selection.items.length < 2}
-                      onClick={() => step(1)}
-                      className={ICON_BUTTON}
-                    >
-                      <ChevronRight size={20} aria-hidden="true" />
-                    </button>
-                  </div>
+              <div className="media-caption flex min-w-0 flex-col justify-between px-3 pt-4 pb-3 sm:px-5 md:p-7">
+                <div aria-hidden="true" className="hidden h-16 w-20 bg-[url(/media/editorial/flor-trazo.svg)] bg-contain bg-left bg-no-repeat md:block [@media(max-height:32rem)]:hidden" />
+                <header aria-live="polite" aria-atomic="true" className="md:py-6">
+                  <p className="studio-kicker text-xs font-semibold text-[#80364E]">
+                    {selectedItem.category === 'instagram' ? (
+                      <a
+                        href={selectedItem.postUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 hover:underline"
+                      >
+                        Ver en Instagram <ArrowUpRight size={15} aria-hidden="true" />
+                      </a>
+                    ) : selectedItem.type === 'video' ? 'Reel del estudio' : selectedItem.categoryLabel}
+                  </p>
+                  <h3
+                    id="galeria-lightbox-heading"
+                    className="mt-1.5 text-balance font-display text-[1.7rem] font-medium italic leading-[1.06] tracking-tight sm:text-3xl lg:text-[2.4rem]"
+                  >
+                    {selectedItem.title.replace(/^Reel: /, '')}
+                  </h3>
+                </header>
+                <footer className="mt-4 flex items-center gap-3 border-t border-[#D7A9BC]/55 pt-4 md:flex-col md:items-stretch md:gap-5">
+                  {selection.items.length > 1 && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Diseño anterior"
+                        onClick={() => step(-1)}
+                        className="dialog-control"
+                      >
+                        <ChevronLeft size={20} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Siguiente diseño"
+                        onClick={() => step(1)}
+                        className="dialog-control"
+                      >
+                        <ChevronRight size={20} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => {
                       pendingPresetRef.current = {
-                        notes: `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
+                        notes: selectedItem.category === 'instagram'
+                          ? `Me gustaría un diseño similar al de esta publicación: ${selectedItem.postUrl}`
+                          : `Me gustaría un diseño similar a «${selectedItem.title}» (${selectedItem.categoryLabel}).`,
                       };
                       playSfx('confirm');
                       trackEvent('portfolio_booking', {
@@ -810,8 +822,9 @@ export const PortfolioGallery = memo(function PortfolioGallery({
                       });
                       requestClose();
                     }}
-                    className="cta cta--wine inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-2.5 text-center text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]"
+                    className="cta cta--wine inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#6E2D40] px-2.5 py-3 text-center text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] max-[360px]:text-xs md:flex-none"
                   >
+                    <MessageCircle className="size-4 shrink-0 max-[380px]:hidden" aria-hidden="true" />
                     Cotizar este diseño
                   </button>
                 </footer>

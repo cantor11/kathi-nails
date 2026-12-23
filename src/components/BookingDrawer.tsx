@@ -152,11 +152,12 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
   };
 
   const inputCls =
-    'w-full rounded-none border-b border-[#9B5B72] bg-transparent px-1 py-2.5 text-base sm:text-sm text-[#2A121C] placeholder:text-[#7D4359] transition focus:border-[#6E2D40] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40]';
+    'mt-1.5 block min-h-11 w-full rounded-xl border border-[#DAB4C3] bg-white/80 px-3 py-2.5 text-base sm:text-sm text-[#2A121C] placeholder:text-[#855B69] transition-colors focus:border-[#6E2D40] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#6E2D40] aria-invalid:border-[#9E183B]';
 
   return (
     <dialog
       ref={dialogRef}
+      data-lenis-prevent=""
       aria-labelledby="booking-drawer-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -170,7 +171,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
     >
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[#18080F]/72 backdrop-blur-md"
+        className="pointer-events-none fixed inset-0 bg-[#210C17]/75 backdrop-blur-sm"
         initial={{ opacity: 0 }}
         animate={{ opacity: visible ? 1 : 0 }}
         transition={{ duration: reducedMotion ? 0 : 0.2 }}
@@ -192,7 +193,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
         }}
       >
         <motion.div
-          className="relative w-[min(100%,33rem)] overflow-hidden rounded-3xl border border-[#E7A9BA]/45 bg-[#FAF3F5] shadow-[0_32px_90px_-20px_rgba(24,8,15,0.68)]"
+          className="dialog-surface relative max-h-[calc(100dvh-1.5rem)] w-full min-w-0 max-w-[33rem] overflow-y-auto overscroll-contain scroll-pt-28 shadow-[0_24px_80px_-18px_#18080fb3] sm:max-h-[calc(100dvh-3rem)]"
           initial="hidden"
           animate={visible ? 'shown' : 'hidden'}
           variants={cardVariants}
@@ -203,23 +204,21 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
             }
           }}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-[#C27C92]/25 px-6 py-5 sm:px-8">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#C27C92]/20 bg-gradient-to-r from-[#FFF9FB] to-[#F9DCE6] px-5 py-4 sm:px-7 sm:py-5">
             <div>
+              <p className="studio-kicker text-xs font-semibold text-[#80364E]">{BRAND.name} · Cali</p>
               <h2
                 id="booking-drawer-title"
-                className="font-display text-3xl font-medium italic text-[#2A121C] sm:text-4xl"
+                className="mt-1 font-display text-3xl font-medium leading-tight tracking-tight text-[#381A27] sm:text-4xl"
               >
-                Agenda tu cita con {BRAND.name}
+                Agenda <em className="text-[#80364E]">tu cita</em>
               </h2>
-              <p className="mt-1 text-xs text-[#7D4359]">
-                Cotización personalizada sin precios fijos en Cali.
-              </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar ventana de reserva"
-              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#C27C92]/35 text-[#381A27] transition hover:bg-[#381A27] hover:text-[#F7E4E9]"
+              className="dialog-control"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -228,7 +227,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-5 px-6 py-6 sm:px-8"
+            className="space-y-3.5 px-5 pt-4 pb-5 sm:space-y-4 sm:px-7 sm:py-6"
           >
             <input
               type="text"
@@ -287,7 +286,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 aria-describedby={
                   errors.servicio ? 'booking-servicio-error' : undefined
                 }
-                className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
+                className={`${inputCls} cursor-pointer`}
               >
                 {BRAND.servicesList.map((item) => (
                   <option key={item} value={item}>
@@ -306,7 +305,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               )}
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
               <div>
                 <label
                   htmlFor="booking-modalidad"
@@ -326,7 +325,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                   aria-describedby={
                     errors.modalidad ? 'booking-modalidad-error' : undefined
                   }
-                  className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
+                  className={`${inputCls} cursor-pointer`}
                 >
                   {BRAND.modalities.map((mod) => (
                     <option key={mod} value={mod}>
@@ -360,7 +359,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                   aria-describedby={
                     errors.horario ? 'booking-horario-error' : undefined
                   }
-                  className={`${inputCls} cursor-pointer bg-[#FAF3F5]`}
+                  className={`${inputCls} cursor-pointer`}
                 >
                   {BRAND.scheduleHints.map((hint) => (
                     <option key={hint} value={hint}>
@@ -389,7 +388,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               </label>
               <textarea
                 id="booking-notas"
-                rows={2}
+                rows={preset?.notes ? 4 : 2}
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
                 placeholder="Cuéntanos largo, forma, colores o referencia."
@@ -397,7 +396,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 aria-describedby={
                   errors.notas ? 'booking-notas-error' : undefined
                 }
-                className={`${inputCls} resize-none`}
+                className={`${inputCls} field-sizing-content min-h-[4.5rem] max-h-40 resize-none`}
               />
               {errors.notas && (
                 <p
@@ -419,7 +418,10 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               </p>
             )}
 
-            <div className="pt-2">
+            <div className="border-t border-[#D7A9BC]/55 pt-4">
+              <p className="mb-3 text-center text-xs leading-relaxed text-[#7D4359]">
+                Te confirmamos el precio y la disponibilidad por WhatsApp.
+              </p>
               <button
                 type="submit"
                 className="cta cta--wine inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#6E2D40] px-3.5 py-3.5 text-sm font-semibold text-[#FFF7FA] max-[360px]:text-xs sm:px-6"
@@ -445,10 +447,6 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                   Escribir por WhatsApp sin mensaje previo
                 </a>
               </div>
-
-              <p className="mt-3 text-center text-xs text-[#7D4359]">
-                Recibirás cotización exacta según tu diseño y disponibilidad en Cali.
-              </p>
             </div>
           </form>
         </motion.div>

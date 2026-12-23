@@ -204,7 +204,12 @@ for (const vp of VIEWPORTS) {
         const photos = section.locator('a[href*="instagram.com/p/"]');
         await expect(photos).toHaveCount(6);
         expect(new Set(await photos.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).size).toBe(6);
-        await photos.first().click({ trial: true });
+        await photos.first().click();
+        const modal = page.locator('#galeria dialog');
+        await expect(modal.locator('a')).toHaveAttribute('href', (await photos.first().getAttribute('href'))!);
+        await expect(modal.locator('img')).toHaveAttribute('src', /960\.webp$/);
+        await page.keyboard.press('Escape');
+        await expect(modal).toBeHidden();
         await page.locator('#ubicacion').scrollIntoViewIfNeeded();
         await expect(page.locator('#ubicacion .studio-pin')).toBeVisible();
       });
@@ -230,6 +235,13 @@ for (const vp of VIEWPORTS) {
       });
       await expect(section.locator('a[href*="/p/test1_"]')).toHaveCount(6);
       await expect(section.locator('iframe')).toHaveCount(0);
+      await section.locator('a[href*="/p/test1_"]').first().click();
+      const modal = page.locator('#galeria dialog');
+      await expect(modal.getByRole('link', { name: 'Ver en Instagram' })).toHaveAttribute('href', /test1_0/);
+      await modal.getByRole('button', { name: 'Siguiente diseño' }).click();
+      await expect(modal.getByRole('link', { name: 'Ver en Instagram' })).toHaveAttribute('href', /test1_1/);
+      await modal.getByRole('button', { name: 'Cotizar este diseño' }).click();
+      await expect(page.locator('#booking-notas')).toHaveValue(/https:\/\/www.instagram.com\/p\/test1_1\//);
     });
 
     test('hero photography stays edge to edge as the headline fades out and back in', async ({ page }) => {
@@ -667,17 +679,28 @@ for (const vp of VIEWPORTS) {
       expect(errors).toEqual([]);
     });
 
-    test('each signature card opens its own design with one activation', async ({ page }) => {
+    test('a collapsed signature card expands first and opens its design only on the next activation', async ({ page }) => {
       const errors = await gotoClean(page);
       const styles = page.getByTestId('style-accordion');
       const cards = styles.getByRole('button');
       await expect(cards).toHaveCount(5);
       await expect(styles.getByText('Ver diseño en detalle')).toHaveCount(0);
       const modal = page.locator('#galeria dialog');
+      await expect(cards.first()).toHaveAttribute('aria-expanded', 'true');
       for (let i = 0; i < 5; i++) {
         const card = cards.nth(i);
         const title = await card.getAttribute('aria-label');
         await card.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        if (i > 0) {
+          if (!vp.isMobile) await card.hover();
+          await expect(card).toHaveAttribute('aria-expanded', 'false');
+          if (vp.isMobile) await card.tap();
+          else await card.click();
+          await expect(card).toHaveAttribute('aria-expanded', 'true');
+          await expect(cards.nth(i - 1)).toHaveAttribute('aria-expanded', 'false');
+          await expect(card.getByText('Ver detalle').locator('..')).toHaveCSS('opacity', '1');
+          await expect(modal).toBeHidden();
+        }
         if (vp.isMobile) await card.tap({ position: { x: 24, y: 28 } });
         else await card.click();
         await expect(modal).toBeVisible();
@@ -687,6 +710,10 @@ for (const vp of VIEWPORTS) {
         await expect(card).toBeFocused();
       }
       await cards.first().focus();
+      await expect(cards.first()).toHaveAttribute('aria-expanded', 'false');
+      await page.keyboard.press('Space');
+      await expect(cards.first()).toHaveAttribute('aria-expanded', 'true');
+      await expect(modal).toBeHidden();
       await page.keyboard.press('Enter');
       await expect(modal.locator('#galeria-lightbox-heading')).toHaveText((await cards.first().getAttribute('aria-label'))!);
       await page.keyboard.press('Escape');
