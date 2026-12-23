@@ -192,7 +192,7 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
               accentClassName="italic text-[#F1BDC9]"
             />
             <p className="mt-4 text-sm leading-relaxed text-[#F5D9E3] sm:text-base">
-              Envía tu solicitud por WhatsApp. Angie te confirma el precio y la disponibilidad.
+              Envía tu solicitud por WhatsApp. Te confirmamos el precio y la disponibilidad.
             </p>
           </motion.div>
 

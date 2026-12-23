@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { Maximize2 } from 'lucide-react';
 import { playSfx } from '@/lib/soundFx';
 import type { PortfolioItem } from '@/types/kathi';
 
 export interface ExpandingStyleAccordionProps {
   items: readonly PortfolioItem[];
-  onSelectItem: (item: PortfolioItem) => void;
+  onSelectItem: (item: PortfolioItem, trigger: HTMLButtonElement) => void;
 }
 
 export function ExpandingStyleAccordion({
@@ -48,18 +49,31 @@ export function ExpandingStyleAccordion({
         : 'flex-[0.85]';
 
     return (
-      <div
+      <button
+        type="button"
         key={item.id}
         data-reveal=""
+        aria-label={item.title}
+        aria-haspopup="dialog"
         className={[
-          'relative isolate min-w-0 overflow-hidden rounded-2xl bg-[#1B0812]',
-          'duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'relative isolate min-w-0 cursor-pointer overflow-hidden rounded-2xl bg-[#1B0812] text-left text-white',
+          'focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white',
+          'duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
           mobile
             ? 'w-full shrink-0 transition-[height]'
             : 'h-full transition-[flex-grow]',
           panelSize,
         ].join(' ')}
-        onMouseEnter={mobile ? undefined : () => activatePanel(index)}
+        onPointerEnter={(event) => {
+          if (!mobile && event.pointerType === 'mouse') activatePanel(index);
+        }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) setActiveIndex(index);
+        }}
+        onClick={(event) => {
+          setActiveIndex(index);
+          onSelectItem(item, event.currentTarget);
+        }}
       >
         <img
           src={imageSrc}
@@ -77,7 +91,7 @@ export function ExpandingStyleAccordion({
           ].join(' ')}
         />
 
-        <div
+        <span
           aria-hidden="true"
           className={[
             'pointer-events-none absolute inset-0 bg-[#1B0812]/62',
@@ -86,7 +100,7 @@ export function ExpandingStyleAccordion({
           ].join(' ')}
         />
 
-        <div
+        <span
           aria-hidden="true"
           className={[
             'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B0812]/92 via-[#1B0812]/48 to-transparent',
@@ -95,18 +109,8 @@ export function ExpandingStyleAccordion({
           ].join(' ')}
         />
 
-        <button
-          type="button"
-          aria-label={item.title}
-          aria-expanded={isActive}
-          onFocus={() => activatePanel(index)}
-          onClick={() => activatePanel(index)}
-          className={[
-            'absolute inset-0 z-10 flex min-h-11 w-full items-center text-white',
-            'rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white',
-            mobile ? 'justify-start px-5 text-left' : 'justify-center',
-            isActive ? 'cursor-default' : 'cursor-pointer',
-          ].join(' ')}
+        <span
+          className={`pointer-events-none absolute inset-0 flex items-center ${mobile ? 'justify-start px-5' : 'justify-center'}`}
         >
           <span
             aria-hidden="true"
@@ -121,9 +125,9 @@ export function ExpandingStyleAccordion({
           >
             {item.title}
           </span>
-        </button>
+        </span>
 
-        <div
+        <span
           aria-hidden={!isActive}
           className={[
             'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex min-w-0 flex-col items-start text-white',
@@ -138,36 +142,21 @@ export function ExpandingStyleAccordion({
             {item.styleTag}
           </span>
 
-          <h4
+          <span
             className={[
               'max-w-full break-words font-display italic leading-[1.08] tracking-tight text-balance',
               mobile ? 'text-3xl' : 'text-3xl lg:text-[2.35rem]',
             ].join(' ')}
           >
             {item.title}
-          </h4>
+          </span>
 
-          <button
-            type="button"
-            tabIndex={isActive ? 0 : -1}
-            disabled={!isActive}
-            onClick={() => {
-              onSelectItem(item);
-            }}
-            className={[
-              'mt-4 inline-flex min-h-11 max-w-full items-center justify-center rounded-full',
-              'bg-white px-5 py-2.5 text-sm font-medium text-[#1B0812]',
-              'transition-colors duration-200 hover:bg-[#FCE8EF] active:bg-[#F8D7E4]',
-              'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white',
-              isActive
-                ? 'pointer-events-auto cursor-pointer'
-                : 'pointer-events-none',
-            ].join(' ')}
-          >
-            Ver diseño en detalle
-          </button>
-        </div>
-      </div>
+          <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#FFE8F0]">
+            <Maximize2 size={12} aria-hidden="true" />
+            Ver detalle
+          </span>
+        </span>
+      </button>
     );
   }
 

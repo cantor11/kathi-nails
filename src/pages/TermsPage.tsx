@@ -26,7 +26,7 @@ export function TermsPage() {
         Términos y Condiciones del Servicio
       </h1>
       <p className="mt-3 text-sm text-[#98546D]">
-        {BRAND.name} — {BRAND.owner} | Cali, Colombia
+        {BRAND.name} · {BRAND.city}
       </p>
 
       <div className="mt-8 space-y-6 rounded-3xl border border-[#C27C92]/30 bg-[#FFF9FB] p-6 text-sm leading-relaxed sm:p-8 sm:text-base">

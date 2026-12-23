@@ -63,7 +63,7 @@ const chapters = [
     title: 'Un acabado duradero',
     detail: 'Preparación y sellado',
     description:
-      'Angie prepara la uña natural con instrumental desinfectado y sella los bordes al terminar. El brillo puede durar hasta tres semanas.',
+      'Preparamos la uña natural con instrumental desinfectado y sellamos los bordes al terminar. El brillo puede durar hasta tres semanas.',
     surface: '#260E18',
     accent: '#E7A9BA',
     petal: '#F3DFC8',
@@ -353,7 +353,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack() {
             </div>
           </div>
           <p className="max-w-[32ch] text-sm leading-relaxed text-[#562034] sm:text-base">
-            Descubre cómo Angie da forma, color y textura a cada diseño.
+            Descubre cómo damos forma, color y textura a cada diseño.
           </p>
         </header>
 

@@ -14,7 +14,7 @@ import type { BookingPreset } from '@/types/kathi';
 const DOCK_LINKS = [
   { href: '#servicios', label: 'Servicios', Icon: Palette },
   { href: '#galeria', label: 'Portafolio', Icon: ImageIcon },
-  { href: '#angie', label: 'Estudio', Icon: MapPin },
+  { href: '#estudio', label: 'Estudio', Icon: MapPin },
 ] as const;
 
 const SECTION_HREFS = ['#inicio', '#historia', '#probador-3d', ...DOCK_LINKS.map(({ href }) => href)];

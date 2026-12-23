@@ -32,7 +32,7 @@ const MODALITIES = [
     modality: BRAND.modalities[1],
     title: 'Tu cita en casa',
     description:
-      'Angie lleva el maletín profesional e instrumental sellado hasta tu hogar en Cali. Confirmamos cobertura y horario al agendar.',
+      'Llevamos el maletín profesional y el instrumental sellado hasta tu hogar en Cali. Confirmamos cobertura y horario al agendar.',
     action: 'Agendar a domicilio',
   },
 ] as const;
@@ -71,8 +71,8 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
   return (
     <section
       ref={sectionRef}
-      id="angie"
-      aria-labelledby="angie-heading"
+      id="estudio"
+      aria-labelledby="estudio-heading"
       className="relative scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#301320] via-[#260E19] to-[#1D0A13] px-5 pt-14 pb-8 text-[#FFF2F6] sm:px-8 sm:pt-20 sm:pb-12"
     >
       <div className="mx-auto max-w-5xl xl:max-w-6xl">
@@ -118,17 +118,17 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
             <p className="mb-3 text-xs font-semibold tracking-wide text-[#F1BDC9]">
               Estudio privado · {BRAND.city}
             </p>
-            <div id="angie-heading">
+            <div id="estudio-heading">
               <MaskedSplitText
                 as="h2"
                 text="Tu cita con"
-                accentText={BRAND.owner}
-                className="font-display text-4xl font-medium leading-[1.02] tracking-tight sm:text-5xl sm:max-md:text-6xl lg:text-[3.1rem]"
+                accentText={BRAND.name}
+                className="font-display text-4xl font-medium leading-[1.02] tracking-tight text-balance sm:text-5xl sm:max-md:text-6xl lg:text-[3.1rem]"
                 accentClassName="italic text-[#F1BDC9]"
               />
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#EBCDD7] sm:text-base">
-              Trae una foto o una idea. Angie te ayuda a elegir la forma, el largo y los detalles que mejor se adaptan a tus manos.
+              Trae una foto o una idea. Te ayudamos a elegir la forma, el largo y los detalles que mejor se adaptan a tus manos.
             </p>
 
             <p className="mt-7 mb-2 text-xs font-semibold tracking-wide text-[#F1BDC9]">

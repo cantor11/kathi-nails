@@ -73,7 +73,7 @@ export function buildWhatsAppUrl(data: BookingSchemaOutput): string {
   const notas = data.notas ? sanitizeText(data.notas) : '';
 
   const lines = [
-    `Hola Angie, soy ${nombre}.`,
+    `Hola, ${BRAND.name}. Soy ${nombre}.`,
     `Me gustaría cotizar y agendar: ${servicio}.`,
     `Modalidad: ${modalidad}.`,
     `Horario preferido: ${horario}.`,

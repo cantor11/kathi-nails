@@ -209,7 +209,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
                 id="booking-drawer-title"
                 className="font-display text-3xl font-medium italic text-[#2A121C] sm:text-4xl"
               >
-                Agenda tu cita con Angie
+                Agenda tu cita con {BRAND.name}
               </h2>
               <p className="mt-1 text-xs text-[#7D4359]">
                 Cotización personalizada sin precios fijos en Cali.

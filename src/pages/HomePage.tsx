@@ -33,7 +33,7 @@ export function HomePage() {
   useDocumentMeta({
     title: 'Kathi Nails | Estudio de Uñas y Portafolio en Cali, Colombia',
     description:
-      'Kathi Nails por Angie Diaz en Cali, Colombia. Portafolio de uñas acrílicas con relieve, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.',
+      'Kathi Nails, estudio de uñas en Cali, Colombia. Portafolio de uñas acrílicas con relieve, builder gel, press on, semipermanente, diseño de cejas, pestañas punto a punto y servicio a domicilio.',
     path: '/',
   });
 

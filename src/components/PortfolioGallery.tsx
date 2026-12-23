@@ -346,12 +346,12 @@ const CreativeTable = memo(function CreativeTable({
         ))}
       </DraggableCardContainer>
 
-      <div data-reveal="" className="md:self-start">
+      <div data-reveal="" className="flex flex-col items-center text-center md:self-start">
         <p className="font-display text-2xl font-medium leading-tight sm:text-3xl">¿Ya tienes una referencia?</p>
         <button
           type="button"
           onClick={onQuote}
-          className="mt-4 inline-flex min-h-12 cursor-pointer items-center rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] hover:bg-[#542035] focus-visible:outline-offset-4"
+          className="mt-4 inline-flex min-h-12 max-w-full cursor-pointer items-center justify-center rounded-full bg-[#6E2D40] px-5 py-3 text-center text-sm font-semibold text-[#FFF7FA] hover:bg-[#542035] focus-visible:outline-offset-4"
         >
           Cotizar mi diseño por WhatsApp
         </button>
@@ -366,6 +366,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const cardPress = useRef<Animation | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number; id: number } | null>(null);
   const closingRef = useRef(false);
@@ -387,15 +388,36 @@ export const PortfolioGallery = memo(function PortfolioGallery({
     }
   }, [selection]);
 
-  function openLightbox(items: readonly PortfolioItem[], index: number) {
-    const item = items[index];
-    if (!item || closingRef.current || dialogRef.current?.open) return;
+  useEffect(() => () => cardPress.current?.cancel(), []);
 
-    returnFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  function openLightbox(items: readonly PortfolioItem[], index: number, trigger?: HTMLButtonElement) {
+    const item = items[index];
+    if (!item || dialogRef.current?.open) return;
+
+    cardPress.current?.cancel();
+    cardPress.current = null;
+    returnFocusRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     playSfx('open');
-    setSelection({ items, index });
-    trackEvent('portfolio_open', { item_id: item.id, category: item.category });
+    const show = () => {
+      setSelection({ items, index });
+      trackEvent('portfolio_open', { item_id: item.id, category: item.category });
+    };
+
+    if (!trigger?.animate || reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show();
+      return;
+    }
+
+    const press = trigger.animate(
+      [{ scale: '1' }, { scale: '0.975', offset: 0.4 }, { scale: '1' }],
+      { duration: 200, easing: 'ease-in-out' },
+    );
+    cardPress.current = press;
+    press.onfinish = () => {
+      if (cardPress.current !== press) return;
+      cardPress.current = null;
+      if (trigger.isConnected) show();
+    };
   }
 
   function requestClose() {
@@ -424,9 +446,13 @@ export const PortfolioGallery = memo(function PortfolioGallery({
     backdropPointerRef.current = false;
     setSelection(null);
 
-    const trigger = returnFocusRef.current;
-    returnFocusRef.current = null;
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    if (!cardPress.current) {
+      const trigger = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (trigger?.isConnected && document.activeElement === document.body) {
+        trigger.focus({ preventScroll: true });
+      }
+    }
 
     if (pendingPresetRef.current) {
       const nextPreset = pendingPresetRef.current;
@@ -480,7 +506,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
       aria-labelledby="galeria-heading"
       className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] pt-10 pb-14 text-[#381A27] sm:pt-14 sm:pb-16"
     >
-      <header data-reveal="" className="mx-auto mb-6 flex max-w-6xl flex-wrap items-end justify-between gap-x-5 gap-y-1 px-4 sm:mb-9 sm:px-8">
+      <header data-reveal="" className="mx-auto mb-6 max-w-6xl px-4 sm:mb-9 sm:px-8">
         <div id="galeria-heading">
           <p className="studio-kicker mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">Trabajos reales</p>
           <MaskedSplitText
@@ -491,9 +517,6 @@ export const PortfolioGallery = memo(function PortfolioGallery({
             accentClassName="italic text-[#6E2D40]"
           />
         </div>
-        <a href="#coleccion" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#6E2D40] underline decoration-[#B9768D] underline-offset-4 hover:text-[#381A27]">
-          Ver los {PHOTOS.length} diseños
-        </a>
       </header>
 
       <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
@@ -503,20 +526,16 @@ export const PortfolioGallery = memo(function PortfolioGallery({
           aria-labelledby="galeria-signature-heading"
           className="min-w-0"
         >
-          <div data-reveal="" className="mb-5 flex flex-wrap items-end justify-between gap-2">
-            <h3
-              id="galeria-signature-heading"
-              className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
-            >
-              Estilos de firma
-            </h3>
-            <p className="text-sm text-[#6B3A4E]">
-              Elige un estilo para ver su acabado.
-            </p>
-          </div>
+          <h3
+            data-reveal=""
+            id="galeria-signature-heading"
+            className="mb-5 font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
+          >
+            Estilos de firma
+          </h3>
           <ExpandingStyleAccordion
             items={ACCORDION_PHOTOS}
-            onSelectItem={(item) => openLightbox(PHOTOS, PHOTOS.indexOf(item))}
+            onSelectItem={(item, trigger) => openLightbox(PHOTOS, PHOTOS.indexOf(item), trigger)}
           />
         </section>
 

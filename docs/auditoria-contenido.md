@@ -1,6 +1,6 @@
 # Auditoría de la página de Kathi Nails
 
-La pregunta principal para ordenar la página fue qué necesita saber una clienta antes de escribirle a Angie. Quien ya conoce el estudio puede agendar desde la portada. Quien busca ideas puede saltar al portafolio. Al desplazarse, la página presenta primero los servicios y después los ejemplos, la atención y la reserva.
+La pregunta principal para ordenar la página fue qué necesita saber una clienta antes de escribir a Kathi Nails. Quien ya conoce el estudio puede agendar desde la portada. Quien busca ideas puede saltar al portafolio. Al desplazarse, la página presenta primero los servicios y después los ejemplos, la atención y la reserva.
 
 ## Qué cambió
 
@@ -8,12 +8,12 @@ La pregunta principal para ordenar la página fue qué necesita saber una client
 | --- | --- |
 | Portada y franja de técnicas | La portada ya explicaba la oferta en Cali. Se conservaron los accesos a WhatsApp y al portafolio. La franja de técnicas ahora introduce la carta. |
 | Carta de servicios | Antes había que recorrer las cuatro tarjetas de técnica y todo el portafolio para consultar los servicios. La carta aparece al terminar la portada. En móvil, la foto acompaña al servicio abierto. |
-| Técnica del estudio | Las cuatro tarjetas explican cómo trabaja Angie después de presentar qué ofrece. La última reúne los cuidados que se repetían junto a la ubicación. |
-| Portafolio | Las fotos destacadas y los estilos llevan a la colección filtrable. Un enlace en el encabezado permite saltar directamente a la colección. |
+| Técnica del estudio | Las cuatro tarjetas explican cómo trabajamos después de presentar los servicios. La última reúne los cuidados que se repetían junto a la ubicación. |
+| Portafolio | Las fotos destacadas y los estilos llevan a la colección filtrable. Cada tarjeta de Estilos de firma abre el diseño completo al tocarla. |
 | Reels e Instagram | Instagram interrumpía el paso del mapa a la reserva. Ahora acompaña a los videos dentro del portafolio. En escritorio se ven juntos y en móvil van uno tras otro. |
 | Mesa creativa y probador 3D | Primero se comparan referencias. Quien ya tiene una puede cotizar ahí mismo. Quien sigue explorando puede probar formas y acabados y guardar una captura. |
-| Angie, modalidad y mapa | La presentación de Angie precede a la elección de lugar. La carta y esta sección comparten la selección y la pasan al formulario. La dirección y el mapa quedan juntos, con el enlace para calcular la ruta. |
-| Reserva y pie de página | El cierre aclara que Angie confirma precio y disponibilidad por WhatsApp. El pie conserva los datos de contacto, las redes y los enlaces legales. |
+| Estudio, modalidad y mapa | La presentación de Kathi Nails precede a la elección de lugar. La carta y esta sección comparten la selección y la pasan al formulario. La dirección y el mapa quedan juntos, con el enlace para calcular la ruta. |
+| Reserva y pie de página | El cierre aclara que Kathi Nails confirma precio y disponibilidad por WhatsApp. El pie conserva los datos de contacto, las redes y los enlaces legales. |
 
 ## Comprobación
 
@@ -26,7 +26,7 @@ Se midió la distancia vertical desde el inicio de la página hasta la carta en 
 
 En móvil la carta pasa de casi ocho alturas de pantalla a poco más de una. Estas medidas describen el desplazamiento necesario. Para evaluar el efecto en las reservas habría que comparar solicitudes reales.
 
-Las pruebas de navegador comprueban el orden, el salto a la colección, la preferencia de atención y el formulario. Simulan los servicios externos para comprobar también el caso en que Instagram no carga. La [configuración de Instagram](../README.md#ubicación-e-instagram) explica cuándo se actualiza la cuadrícula.
+Las pruebas de navegador comprueban el orden, la apertura de los diseños, la preferencia de atención y el formulario. Simulan los servicios externos para comprobar también el caso en que Instagram no carga. La [configuración de Instagram](../README.md#ubicación-e-instagram) explica cuándo se actualiza la cuadrícula.
 
 ## Referencias del sector
 

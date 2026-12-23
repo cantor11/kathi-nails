@@ -31,7 +31,7 @@ const LINKS = [
   { label: 'Técnica', href: '#historia', Icon: Feather },
   { label: 'Portafolio', href: '#galeria', Icon: Images },
   { label: 'Probador 3D', href: '#probador-3d', Icon: Hand },
-  { label: 'Estudio', href: '#angie', Icon: MapPin },
+  { label: 'Estudio', href: '#estudio', Icon: MapPin },
 ] as const;
 
 const SECTION_HREFS = LINKS.map(({ href }) => href);

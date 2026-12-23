@@ -117,16 +117,17 @@ for (const vp of VIEWPORTS) {
       await gotoClean(page);
       const order = [
         'inicio', 'servicios', 'historia', 'galeria', 'coleccion', 'galeria-reels-heading',
-        'instagram', 'mesa-creativa', 'probador-3d', 'angie', 'ubicacion', 'final-cta-heading',
+        'instagram', 'mesa-creativa', 'probador-3d', 'estudio', 'ubicacion', 'final-cta-heading',
       ];
       expect(await page.locator(order.map(id => '#' + id).join(',')).evaluateAll(nodes =>
         nodes.map(node => node.id),
       )).toEqual(order);
       await page.locator('#servicios').getByRole('radio', { name: 'Servicio a domicilio' }).click();
-      const studio = page.locator('#angie');
+      const studio = page.locator('#estudio');
       await expect(studio.getByRole('button', { name: 'Servicio a domicilio' })).toHaveAttribute('aria-pressed', 'true');
-      await page.locator('#galeria a[href="#coleccion"]').click();
-      await expect(page.locator('#galeria-lookbook-heading')).toBeInViewport();
+      await expect(studio.getByRole('heading', { name: 'Tu cita con Kathi Nails' })).toBeVisible();
+      await expect(page.locator('#galeria a[href="#coleccion"]')).toHaveCount(0);
+      await expect(page.locator('#galeria-lookbook-heading')).toHaveText('Colección completa');
       await page.locator('section[aria-labelledby="final-cta-heading"] button').click();
       await expect(page.locator('#booking-modalidad')).toHaveValue('Servicio a domicilio en Cali');
       await page.keyboard.press('Escape');
@@ -136,7 +137,7 @@ for (const vp of VIEWPORTS) {
 
     test('studio directions, profile and local previews work across screen densities', async ({ page }) => {
       await gotoClean(page);
-      const section = page.locator('#angie #ubicacion');
+      const section = page.locator('#estudio #ubicacion');
       const instagram = page.locator('#galeria #instagram');
       await expect(instagram.locator('iframe')).toHaveCount(0);
       await page.locator('a[href="#ubicacion"]').click();
@@ -184,7 +185,7 @@ for (const vp of VIEWPORTS) {
         await gotoClean(page);
         const links = page.getByRole('navigation', { name: 'Navegación principal' }).locator('a');
         expect(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))))
-          .toEqual(['#servicios', '#historia', '#galeria', '#probador-3d', '#angie']);
+          .toEqual(['#servicios', '#historia', '#galeria', '#probador-3d', '#estudio']);
         expect(await links.evaluateAll(nodes => nodes.every(node => {
           const label = document.createRange();
           label.selectNodeContents(node);
@@ -511,7 +512,7 @@ for (const vp of VIEWPORTS) {
         await shotOffset('#servicios', -20, 'mobile-services-accordion.png');
         await shotOffset('#probador-3d', 40, 'mobile-nail-3d.png');
         await shotOffset('#probador-3d', 520, 'mobile-nail-3d-controls.png');
-        await shotOffset('#angie', -20, 'mobile-angie.png');
+        await shotOffset('#estudio', -20, 'mobile-estudio.png');
         await shotOffset('footer', -240, 'mobile-footer.png');
       } else {
         await page.evaluate(() => window.scrollTo(0, 420));
@@ -569,7 +570,7 @@ for (const vp of VIEWPORTS) {
         await studio.getByRole('button', { name: 'Reiniciar vista', exact: true }).click();
         await page.waitForTimeout(300);
 
-        await shotOffset('#angie', -20, 'desktop-angie.png');
+        await shotOffset('#estudio', -20, 'desktop-estudio.png');
         await shotOffset('footer', -280, 'desktop-footer.png');
       }
 
@@ -660,9 +661,42 @@ for (const vp of VIEWPORTS) {
       const url = String(opened[0][0]);
       expect(url.startsWith('https://wa.me/573043546295?text=')).toBe(true);
       const text = decodeURIComponent(url.split('?text=')[1]);
-      expect(text).toContain('Camila Torres');
+      expect(text).toContain('Hola, Kathi Nails. Soy Camila Torres.');
       expect(text).toContain('Builder gel');
       expect(opened[0][2]).toContain('noopener');
+      expect(errors).toEqual([]);
+    });
+
+    test('each signature card opens its own design with one activation', async ({ page }) => {
+      const errors = await gotoClean(page);
+      const styles = page.getByTestId('style-accordion');
+      const cards = styles.getByRole('button');
+      await expect(cards).toHaveCount(5);
+      await expect(styles.getByText('Ver diseño en detalle')).toHaveCount(0);
+      const modal = page.locator('#galeria dialog');
+      for (let i = 0; i < 5; i++) {
+        const card = cards.nth(i);
+        const title = await card.getAttribute('aria-label');
+        await card.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        if (vp.isMobile) await card.tap({ position: { x: 24, y: 28 } });
+        else await card.click();
+        await expect(modal).toBeVisible();
+        await expect(modal.locator('#galeria-lightbox-heading')).toHaveText(title!);
+        await page.keyboard.press('Escape');
+        await expect(modal).toBeHidden();
+        await expect(card).toBeFocused();
+      }
+      await cards.first().focus();
+      await page.keyboard.press('Enter');
+      await expect(modal.locator('#galeria-lightbox-heading')).toHaveText((await cards.first().getAttribute('aria-label'))!);
+      await page.keyboard.press('Escape');
+      await expect(modal).toBeHidden();
+      const cta = page.locator('#mesa-creativa').getByRole('button', { name: 'Cotizar mi diseño por WhatsApp' });
+      expect(await cta.evaluate(el => {
+        const block = el.parentElement!.getBoundingClientRect();
+        const button = el.getBoundingClientRect();
+        return Math.abs(button.left + button.width / 2 - (block.left + block.width / 2));
+      })).toBeLessThan(1);
       expect(errors).toEqual([]);
     });
 
@@ -671,15 +705,6 @@ for (const vp of VIEWPORTS) {
       await acceptCookies(page);
       const gal = page.locator('#galeria');
       await gal.scrollIntoViewIfNeeded();
-      // interactive E-06 expanding style accordion + draggable reset
-      const accordionBtn = gal
-        .getByTestId('style-accordion')
-        .getByRole('button', { name: /Ojo de Gato Perlado/i })
-        .locator('visible=true')
-        .first();
-      await accordionBtn.scrollIntoViewIfNeeded();
-      await accordionBtn.click();
-      await expect(accordionBtn).toHaveAttribute('aria-expanded', 'true');
       // Verify Mesa creativa cards stay freely where dropped (do not pull to center / get stuck)
       // and reset cleanly in a single click immediately after release
       const resetBtn = gal.getByRole('button', { name: 'Reordenar fotos' });

@@ -3,7 +3,6 @@ export const SITE_URL =
 
 export const BRAND = {
   name: 'Kathi Nails',
-  owner: 'Angie Diaz',
   city: 'Cali, Colombia',
   address: 'Cra. 44A #47-06, tercer piso, República de Israel, Cali',
   mapsUrl: 'https://maps.app.goo.gl/k7H7ivi9zU12V43bA',

@@ -449,7 +449,7 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
             />
 
             <p className="border-t border-[#E7A9BA]/20 pt-4 text-xs leading-relaxed text-[#EBD3DC] lg:pt-2 lg:text-sm">
-              Guarda una captura de tu combinación para mostrársela a Angie.
+              Guarda una captura de tu combinación para mostrárnosla en tu cita.
             </p>
           </div>
         </div>
