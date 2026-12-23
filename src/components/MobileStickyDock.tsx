@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Image as ImageIcon, MessageCircle, Palette, UserRound } from 'lucide-react';
+import { Image as ImageIcon, MapPin, MessageCircle, Palette } from 'lucide-react';
 import { motion } from 'motion/react';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -12,12 +12,12 @@ import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
 const DOCK_LINKS = [
-  { href: '#galeria', label: 'Galería', Icon: ImageIcon },
   { href: '#servicios', label: 'Servicios', Icon: Palette },
-  { href: '#angie', label: 'Angie', Icon: UserRound },
+  { href: '#galeria', label: 'Portafolio', Icon: ImageIcon },
+  { href: '#angie', label: 'Estudio', Icon: MapPin },
 ] as const;
 
-const SECTION_HREFS = ['#inicio', '#historia', ...DOCK_LINKS.map(({ href }) => href)];
+const SECTION_HREFS = ['#inicio', '#historia', '#probador-3d', ...DOCK_LINKS.map(({ href }) => href)];
 const ITEM_CLASS =
   'relative isolate flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[0.6875rem] font-semibold leading-tight focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6E2D40]';
 

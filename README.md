@@ -54,6 +54,10 @@ npx playwright test
 
 El repositorio está conectado a Vercel. Los pushes a ramas de trabajo generan vistas previas. La configuración de rutas y cabeceras está en [vercel.json](vercel.json).
 
+## Recorrido de la página
+
+La [auditoría de contenido](docs/auditoria-contenido.md) explica el orden de las secciones y compara el recorrido en móvil y escritorio. El portafolio reúne la colección, los reels, Instagram y la Mesa creativa. La ubicación acompaña la elección entre estudio y domicilio.
+
 ## Ubicación e Instagram
 
 El mapa interactivo usa Leaflet y [datos de OpenStreetMap](https://www.openstreetmap.org/copyright). Con ahorro de datos o si las calles no cargan, muestra un plano local con zoom limitado. Si cambia la sede, actualiza el plano, las coordenadas y los enlaces de `src/config/brand.ts` y los datos estructurados de `index.html`.

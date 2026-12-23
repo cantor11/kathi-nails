@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { BookingPreset } from '../types/kathi';
+import { BRAND } from '../config/brand';
 import { useScrollReveals } from '../lib/scrollReveals';
 import { useMotionReduced } from '../lib/motionPreference';
 import { saveData } from '../lib/pageMedia';
@@ -44,12 +45,13 @@ export function HomePage() {
   const finishIntro = useCallback(() => setShowCurtain(false), []);
   const [bookingMounted, setBookingMounted] = useState(false);
   const [bookingPreset, setBookingPreset] = useState<BookingPreset | null>(null);
+  const [modality, setModality] = useState<(typeof BRAND.modalities)[number]>(BRAND.modalities[0]);
 
   const openBooking = useCallback((preset?: BookingPreset) => {
     setBookingMounted(true);
-    setBookingPreset(preset ?? null);
+    setBookingPreset({ modality, ...preset });
     setBookingOpen(true);
-  }, []);
+  }, [modality]);
 
   const closeBooking = useCallback(() => setBookingOpen(false), []);
 
@@ -62,11 +64,11 @@ export function HomePage() {
         <Navbar onOpenBooking={openBooking} />
         <main>
           <HeroSection onOpenBooking={openBooking} />
-          <HorizontalAtelierTrack onOpenBooking={openBooking} />
+          <ServicesShowcase modality={modality} setModality={setModality} onOpenBooking={openBooking} />
+          <HorizontalAtelierTrack />
           <PortfolioGallery onOpenBooking={openBooking} />
-          <ServicesShowcase onOpenBooking={openBooking} />
           <NailStudioSection onPrepared={markStudioPrepared} />
-          <StudioAndDomicilio onOpenBooking={openBooking} />
+          <StudioAndDomicilio value={modality} onChange={setModality} onOpenBooking={openBooking} />
         </main>
         <FinalCtaFooter onOpenBooking={openBooking} />
         <MobileStickyDock onOpenBooking={openBooking} />

@@ -203,18 +203,21 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
   return (
     <section
       id="probador-3d"
-      aria-label="Probador Interactivo de Uñas 3D"
+      aria-label="Probador de uñas 3D"
       className="relative isolate w-full scroll-mt-20 border-y border-[#E7A9BA]/20 bg-[#140810] bg-[radial-gradient(ellipse_at_30%_35%,#3A1728_0%,#1A0A14_55%,#12070E_100%)] text-[#FFF4F7]"
     >
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:max-lg:py-20 lg:px-10 lg:py-18">
         <header className="mb-9 grid gap-4 sm:max-lg:mb-12 lg:mb-8">
           <MaskedSplitText
             as="h2"
-            text="Probador Interactivo de"
-            accentText="Uñas 3D"
+            text="Probador de"
+            accentText="uñas 3D"
             className="font-display text-4xl font-medium leading-[1.02] tracking-tight text-[#FFF4F7] sm:max-lg:text-6xl lg:text-[3rem]"
             accentClassName="italic text-[#F3BBD0]"
           />
+          <p className="text-sm leading-relaxed text-[#EBD3DC] sm:text-base">
+            Combina formas, largos y acabados para elegir tu diseño.
+          </p>
         </header>
 
         <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-8">
@@ -446,7 +449,7 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
             />
 
             <p className="border-t border-[#E7A9BA]/20 pt-4 text-xs leading-relaxed text-[#EBD3DC] lg:pt-2 lg:text-sm">
-              Simulador interactivo para explorar formas, largos, poses y acabados en 3D.
+              Guarda una captura de tu combinación para mostrársela a Angie.
             </p>
           </div>
         </div>

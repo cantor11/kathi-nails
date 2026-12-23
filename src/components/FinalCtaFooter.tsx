@@ -191,6 +191,9 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
               className="font-display text-4xl font-normal leading-[1.02] tracking-tight text-[#FFF7FA] sm:text-5xl lg:text-[3.5rem]"
               accentClassName="italic text-[#F1BDC9]"
             />
+            <p className="mt-4 text-sm leading-relaxed text-[#F5D9E3] sm:text-base">
+              Envía tu solicitud por WhatsApp. Angie te confirma el precio y la disponibilidad.
+            </p>
           </motion.div>
 
           <div className="mt-8 flex w-full min-w-0 flex-col flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:flex-row">

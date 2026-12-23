@@ -19,19 +19,12 @@ import {
 import { useMotionReduced } from '@/lib/motionPreference';
 import { ScrollWordReveal } from '@/components/ui/kinetic-text';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
-import { trackEvent } from '@/lib/analytics';
-import { playSfx } from '@/lib/soundFx';
-import type { BookingPreset } from '@/types/kathi';
-
-type HorizontalAtelierTrackProps = {
-  onOpenBooking: (preset?: BookingPreset) => void;
-};
 
 const chapters = [
   {
     id: 'orquideas-3d-french-rosa',
     tag: 'Esculpido',
-    title: 'Relieve Esculpido',
+    title: 'Relieve esculpido',
     detail: 'Flores esculpidas pétalo a pétalo',
     description:
       'Las orquídeas toman volumen sobre un french rosa. Cada pétalo se esculpe a mano para que el relieve acompañe la forma de tu uña.',
@@ -43,7 +36,7 @@ const chapters = [
   {
     id: 'ojo-de-gato-perla-oro-3d',
     tag: 'Pigmento',
-    title: 'Chrome, Cat-Eye & Oro',
+    title: 'Cromo, ojo de gato y oro',
     detail: 'Pigmento magnético, perla y oro',
     description:
       'El pigmento magnético dibuja una línea de luz que cambia con cada ángulo. El cromo, las perlas y el oro marcan distintos puntos de brillo.',
@@ -55,7 +48,7 @@ const chapters = [
   {
     id: 'coquette-pastel-conejito-lazo-3d',
     tag: 'Arte a mano',
-    title: 'Coquette & Arte a Mano',
+    title: 'Coquette a mano',
     detail: 'Tonos pastel y detalles personalizados',
     description:
       'Lazos translúcidos, capas pastel y figuras en miniatura adaptadas al espacio de cada uña y a la referencia que traigas.',
@@ -66,11 +59,11 @@ const chapters = [
   },
   {
     id: 'vino-cromo-dorado-lazos',
-    tag: 'Bioseguridad',
-    title: 'Bioseguridad · 21 Días',
-    detail: 'Preparación respetuosa y sellado profesional',
+    tag: 'Cuidado',
+    title: 'Un acabado duradero',
+    detail: 'Preparación y sellado',
     description:
-      'Cada cita inicia con instrumental desinfectado y preparación cuidadosa de la lámina natural para disfrutar hasta tres semanas de brillo intacto.',
+      'Angie prepara la uña natural con instrumental desinfectado y sella los bordes al terminar. El brillo puede durar hasta tres semanas.',
     surface: '#260E18',
     accent: '#E7A9BA',
     petal: '#F3DFC8',
@@ -180,7 +173,7 @@ function ChapterMedia({
       {showHint && (
         <p className="pointer-events-none absolute inset-x-3 bottom-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-md bg-[#260E18]/88 px-3 py-1.5 text-[0.6875rem] leading-snug text-[#FFF4F7] sm:inset-x-5 sm:bottom-5 sm:text-xs">
           <MoveHorizontal aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-          <span>Mueve el cursor o desliza sobre la foto para ver el brillo</span>
+          <span>Desliza sobre la foto para ver el brillo</span>
         </p>
       )}
     </div>
@@ -296,9 +289,7 @@ const ChapterCard = memo(function ChapterCard({
   );
 });
 
-export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
-  onOpenBooking,
-}: HorizontalAtelierTrackProps) {
+export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack() {
   const deckRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useMotionReduced();
   const [activeChapter, setActiveChapter] = useState(0);
@@ -333,17 +324,11 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
     return progress.on('change', updateChapter);
   }, [progress]);
 
-  function openBooking() {
-    playSfx('confirm');
-    trackEvent('cta_click', { location: 'atelier_deck' });
-    onOpenBooking();
-  }
-
   return (
     <section
       id="historia"
       aria-labelledby="historia-heading"
-      className="relative isolate scroll-mt-24 bg-gradient-to-b from-[#F7E4E9] via-[#F2D5DF] to-[#F7E4E9] px-4 pb-16 pt-20 text-[#381A27] sm:px-8 sm:max-md:pb-24 sm:max-md:pt-24 lg:py-20"
+      className="relative isolate scroll-mt-24 bg-gradient-to-b from-[#F7E4E9] via-[#F2D5DF] to-[#F7E4E9] px-4 pb-10 pt-10 text-[#381A27] sm:px-8 sm:py-12"
     >
       <div
         aria-hidden="true"
@@ -357,7 +342,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
         >
           <div>
             <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
-              Oficio del estudio
+              Técnica del estudio
             </p>
             <div
               id="historia-heading"
@@ -373,8 +358,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
             </div>
           </div>
           <p className="max-w-[32ch] text-sm leading-relaxed text-[#562034] sm:text-base">
-            Cuatro capítulos interactivos sobre nuestros relieves, pigmentos y
-            cuidado profesional en Cali.
+            Descubre cómo Angie da forma, color y textura a cada diseño.
           </p>
         </header>
 
@@ -423,22 +407,6 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack({
               reducedMotion={reducedMotion}
             />
           ))}
-        </div>
-
-        <div
-          data-reveal=""
-          className="mt-10 flex flex-col items-start gap-4 rounded-[1.5rem] border border-[#6E2D40] bg-[#562034] p-5 text-[#FFF4F7] shadow-[0_22px_50px_-24px_rgba(56,26,39,0.65)] sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-6 lg:mt-10 lg:px-7 lg:py-5"
-        >
-          <p className="text-balance font-display text-[clamp(1.5rem,5vw,2rem)] italic leading-tight max-md:text-[clamp(1.65rem,4vw,2.75rem)] md:text-[clamp(1.5rem,2.2vw,2rem)]">
-            ¿Tienes una referencia en mente?
-          </p>
-          <button
-            type="button"
-            onClick={openBooking}
-            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-[#F7E4E9] px-5 py-3 text-center text-sm font-semibold leading-snug text-[#381A27] transition-colors hover:bg-[#F3DFC8] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFF4F7] sm:w-auto sm:shrink-0 sm:px-6"
-          >
-            Cotizar mi diseño por WhatsApp
-          </button>
         </div>
       </div>
     </section>

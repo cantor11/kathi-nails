@@ -74,10 +74,32 @@ for (const vp of VIEWPORTS) {
       );
     });
 
+    test('the service menu leads to the portfolio and keeps the appointment preference', async ({ page }) => {
+      await gotoClean(page);
+      const order = [
+        'inicio', 'servicios', 'historia', 'galeria', 'coleccion', 'galeria-reels-heading',
+        'instagram', 'mesa-creativa', 'probador-3d', 'angie', 'ubicacion', 'final-cta-heading',
+      ];
+      expect(await page.locator(order.map(id => '#' + id).join(',')).evaluateAll(nodes =>
+        nodes.map(node => node.id),
+      )).toEqual(order);
+      await page.locator('#servicios').getByRole('radio', { name: 'Servicio a domicilio' }).click();
+      const studio = page.locator('#angie');
+      await expect(studio.getByRole('button', { name: 'Servicio a domicilio' })).toHaveAttribute('aria-pressed', 'true');
+      await page.locator('#galeria a[href="#coleccion"]').click();
+      await expect(page.locator('#galeria-lookbook-heading')).toBeInViewport();
+      await page.locator('section[aria-labelledby="final-cta-heading"] button').click();
+      await expect(page.locator('#booking-modalidad')).toHaveValue('Servicio a domicilio en Cali');
+      await page.keyboard.press('Escape');
+      await studio.getByRole('button', { name: 'En estudio', exact: true }).click();
+      await expect(page.locator('#servicios').getByRole('radio', { name: 'En estudio' })).toBeChecked();
+    });
+
     test('studio directions, profile and local previews work across screen densities', async ({ page }) => {
       await gotoClean(page);
-      const section = page.locator('#ubicacion');
-      await expect(section.locator('iframe')).toHaveCount(0);
+      const section = page.locator('#angie #ubicacion');
+      const instagram = page.locator('#galeria #instagram');
+      await expect(instagram.locator('iframe')).toHaveCount(0);
       await page.locator('a[href="#ubicacion"]').click();
       await expect(section).toBeInViewport();
       await expect(section).toContainText('Cra. 44A #47-06, tercer piso');
@@ -85,7 +107,6 @@ for (const vp of VIEWPORTS) {
       expect(route.origin + route.pathname).toBe('https://www.google.com/maps/dir/');
       expect(route.searchParams.get('destination')).toBe('3.4028802,-76.5104369');
       expect(route.searchParams.has('origin')).toBe(false);
-      await expect(section.getByRole('link', { name: 'Ver perfil' })).toHaveAttribute('href', 'https://www.instagram.com/kathi_nails__/');
       const map = section.getByRole('link', { name: 'Abrir Kathi Nails en Google Maps' });
       await expect(map).toBeVisible();
       await expect(map).toHaveAttribute('href', 'https://maps.app.goo.gl/k7H7ivi9zU12V43bA');
@@ -96,38 +117,56 @@ for (const vp of VIEWPORTS) {
       await expect(section.locator('img[src*="openstreetmap.org/18/"]').first()).toBeAttached();
       await section.getByRole('button', { name: 'Centrar en el estudio' }).click();
       await expect(section.locator('img[src*="openstreetmap.org/18/"]')).toHaveCount(0);
-      await section.getByRole('link', { name: 'Ver perfil' }).scrollIntoViewIfNeeded();
+      await instagram.scrollIntoViewIfNeeded();
+      await expect(instagram.getByRole('link', { name: 'Ver perfil' })).toHaveAttribute('href', 'https://www.instagram.com/kathi_nails__/');
       if (vp.isMobile) {
-        await expect(section.locator('iframe')).toHaveCount(0);
-        const posts = section.locator('a[href*="instagram.com/p/"] img');
+        await expect(instagram.locator('iframe')).toHaveCount(0);
+        const posts = instagram.locator('a[href*="instagram.com/p/"] img');
         await expect(posts).toHaveCount(6);
         await expect.poll(() => posts.evaluateAll((images) => images.every((img) =>
           (img as HTMLImageElement).naturalWidth > 0 && img.clientWidth > 100,
         ))).toBe(true);
         await expect(map).toContainText('Abrir en Maps');
       } else {
-        const profile = section.locator('iframe[title*="Instagram"]');
+        const profile = instagram.locator('iframe[title*="Instagram"]');
         await expect(profile).toHaveCSS('opacity', '1');
-        await expect(section.locator('iframe')).toHaveCount(1);
+        await expect(instagram.locator('iframe')).toHaveCount(1);
         const innerWidth = await profile.contentFrame().locator('main').evaluate(() => window.innerWidth);
         const outerWidth = await profile.evaluate((el) => el.parentElement!.clientWidth);
         expect(Math.abs(innerWidth - outerWidth)).toBeLessThanOrEqual(1);
       }
       expect(await section.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await instagram.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
 
     if (!vp.isMobile) {
+      test('tablet navigation follows the sections and fits in a single row', async ({ page }) => {
+        await page.setViewportSize({ width: 768, height: 960 });
+        await gotoClean(page);
+        const links = page.getByRole('navigation', { name: 'Navegación principal' }).locator('a');
+        expect(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))))
+          .toEqual(['#servicios', '#historia', '#galeria', '#probador-3d', '#angie']);
+        expect(await links.evaluateAll(nodes => nodes.every(node => {
+          const label = document.createRange();
+          label.selectNodeContents(node);
+          const box = label.getBoundingClientRect();
+          return box.height < 30 && box.right < window.innerWidth;
+        }))).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
+      });
+
       test('an unavailable profile leaves six linked photos and a working map', async ({ page }) => {
         await page.route('https://www.instagram.com/kathi_nails__/embed/', (route) => route.abort());
         await gotoClean(page);
-        const section = page.locator('#ubicacion');
+        const section = page.locator('#instagram');
         await section.scrollIntoViewIfNeeded();
         await expect(section.locator('iframe[title*="Instagram"]')).toHaveCSS('opacity', '0');
         const photos = section.locator('a[href*="instagram.com/p/"]');
         await expect(photos).toHaveCount(6);
         expect(new Set(await photos.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).size).toBe(6);
         await photos.first().click({ trial: true });
-        await expect(section.locator('.studio-pin')).toBeVisible();
+        await page.locator('#ubicacion').scrollIntoViewIfNeeded();
+        await expect(page.locator('#ubicacion .studio-pin')).toBeVisible();
       });
     }
 
@@ -140,7 +179,7 @@ for (const vp of VIEWPORTS) {
         })) },
       }));
       await gotoClean(page);
-      const section = page.locator('#ubicacion');
+      const section = page.locator('#instagram');
       await section.scrollIntoViewIfNeeded();
       await expect(section.locator('a[href*="/p/test0_"]')).toHaveCount(6);
       revision++;
@@ -210,7 +249,7 @@ for (const vp of VIEWPORTS) {
         )).toEqual([]);
         await page.locator('#probador-3d').evaluate((el) => el.scrollIntoView());
         await expect(page.locator('#probador-3d canvas')).toBeVisible({ timeout: 10000 });
-        const section = page.locator('#ubicacion');
+        const section = page.locator('#instagram');
         await section.scrollIntoViewIfNeeded();
         await expect(section.locator('iframe')).toHaveCount(0);
         await expect(section.locator('a[href*="instagram.com/p/"]')).toHaveCount(6);
@@ -859,10 +898,10 @@ for (const vp of VIEWPORTS) {
           expect(await drawerLinks.nth(i).locator('svg').count()).toBeGreaterThanOrEqual(1);
         }
 
-        // Verify mobile bottom dock link order matches page order: Galería -> Servicios -> Angie
+        // Keep the dock shortcuts in reading order.
         const dockNav = page.getByRole('navigation', { name: 'Accesos rápidos móviles' });
         const dockLabels = await dockNav.locator('a').allInnerTexts();
-        expect(dockLabels.map((t) => t.trim())).toEqual(['Galería', 'Servicios', 'Angie']);
+        expect(dockLabels.map((t) => t.trim())).toEqual(['Servicios', 'Portafolio', 'Estudio']);
 
         await page.screenshot({ path: `${SHOTS}\\mobile-drawer-open.png` });
 
@@ -884,8 +923,8 @@ for (const vp of VIEWPORTS) {
         expect(midY, 'sidebar scroll glides smoothly instead of instant teleport').toBeGreaterThan(40);
         expect(midY, 'sidebar scroll is still in motion mid-glide').toBeLessThan(scrollY - 80);
 
-        // Tap Angie from bottom mobile dock and verify multi-frame smooth glide too
-        await page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('link', { name: 'Angie' }).click();
+        // Tap Estudio from bottom mobile dock and verify multi-frame smooth glide too
+        await page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('link', { name: 'Estudio' }).click();
         await page.waitForTimeout(320);
         const dockMidY = await page.evaluate(() => window.scrollY);
         await page.waitForTimeout(1150);
@@ -935,7 +974,7 @@ for (const vp of VIEWPORTS) {
           page.locator('section').first().getByRole('link', { name: /whatsapp|agendar|cotiz/i }).first(),
           page.locator('section').first().getByRole('button', { name: /whatsapp|agendar|cotiz/i }).first(),
           page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('link', { name: 'Servicios' }),
-          page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('link', { name: 'Galería' }),
+          page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('link', { name: 'Portafolio' }),
           page.getByRole('navigation', { name: 'Accesos rápidos móviles' }).getByRole('button', { name: 'WhatsApp' }),
         ];
         let checked = 0;

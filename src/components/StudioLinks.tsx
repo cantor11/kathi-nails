@@ -18,37 +18,11 @@ const savedPosts = [
   return { url: `https://www.instagram.com/p/${code}/`, image: photo.src480!, alt: photo.alt };
 });
 
-const panelStyle = 'min-w-0 md:row-span-3 md:grid md:grid-rows-subgrid md:gap-0';
 const mapAction = 'absolute bottom-3 left-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[#FFF7FA] px-4 text-xs font-semibold text-[#542035] shadow-md';
-
-function PanelHeading({ title, caption, action, href }: {
-  title: string;
-  caption: string;
-  action: string;
-  href: string;
-}) {
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <h3 className="font-display text-[clamp(1.375rem,7.4vw,1.95rem)] leading-tight text-[#FFF7FA] lg:text-4xl">{title}</h3>
-        <a
-          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#D496A8]/65 px-3 text-xs font-semibold text-[#FFF2F6] hover:bg-[#542035] focus-visible:outline-offset-4 sm:text-sm"
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {action}
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
-      </div>
-      <p className="mt-2 mb-4 text-sm leading-relaxed text-pretty text-[#F1BDC9]">{caption}</p>
-    </>
-  );
-}
 
 type MapControls = ReturnType<typeof import('./studioMap').mountStudioMap>;
 
-function StudioMap() {
+export function StudioMap() {
   const host = useRef<HTMLDivElement>(null);
   const controls = useRef<MapControls | null>(null);
   const nearby = useInView(host, { once: true, margin: '200px 0px' });
@@ -71,9 +45,28 @@ function StudioMap() {
   }, [nearby]);
 
   return (
-    <div className={panelStyle}>
-      <PanelHeading title="Visita el estudio" caption={BRAND.address} action="Cómo llegar" href={BRAND.directionsUrl} />
-      <div className="relative isolate min-h-72 overflow-hidden rounded-2xl bg-[#EDDFE0] bg-[url(/media/editorial/plano-estudio.svg)] bg-cover bg-center">
+    <section
+      id="ubicacion"
+      aria-labelledby="ubicacion-heading"
+      className="mt-10 grid min-w-0 scroll-mt-24 gap-5 border-t border-[#D496A8]/50 pt-8 sm:mt-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.85fr)] md:items-center md:gap-10 md:pt-12"
+    >
+      <div>
+        <h3 id="ubicacion-heading" className="font-display text-3xl italic leading-tight text-[#FFF7FA] lg:text-4xl">
+          Visita el estudio
+        </h3>
+        <address className="mt-2 max-w-[31ch] text-sm leading-relaxed text-pretty text-[#EBCDD7] not-italic lg:text-base">
+          {BRAND.address}
+        </address>
+        <a
+          className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border border-[#D496A8]/65 px-4 text-sm font-semibold text-[#FFF2F6] hover:bg-[#542035] focus-visible:outline-offset-4 md:mt-5"
+          href={BRAND.directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Cómo llegar <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <div className="relative isolate min-h-72 overflow-hidden md:min-h-80 lg:min-h-[22rem] rounded-2xl bg-[#EDDFE0] bg-[url(/media/editorial/plano-estudio.svg)] bg-cover bg-center">
         <div
           ref={host}
           role="region"
@@ -98,7 +91,7 @@ function StudioMap() {
           <span className="rounded-tl-lg bg-white/95 px-2 py-1 text-[10px] text-[#542035]">© OpenStreetMap</span>
         </a>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -154,7 +147,7 @@ function useInstagramFeed(active: boolean) {
   return feed;
 }
 
-function InstagramPanel({ canEmbed }: { canEmbed: boolean }) {
+function InstagramContent({ canEmbed }: { canEmbed: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const nearby = useInView(ref, { once: true, margin: '280px 0px' });
@@ -188,8 +181,21 @@ function InstagramPanel({ canEmbed }: { canEmbed: boolean }) {
   }, [load, feed?.revision]);
 
   return (
-    <div ref={ref} className={panelStyle}>
-      <PanelHeading title="En Instagram" caption={instagram.handle} action="Ver perfil" href={instagram.url} />
+    <div ref={ref}>
+      <header className="mb-5 flex min-h-[4.25rem] flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 id="instagram-heading" className="font-display text-3xl italic tracking-tight lg:text-4xl">En Instagram</h3>
+          <p className="mt-1 text-sm text-[#6B3A4E]">{instagram.handle}</p>
+        </div>
+        <a
+          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#B9768D] px-4 text-sm font-semibold text-[#6E2D40] hover:bg-[#FFF7FA] focus-visible:outline-offset-4"
+          href={instagram.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ver perfil <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </header>
       <div className="relative overflow-hidden rounded-2xl">
         <div aria-hidden="true" className={canEmbed && !saveData && !current ? 'aspect-[3/2] box-content w-full pb-[180px]' : 'aspect-[9/8]'} />
         {nearby && !live && (
@@ -227,8 +233,8 @@ function InstagramPanel({ canEmbed }: { canEmbed: boolean }) {
   );
 }
 
-export function StudioLinks() {
-  const ref = useRef<HTMLDivElement>(null);
+export function InstagramPanel() {
+  const ref = useRef<HTMLElement>(null);
   const [canEmbed, setCanEmbed] = useState(false);
   useEffect(() => {
     // Chromium issue 590532657: cross-site frames shrink when the emulated and physical scales differ.
@@ -251,13 +257,13 @@ export function StudioLinks() {
   }, []);
 
   return (
-    <div
+    <section
       ref={ref}
-      id="ubicacion"
-      className="mx-auto mt-14 grid max-w-[460px] scroll-mt-24 gap-y-10 border-t border-[#D496A8]/65 pt-8 md:max-w-none md:grid-cols-[1fr_min(46%,460px)] md:gap-x-8 md:gap-y-0 lg:gap-x-14"
+      id="instagram"
+      aria-labelledby="instagram-heading"
+      className="mx-auto w-full max-w-[460px] min-w-0 scroll-mt-24"
     >
-      <StudioMap />
-      <InstagramPanel canEmbed={canEmbed} />
-    </div>
+      <InstagramContent canEmbed={canEmbed} />
+    </section>
   );
 }

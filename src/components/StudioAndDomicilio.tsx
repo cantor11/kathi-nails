@@ -1,4 +1,4 @@
-import { memo, useId, useRef, useState } from 'react';
+import { memo, useId, useRef } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -7,7 +7,7 @@ import {
 } from 'motion/react';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { Magnetic } from '@/components/ui/magnetic';
-import { StudioLinks } from './StudioLinks';
+import { StudioMap } from './StudioLinks';
 import { BRAND } from '@/config/brand';
 import { EDITORIAL_IMAGES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
@@ -23,7 +23,7 @@ const MODALITIES = [
     modality: BRAND.modalities[0],
     title: 'Tu cita en el estudio',
     description:
-      'Un espacio privado en Cali para elegir el color, revisar tu referencia y realizar tu set con calma e instrumental esterilizado.',
+      'Te atendemos con cita previa en República de Israel, en un espacio privado y con instrumental esterilizado.',
     action: 'Agendar en estudio',
   },
   {
@@ -37,31 +37,20 @@ const MODALITIES = [
   },
 ] as const;
 
-const SUPPORTING_PROMISES = [
-  {
-    title: 'Tal cual tu referencia',
-    description:
-      'Revisamos juntas tu inspiración para cuidar el color, la forma y cada relieve artesanal.',
-  },
-  {
-    title: 'Atención cercana y sin afán',
-    description:
-      'Turnos personalizados en estudio privado o a domicilio con estrictos protocolos de higiene.',
-  },
-] as const;
-
-type ModalityId = (typeof MODALITIES)[number]['id'];
-
 export const StudioAndDomicilio = memo(function StudioAndDomicilio({
+  value,
+  onChange,
   onOpenBooking,
 }: {
+  value: (typeof BRAND.modalities)[number];
+  onChange: (value: (typeof BRAND.modalities)[number]) => void;
   onOpenBooking: (preset?: BookingPreset) => void;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const panelId = useId();
   const reduceMotion = useMotionReduced();
-  const [selected, setSelected] = useState<ModalityId>('studio');
-  const modality = selected === 'studio' ? MODALITIES[0] : MODALITIES[1];
+  const modality = value === BRAND.modalities[0] ? MODALITIES[0] : MODALITIES[1];
+  const selected = modality.id;
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -84,13 +73,13 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
       ref={sectionRef}
       id="angie"
       aria-labelledby="angie-heading"
-      className="relative scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#301320] via-[#260E19] to-[#1D0A13] px-5 py-20 text-[#FFF2F6] sm:px-8 sm:max-md:py-28 lg:py-20"
+      className="relative scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#301320] via-[#260E19] to-[#1D0A13] px-5 pt-14 pb-8 text-[#FFF2F6] sm:px-8 sm:pt-20 sm:pb-12"
     >
       <div className="mx-auto max-w-5xl xl:max-w-6xl">
-        <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
+        <div className="grid items-center gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
           <div
             data-reveal=""
-            className="relative isolate mx-auto w-full max-w-[28rem] min-w-0 lg:max-w-[22.5rem]"
+            className="relative isolate mx-auto w-full max-w-[19rem] min-w-0 sm:max-w-[22.5rem]"
           >
             <div
               aria-hidden="true"
@@ -127,23 +116,23 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
 
           <div data-reveal="" className="min-w-0">
             <p className="mb-3 text-xs font-semibold tracking-wide text-[#F1BDC9]">
-              {BRAND.owner} · {BRAND.city}
+              Estudio privado · {BRAND.city}
             </p>
             <div id="angie-heading">
               <MaskedSplitText
                 as="h2"
-                text="Angie Diaz ·"
-                accentText="Cali"
+                text="Tu cita con"
+                accentText={BRAND.owner}
                 className="font-display text-4xl font-medium leading-[1.02] tracking-tight sm:text-5xl sm:max-md:text-6xl lg:text-[3.1rem]"
                 accentClassName="italic text-[#F1BDC9]"
               />
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#EBCDD7] sm:text-base">
-              Elige dónde prefieres vivir tu cita de manicura personalizada en Cali.
+              Trae una foto o una idea. Angie te ayuda a elegir la forma, el largo y los detalles que mejor se adaptan a tus manos.
             </p>
 
             <p className="mt-7 mb-2 text-xs font-semibold tracking-wide text-[#F1BDC9]">
-              Modalidad (Solo Cali)
+              ¿Dónde prefieres tu cita?
             </p>
             <div
               role="group"
@@ -160,7 +149,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
                     if (selected === option.id) return;
                     playSfx('tap');
                     trackEvent('modality_selected', { modality: option.modality });
-                    setSelected(option.id);
+                    onChange(option.modality);
                   }}
                   className={`relative isolate min-h-11 min-w-11 cursor-pointer rounded-full px-3 py-2 text-center text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8D6E1] ${
                     selected === option.id ? 'text-[#381A27]' : 'text-[#FFF2F6]'
@@ -235,34 +224,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
           </div>
         </div>
 
-        <div
-          data-reveal=""
-          className="mt-16 grid items-start gap-8 border-t border-[#D496A8]/65 pt-7 md:grid-cols-[1.35fr_1fr] md:gap-12 md:pt-9 lg:mt-16 lg:gap-20"
-        >
-          <div className="min-w-0">
-            <h3 className="max-w-[15ch] text-balance font-display text-4xl font-medium leading-[1.02] tracking-tight text-[#FFF7FA] sm:text-5xl lg:text-[2.75rem]">
-              Hasta 3 semanas intactas
-            </h3>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#EBCDD7] sm:text-base">
-              Estructura firme y brillo espejo diseñados para acompañarte en óptimas condiciones.
-            </p>
-          </div>
-
-          <ul className="m-0 min-w-0 list-none divide-y divide-[#D496A8]/65 p-0">
-            {SUPPORTING_PROMISES.map(({ title, description }) => (
-              <li key={title} className="py-5 first:pt-0 last:pb-0">
-                <h3 className="font-display text-2xl leading-tight text-[#FFF7FA] sm:max-md:text-3xl lg:text-[1.4rem]">
-                  {title}
-                </h3>
-                <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#EBCDD7]">
-                  {description}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <StudioLinks />
+        <StudioMap />
       </div>
     </section>
   );

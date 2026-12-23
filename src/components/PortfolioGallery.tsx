@@ -22,6 +22,7 @@ import {
 import { ExpandingStyleAccordion } from '@/components/ui/expanding-style-accordion';
 import { MaskedSplitText } from '@/components/ui/kinetic-text';
 import { LookbookCarousel } from '@/components/ui/lookbook-carousel';
+import { InstagramPanel } from './StudioLinks';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
@@ -41,7 +42,12 @@ const ACCORDION_PHOTOS = [
   'vino-cromo-dorado-lazos',
   'encaje-nupcial-flor-3d',
 ].flatMap((id) => PHOTOS.filter((item) => item.id === id));
-const TABLE_PHOTOS = PHOTOS.slice(0, 4);
+const TABLE_PHOTOS = [
+  'plumeria-blanca-rosa-3d',
+  'aura-celeste-destellos-plata',
+  'french-vino-mini-lazos-blancos',
+  'coquette-pastel-conejito-lazo-3d',
+].flatMap((id) => PHOTOS.filter((item) => item.id === id));
 const POLAROID_ANGLES = [-5, 4, -3, 6];
 
 const FILTERS = [
@@ -276,23 +282,26 @@ function ReelPreview({
 
 const CreativeTable = memo(function CreativeTable({
   onSelect,
+  onQuote,
 }: {
+  onQuote: () => void;
   onSelect: (index: number) => void;
 }) {
   const [revision, setRevision] = useState(0);
 
   return (
-    <div className="min-w-0">
-      <div
-        data-reveal=""
-        className="mb-5 flex flex-wrap items-center justify-between gap-3"
-      >
+    <section
+      id="mesa-creativa"
+      aria-labelledby="mesa-heading"
+      className="mx-auto grid max-w-5xl min-w-0 scroll-mt-24 gap-5 border-t border-[#D7A9BC] pt-10 md:grid-cols-2 md:items-center md:gap-x-10 lg:gap-x-16"
+    >
+      <div data-reveal="" className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-start md:self-end">
         <div>
-          <h3 className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]">
+          <h3 id="mesa-heading" className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.5rem]">
             Mesa creativa
           </h3>
-          <p className="mt-1 text-sm text-[#6B3A4E]">
-            Arrastra las postales o tócalas para abrir la vista ampliada.
+          <p className="mt-2 max-w-[38ch] text-sm leading-relaxed text-[#6B3A4E]">
+            Junta las fotos para comparar colores y detalles. Toca una para verla de cerca.
           </p>
         </div>
         <button
@@ -308,7 +317,7 @@ const CreativeTable = memo(function CreativeTable({
         </button>
       </div>
 
-      <DraggableCardContainer className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-6 p-[3.25%] sm:gap-x-8 sm:gap-y-9 lg:mx-auto lg:max-w-[28rem] lg:gap-x-6 lg:gap-y-6 lg:p-4">
+      <DraggableCardContainer className="mx-auto grid w-full max-w-[28rem] min-w-0 grid-cols-2 md:col-start-2 md:row-span-2 md:row-start-1 gap-x-5 gap-y-6 p-[3.25%] sm:gap-x-8 sm:gap-y-9 lg:gap-x-6 lg:gap-y-6 lg:p-4">
         {TABLE_PHOTOS.map((item, index) => (
           <DraggableCardBody
             key={item.id}
@@ -335,7 +344,18 @@ const CreativeTable = memo(function CreativeTable({
           </DraggableCardBody>
         ))}
       </DraggableCardContainer>
-    </div>
+
+      <div className="md:self-start">
+        <p className="font-display text-2xl font-medium leading-tight sm:text-3xl">¿Ya tienes una referencia?</p>
+        <button
+          type="button"
+          onClick={onQuote}
+          className="mt-4 inline-flex min-h-12 cursor-pointer items-center rounded-full bg-[#6E2D40] px-5 py-3 text-sm font-semibold text-[#FFF7FA] hover:bg-[#542035] focus-visible:outline-offset-4"
+        >
+          Cotizar mi diseño por WhatsApp
+        </button>
+      </div>
+    </section>
   );
 });
 
@@ -457,13 +477,11 @@ export const PortfolioGallery = memo(function PortfolioGallery({
     <section
       id="galeria"
       aria-labelledby="galeria-heading"
-      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] pt-16 pb-10 text-[#381A27] sm:pt-24 sm:pb-14 md:pt-16 lg:pt-20"
+      className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] pt-10 pb-14 text-[#381A27] sm:pt-14 sm:pb-16"
     >
-      <header data-reveal="" className="mx-auto mb-9 max-w-6xl px-4 sm:px-8">
-        <p className="mb-3 text-xs font-semibold tracking-wide text-[#6E2D40]">
-          Trabajos reales
-        </p>
+      <header data-reveal="" className="mx-auto mb-6 flex max-w-6xl flex-wrap items-end justify-between gap-x-5 gap-y-1 px-4 sm:mb-9 sm:px-8">
         <div id="galeria-heading">
+          <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">Trabajos reales</p>
           <MaskedSplitText
             as="h2"
             text="Portafolio"
@@ -472,11 +490,14 @@ export const PortfolioGallery = memo(function PortfolioGallery({
             accentClassName="italic text-[#6E2D40]"
           />
         </div>
+        <a href="#coleccion" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#6E2D40] underline decoration-[#B9768D] underline-offset-4 hover:text-[#381A27]">
+          Ver los {PHOTOS.length} diseños
+        </a>
       </header>
 
       <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
 
-      <div className="mx-auto max-w-6xl space-y-20 px-4 pt-16 sm:space-y-24 sm:px-8 sm:pt-20 md:space-y-16 md:pt-16 lg:space-y-20">
+      <div className="mx-auto max-w-6xl space-y-12 px-4 pt-12 sm:space-y-16 sm:px-8 sm:pt-16">
         <section
           data-reveal=""
           aria-labelledby="galeria-signature-heading"
@@ -490,7 +511,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
               Estilos de firma
             </h3>
             <p className="text-sm text-[#6B3A4E]">
-              Pasa el cursor o toca cada estilo para desplegar su acabado.
+              Elige un estilo para ver su acabado.
             </p>
           </div>
           <ExpandingStyleAccordion
@@ -500,45 +521,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
         </section>
 
         <section
-          aria-labelledby="galeria-reels-heading"
-          className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10"
-        >
-          <div className="min-w-0 lg:col-span-5">
-            <header data-reveal="" className="mb-5 space-y-1">
-              <h3
-                id="galeria-reels-heading"
-                className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
-              >
-                Reels del estudio
-              </h3>
-              <p className="text-sm text-[#6B3A4E]">
-                Brillo espejo y relieve escultórico en movimiento real.
-              </p>
-            </header>
-            <div
-              data-reveal-stagger=""
-              className="grid grid-cols-2 gap-3 sm:gap-5"
-            >
-              {REELS.map((item, index) => (
-                <ReelPreview
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  lightboxOpen={Boolean(selection)}
-                  reducedMotion={reducedMotion}
-                  onOpen={() => openLightbox(REELS, index)}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="min-w-0 lg:col-span-7">
-            <CreativeTable
-              onSelect={(index) => openLightbox(TABLE_PHOTOS, index)}
-            />
-          </div>
-        </section>
-
-        <section
+          id="coleccion"
           aria-labelledby="galeria-lookbook-heading"
           className="scroll-mt-24 bg-[#F6E2EA]"
         >
@@ -621,6 +604,47 @@ export const PortfolioGallery = memo(function PortfolioGallery({
             </AnimatePresence>
           </div>
         </section>
+
+        <div className="mx-auto grid max-w-5xl items-start gap-12 border-t border-[#D7A9BC] pt-10 md:grid-cols-2 md:gap-10 lg:gap-16">
+          <section aria-labelledby="galeria-reels-heading" className="mx-auto w-full max-w-[480px] min-w-0">
+            <header data-reveal="" className="mb-5 min-h-[4.25rem] space-y-1">
+              <h3
+                id="galeria-reels-heading"
+                className="font-display text-3xl italic tracking-tight sm:text-4xl lg:text-[2.25rem]"
+              >
+                Reels del estudio
+              </h3>
+              <p className="text-sm text-[#6B3A4E]">
+                Mira cómo cambia el brillo al mover la mano.
+              </p>
+            </header>
+            <div
+              data-reveal-stagger=""
+              className="grid grid-cols-2 gap-3 sm:gap-5"
+            >
+              {REELS.map((item, index) => (
+                <ReelPreview
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  lightboxOpen={Boolean(selection)}
+                  reducedMotion={reducedMotion}
+                  onOpen={() => openLightbox(REELS, index)}
+                />
+              ))}
+            </div>
+          </section>
+          <InstagramPanel />
+        </div>
+
+        <CreativeTable
+          onSelect={(index) => openLightbox(TABLE_PHOTOS, index)}
+          onQuote={() => {
+            playSfx('confirm');
+            trackEvent('cta_click', { location: 'creative_table' });
+            onOpenBooking();
+          }}
+        />
       </div>
 
       <dialog

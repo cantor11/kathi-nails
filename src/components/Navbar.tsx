@@ -27,9 +27,9 @@ import { isSfxEnabled, playSfx, subscribeSfx, toggleSfx } from '@/lib/soundFx';
 import type { BookingPreset } from '@/types/kathi';
 
 const LINKS = [
-  { label: 'Esencia', href: '#historia', Icon: Feather },
-  { label: 'Portafolio', href: '#galeria', Icon: Images },
   { label: 'Servicios', href: '#servicios', Icon: Palette },
+  { label: 'Técnica', href: '#historia', Icon: Feather },
+  { label: 'Portafolio', href: '#galeria', Icon: Images },
   { label: 'Probador 3D', href: '#probador-3d', Icon: Hand },
   { label: 'Estudio', href: '#angie', Icon: MapPin },
 ] as const;
@@ -201,7 +201,7 @@ export const Navbar = memo(function Navbar({
                   whileHover={reduceMotion ? undefined : { y: -1.5 }}
                   whileTap={reduceMotion ? undefined : { scale: 0.97 }}
                   transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                  className={`group relative isolate inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+                  className={`group relative isolate inline-flex min-h-11 items-center rounded-full px-2 text-sm font-semibold whitespace-nowrap transition-colors lg:px-4 ${
                     active
                       ? 'text-[#381A27]'
                       : 'text-[#5B293C] hover:text-[#381A27]'

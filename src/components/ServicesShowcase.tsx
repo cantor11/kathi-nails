@@ -6,7 +6,6 @@ import { BRAND } from '@/config/brand';
 import { SERVICES } from '@/data/services';
 import { trackEvent } from '@/lib/analytics';
 import { useMotionReduced } from '@/lib/motionPreference';
-// Requires the new smoothScrollToElement export from smoothScroll.ts.
 import { smoothScrollToElement } from '@/lib/smoothScroll';
 import { playSfx } from '@/lib/soundFx';
 import type { BookingPreset, ServiceItem } from '@/types/kathi';
@@ -40,8 +39,12 @@ const darkFocus =
 
 export function ServicesShowcase({
   onOpenBooking,
+  modality,
+  setModality,
 }: {
   onOpenBooking: (preset?: BookingPreset) => void;
+  modality: Modality;
+  setModality: (value: Modality) => void;
 }) {
   const instanceId = React.useId();
   const reduceMotion = useMotionReduced();
@@ -53,7 +56,6 @@ export function ServicesShowcase({
     () => SERVICES[0].id,
   );
   const [previewService, setPreviewService] = React.useState(() => SERVICES[0]);
-  const [modality, setModality] = React.useState<Modality>(BRAND.modalities[0]);
 
   const visibleServices = SERVICES.filter(
     (service) => category === 'all' || service.category === category,
@@ -142,7 +144,7 @@ export function ServicesShowcase({
     <section
       id="servicios"
       aria-labelledby="carta-heading"
-      className="relative scroll-mt-24 bg-[#F5DDE6] pt-10 pb-14 text-[#381A27] sm:pt-14 sm:pb-20 md:pb-16 lg:pb-20"
+      className="relative scroll-mt-24 bg-gradient-to-b from-[#F5DDE6] to-[#F7E4E9] pt-12 pb-6 text-[#381A27] sm:pt-16 sm:pb-10"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
         <header
@@ -150,7 +152,7 @@ export function ServicesShowcase({
           className="mb-6 border-b border-[#C7899A]/65 pb-5 sm:mb-8"
         >
           <p className="mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">
-            Estudio · Cali
+            Uñas, cejas y pestañas
           </p>
           <div id="carta-heading">
             <MaskedSplitText
@@ -286,6 +288,13 @@ export function ServicesShowcase({
                               className="min-w-0 overflow-hidden rounded-b-2xl bg-[#381A27] text-[#FFF5F8]"
                             >
                               <div className="grid gap-4 px-5 pb-5 pt-1 sm:px-6 sm:pb-6">
+                                <img
+                                  src={service.image}
+                                  alt={service.imageAlt}
+                                  width={service.imageWidth}
+                                  height={service.imageHeight}
+                                  className="h-[clamp(8rem,19svh,12rem)] w-full rounded-xl object-cover lg:hidden"
+                                />
                                 <div className="grid min-w-0 gap-1 text-sm">
                                   <p>{service.tagline}</p>
                                   <p className="flex items-start gap-2 text-[#F4C9D6]">
@@ -351,7 +360,7 @@ export function ServicesShowcase({
             </ul>
           </div>
 
-          <div className="grid min-w-0 gap-4 lg:sticky lg:top-24 lg:col-span-5">
+          <div className="hidden min-w-0 gap-4 lg:sticky lg:top-24 lg:col-span-5 lg:grid">
             <figure className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/4.2] lg:max-h-[460px]">
               <AnimatePresence initial={false}>
                 <motion.img
