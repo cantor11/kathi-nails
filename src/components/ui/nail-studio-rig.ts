@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { HAND_MODEL_URL } from './nail-studio-types';
+import { loadHandModel } from '@/lib/pageMedia';
 
 export type HandPoseId = 'showcase' | 'straight' | 'claw';
 
@@ -378,7 +378,7 @@ export async function loadRiggedHand(
   skinMaterial: THREE.Material,
 ): Promise<RiggedHand> {
   const loader = new GLTFLoader();
-  const gltf = await loader.loadAsync(HAND_MODEL_URL);
+  const gltf = await loader.parseAsync(await loadHandModel(), '/models/');
 
   // External positioning and unrestricted user orbit belong to root.
   // Pose-specific presentation is isolated on the nested pivot.

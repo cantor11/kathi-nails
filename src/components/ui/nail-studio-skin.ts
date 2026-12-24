@@ -121,27 +121,36 @@ export function createSkinTextures(textureSize = TEXTURE_SIZE): SkinTextureSet {
   const bump = createTextureCanvas(textureSize);
   const roughness = createTextureCanvas(textureSize);
 
+  // These terms depend only on the column, not on the height of the finger.
+  const columns = Array.from({ length: textureSize }, (_, x) => {
+    const u = (x + 0.5) / textureSize;
+    const angle = TAU * u;
+    return {
+      u,
+      creaseWarp: 0.006 * Math.sin(angle) + 0.004 * Math.sin(2 * angle + 0.8),
+      tipOffset: 0.008 * Math.cos(angle),
+      creaseBase: 0.74 + 0.22 * Math.cos(angle - 0.35),
+    };
+  });
+
   for (let y = 0; y < textureSize; y += 1) {
     const v = 1 - (y + 0.5) / textureSize;
+    const baseShadow = band(v, 0.02, 0.11);
 
     for (let x = 0; x < textureSize; x += 1) {
-      const u = (x + 0.5) / textureSize;
+      const { u, creaseWarp, tipOffset, creaseBase } = columns[x];
       const offset = (y * textureSize + x) * 4;
-      const angle = TAU * u;
       const mottling = periodicNoise(u, v, 7, 10, 11);
       const warmth = periodicNoise(u, v, 15, 19, 23);
       const grain = periodicNoise(u, v, 101, 157, 41);
       const pixelGrain = hash(x, y, 53) * 2 - 1;
       const pores = Math.max(0, -grain - 0.35) ** 2;
 
-      const creaseWarp =
-        0.006 * Math.sin(angle) + 0.004 * Math.sin(2 * angle + 0.8);
       const pipHeight = v + creaseWarp;
       const dipHeight = v - creaseWarp * 0.75;
       const pip = band(pipHeight, 0.38, 0.052);
       const dip = band(dipHeight, 0.68, 0.041);
-      const tip = band(v + 0.008 * Math.cos(angle), 0.92, 0.075);
-      const baseShadow = band(v, 0.02, 0.11);
+      const tip = band(v + tipOffset, 0.92, 0.075);
       const blush =
         (0.68 * pip + 0.54 * dip + 1.05 * tip) * (1 + 0.22 * mottling);
       const luminance = 3.4 * mottling + 1.2 * grain + 0.55 * pixelGrain;
@@ -154,8 +163,7 @@ export function createSkinTextures(textureSize = TEXTURE_SIZE): SkinTextureSet {
         158 + luminance - 2.8 * warmth - 3 * blush - 12 * baseShadow;
       color.pixels.data[offset + 3] = 255;
 
-      const creaseStrength =
-        0.74 + 0.22 * Math.cos(angle - 0.35) + 0.08 * mottling;
+      const creaseStrength = creaseBase + 0.08 * mottling;
       const creases =
         12 * band(pipHeight, 0.38, 0.005) +
         5 * band(pipHeight, 0.396, 0.0055) +

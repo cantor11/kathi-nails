@@ -1,54 +1,34 @@
-import { SERVICES } from '@/data/services';
-
 const connection = (navigator as Navigator & {
   connection?: { saveData?: boolean };
 }).connection;
 
 export const saveData = connection?.saveData === true;
 
-function waitForReel(video: HTMLVideoElement, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const check = () => {
-      if (video.error) return resolve();
-      if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return;
-      // Some WebKit media backends report no ranges even when playback is ready.
-      const ranges = video.buffered;
-      if (!ranges.length || ranges.end(ranges.length - 1) >= video.duration - 0.05) resolve();
-    };
-    for (const name of ['canplay', 'canplaythrough', 'progress', 'suspend', 'error']) {
-      video.addEventListener(name, check, { signal });
-    }
-    check();
+// Share the request directly. WebKit can fetch a preloaded GLB a second time.
+let handModel: Promise<ArrayBuffer> | undefined;
+
+export function loadHandModel() {
+  handModel ??= fetch('/models/hand-right.glb').then(response => {
+    if (!response.ok) throw new Error(`Hand model HTTP ${response.status}`);
+    return response.arrayBuffer();
+  }).catch(error => {
+    handModel = undefined;
+    throw error;
   });
+  return handModel;
 }
 
-export async function preparePageMedia(signal: AbortSignal) {
-  const images = Array.from(document.images).filter((image) =>
-    !saveData || image.fetchPriority === 'high',
+export async function prepareCover() {
+  // Only decode the visible cover. Keep the gallery's native lazy loading intact.
+  const cover = document.querySelectorAll<HTMLImageElement>('#inicio img');
+  const images = Array.from(cover).filter((image) =>
+    image.fetchPriority === 'high' || (!saveData && image.getClientRects().length > 0),
   );
-  const reels = saveData ? [] : Array.from(document.querySelectorAll<HTMLVideoElement>('#galeria video'));
-
-  if (!saveData) {
-    const previews = new Set([
-      ...reels.map((video) => video.poster),
-      ...SERVICES.map((service) => service.image),
-    ]);
-    for (const src of previews) {
-      if (!src) continue;
-      const image = new Image();
-      image.fetchPriority = 'low';
-      image.src = src;
-      images.push(image);
-    }
-  }
-
   await Promise.allSettled([
     document.fonts.ready,
-    !saveData && import('../components/BookingDrawer'),
     ...images.map((image) => {
       image.loading = 'eager';
       return image.decode();
     }),
-    ...reels.map((video) => waitForReel(video, signal)),
   ]);
 }

@@ -1,5 +1,3 @@
-export const HAND_MODEL_URL = '/models/hand-right.glb';
-
 export type NailShapeId = 'almond' | 'coffin' | 'square' | 'oval';
 export type NailLengthId = 'short' | 'medium' | 'long' | 'extralong';
 export type NailFinishId =

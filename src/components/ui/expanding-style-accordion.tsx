@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { playSfx } from '@/lib/soundFx';
 import type { PortfolioItem } from '@/types/kathi';
@@ -8,7 +8,7 @@ export interface ExpandingStyleAccordionProps {
   onSelectItem: (item: PortfolioItem, trigger: HTMLButtonElement) => void;
 }
 
-export function ExpandingStyleAccordion({
+export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
   items,
   onSelectItem,
 }: ExpandingStyleAccordionProps) {
@@ -163,4 +163,4 @@ export function ExpandingStyleAccordion({
       </div>
     </div>
   );
-}
+});

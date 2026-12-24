@@ -161,13 +161,13 @@ function nailSurface(
   return geometry;
 }
 
-function finishTexture(
+function paintFinish(
+  texture: THREE.CanvasTexture,
   finish: NailFinishId,
   tint: THREE.Color,
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  const size = 256;
-  canvas.width = canvas.height = size;
+): void {
+  const canvas: HTMLCanvasElement = texture.image;
+  const size = canvas.width;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('A 2D canvas is required for nail finishes.');
 
@@ -224,9 +224,7 @@ function finishTexture(
   ctx.fillRect(-1, -1, 2, 2);
   ctx.restore();
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  texture.needsUpdate = true;
 }
 
 function bakeStudio(renderer: THREE.WebGLRenderer, size: number): THREE.WebGLRenderTarget {
@@ -479,10 +477,10 @@ function mountStudio(
     powerPreference: lowEnd ? 'default' : 'high-performance',
   });
   const resources = new Set<
-    THREE.BufferGeometry | THREE.Material | THREE.WebGLRenderTarget
+    THREE.BufferGeometry | THREE.Material | THREE.WebGLRenderTarget | THREE.CanvasTexture
   >();
   function own<
-    T extends THREE.BufferGeometry | THREE.Material | THREE.WebGLRenderTarget,
+    T extends THREE.BufferGeometry | THREE.Material | THREE.WebGLRenderTarget | THREE.CanvasTexture,
   >(value: T): T {
     resources.add(value);
     return value;
@@ -490,7 +488,6 @@ function mountStudio(
 
   let disposed = false;
   let frame = 0;
-  let texture: THREE.CanvasTexture | undefined;
   let skinTextures: ReturnType<typeof createSkinTextures> | undefined;
   let riggedHand: RiggedHand | undefined;
   let controls: ReturnType<typeof bindOrbit> | undefined;
@@ -517,7 +514,6 @@ function mountStudio(
     riggedHand = undefined;
     resources.forEach((resource) => resource.dispose());
     resources.clear();
-    texture?.dispose();
     skinTextures?.dispose();
     renderer.dispose();
   }
@@ -561,8 +557,13 @@ function mountStudio(
         clearcoatRoughness: 0.58,
       }),
     );
+    const finishCanvas = document.createElement('canvas');
+    finishCanvas.width = finishCanvas.height = 256;
+    const texture = own(new THREE.CanvasTexture(finishCanvas));
+    texture.colorSpace = THREE.SRGBColorSpace;
     const gel = own(
       new THREE.MeshPhysicalMaterial({
+        map: texture,
         vertexColors: true,
         clearcoat: 1,
         clearcoatRoughness: 0.04,
@@ -857,13 +858,9 @@ function mountStudio(
         }
 
         if (previous?.finish !== finish || previous?.colorHex !== colorHex) {
-          const hadMap = Boolean(gel.map);
-          const nextTexture = finishTexture(finish, new THREE.Color(colorHex));
-          gel.map = nextTexture;
-          texture?.dispose();
-          texture = nextTexture;
+          paintFinish(texture, finish, new THREE.Color(colorHex));
 
-          if (!hadMap || previous?.finish !== finish) {
+          if (previous?.finish !== finish) {
             const chrome = finish === 'chrome-oro';
             const cat = finish === 'cat-eye';
             const mirror = finish === 'vino-espejo';

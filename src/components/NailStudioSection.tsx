@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Hand, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { playSfx } from '@/lib/soundFx';
-import { saveData } from '@/lib/pageMedia';
+import { loadHandModel, saveData } from '@/lib/pageMedia';
 import { MaskedSplitText } from './ui/kinetic-text';
 import {
   HAND_POSE_LABELS,
@@ -15,7 +15,11 @@ import {
   type NailShapeId,
 } from './ui/nail-studio-types';
 
-const NailStudio3D = React.lazy(() => import('./ui/nail-studio-3d'));
+const NailStudio3D = React.lazy(() => {
+  // Start both transfers together. The rig handles a failed model load.
+  void loadHandModel().catch(() => {});
+  return import('./ui/nail-studio-3d');
+});
 
 const stageLoader = (
   <div

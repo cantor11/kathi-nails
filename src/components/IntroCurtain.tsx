@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { EDITORIAL_IMAGES } from '@/data/services';
-import { preparePageMedia } from '@/lib/pageMedia';
+import { prepareCover } from '@/lib/pageMedia';
 import { playSfx } from '@/lib/soundFx';
 
 const curtainEase = [0.77, 0, 0.175, 1] as const;
@@ -17,16 +17,16 @@ export function IntroCurtain({ studioPrepared, onFinished }: {
   const opening = skip || (logoDrawn && mediaPrepared && studioPrepared);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    void preparePageMedia(controller.signal).then(() => {
-      if (!controller.signal.aborted) setMediaPrepared(true);
+    void prepareCover().then(() => {
+      if (active) setMediaPrepared(true);
     });
     const prompt = window.setTimeout(() => setCanSkip(true), 1600);
     const deadline = window.setTimeout(() => setSkip(true), 6000);
     return () => {
-      controller.abort();
+      active = false;
       window.clearTimeout(prompt);
       window.clearTimeout(deadline);
       document.body.style.overflow = previousOverflow;

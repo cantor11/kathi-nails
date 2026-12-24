@@ -1,6 +1,8 @@
 import {
   memo,
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -174,7 +176,7 @@ function ReelPreview({
   onOpen: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const nearViewport = useInView(videoRef, { once: true, margin: '500px 0px' });
+  const nearViewport = useInView(videoRef, { once: true, margin: saveData ? '500px 0px' : '1400px 0px' });
   const [visibility, setVisibility] = useState<'hidden' | 'partial' | 'visible'>('hidden');
   const [pageVisible, setPageVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
@@ -238,14 +240,14 @@ function ReelPreview({
         <video
           ref={videoRef}
           src={item.src}
-          poster={!saveData || nearViewport ? item.poster : undefined}
+          poster={nearViewport ? item.poster : undefined}
           width={item.width}
           height={item.height}
           aria-hidden="true"
           muted
           loop
           playsInline
-          preload={saveData ? 'none' : 'auto'}
+          preload={nearViewport && !saveData ? 'auto' : 'none'}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           className="size-full object-cover"
@@ -374,10 +376,10 @@ export const PortfolioGallery = memo(function PortfolioGallery({
   const [selection, setSelection] = useState<Selection | null>(null);
   const reducedMotion = useMotionReduced();
 
-  const visibleItems =
-    filter === 'all'
-      ? PHOTOS
-      : PHOTOS.filter((item) => item.category === filter);
+  const visibleItems = useMemo(
+    () => filter === 'all' ? PHOTOS : PHOTOS.filter((item) => item.category === filter),
+    [filter],
+  );
   const selectedItem = selection?.items[selection.index];
 
   useEffect(() => {
@@ -388,7 +390,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
 
   useEffect(() => () => cardPress.current?.cancel(), []);
 
-  function openLightbox(items: readonly GalleryItem[], index: number, trigger?: HTMLElement) {
+  const openLightbox = useCallback((items: readonly GalleryItem[], index: number, trigger?: HTMLElement) => {
     const item = items[index];
     if (!item || dialogRef.current?.open) return;
 
@@ -416,7 +418,18 @@ export const PortfolioGallery = memo(function PortfolioGallery({
       cardPress.current = null;
       if (trigger.isConnected) show();
     };
-  }
+  }, [reducedMotion]);
+
+  const openPhoto = useCallback((index: number) => openLightbox(PHOTOS, index), [openLightbox]);
+  const openStyle = useCallback((item: PortfolioItem, trigger: HTMLButtonElement) =>
+    openLightbox(PHOTOS, PHOTOS.indexOf(item), trigger), [openLightbox]);
+  const openDesign = useCallback((index: number) => openLightbox(visibleItems, index), [openLightbox, visibleItems]);
+  const openTablePhoto = useCallback((index: number) => openLightbox(TABLE_PHOTOS, index), [openLightbox]);
+  const quoteReference = useCallback(() => {
+    playSfx('confirm');
+    trackEvent('cta_click', { location: 'creative_table' });
+    onOpenBooking();
+  }, [onOpenBooking]);
 
   function requestClose() {
     const dialog = dialogRef.current;
@@ -517,7 +530,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
         </div>
       </header>
 
-      <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
+      <Filmstrip onSelectPhoto={openPhoto} />
 
       <div className="mx-auto max-w-6xl space-y-12 px-4 pt-12 sm:space-y-16 sm:px-8 sm:pt-16 lg:max-w-[76rem]">
         <section
@@ -531,10 +544,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
           >
             Estilos de firma
           </h3>
-          <ExpandingStyleAccordion
-            items={ACCORDION_PHOTOS}
-            onSelectItem={(item, trigger) => openLightbox(PHOTOS, PHOTOS.indexOf(item), trigger)}
-          />
+          <ExpandingStyleAccordion items={ACCORDION_PHOTOS} onSelectItem={openStyle} />
         </section>
 
         <section
@@ -613,10 +623,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
                   transition: { duration: reducedMotion ? 0 : 0.14, ease: 'easeIn' },
                 }}
               >
-                <LookbookCarousel
-                  items={visibleItems}
-                  onSelectItem={(index) => openLightbox(visibleItems, index)}
-                />
+                <LookbookCarousel items={visibleItems} onSelectItem={openDesign} />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -651,14 +658,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
           <InstagramPanel onPreview={openLightbox} />
         </div>
 
-        <CreativeTable
-          onSelect={(index) => openLightbox(TABLE_PHOTOS, index)}
-          onQuote={() => {
-            playSfx('confirm');
-            trackEvent('cta_click', { location: 'creative_table' });
-            onOpenBooking();
-          }}
-        />
+        <CreativeTable onSelect={openTablePhoto} onQuote={quoteReference} />
       </div>
 
       <dialog

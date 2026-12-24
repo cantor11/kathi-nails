@@ -40,6 +40,9 @@ export function HomePage() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const reduced = useMotionReduced();
   const [showCurtain, setShowCurtain] = useState(!reduced);
+  useEffect(() => {
+    if (!showCurtain && !saveData) void import('../components/BookingDrawer').catch(() => {});
+  }, [showCurtain]);
   const [studioPrepared, setStudioPrepared] = useState(saveData);
   const markStudioPrepared = useCallback(() => setStudioPrepared(true), []);
   const finishIntro = useCallback(() => setShowCurtain(false), []);

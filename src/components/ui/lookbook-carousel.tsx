@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -32,7 +33,7 @@ interface DragState {
   velocity: number;
 }
 
-export function LookbookCarousel({
+export const LookbookCarousel = memo(function LookbookCarousel({
   items,
   onSelectItem,
 }: LookbookCarouselProps) {
@@ -379,4 +380,4 @@ export function LookbookCarousel({
       )}
     </section>
   );
-}
+});

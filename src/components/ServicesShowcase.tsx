@@ -37,7 +37,7 @@ const lightFocus =
 const darkFocus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF5F8]';
 
-export function ServicesShowcase({
+export const ServicesShowcase = React.memo(function ServicesShowcase({
   onOpenBooking,
   modality,
   setModality,
@@ -390,4 +390,4 @@ export function ServicesShowcase({
       </div>
     </section>
   );
-}
+});

@@ -391,15 +391,13 @@ for (const vp of VIEWPORTS) {
       expect(initialResources.filter((path) => path.endsWith('/hand-right.glb'))).toHaveLength(1);
       await expect(page.locator('#probador-3d canvas')).toBeAttached();
       await expect(page.locator('#probador-3d [role="status"]')).toHaveCount(0);
-      expect(await page.locator('#galeria video').evaluateAll((videos) =>
-        videos.map((node) => {
-          const video = node as HTMLVideoElement;
-          return video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
-        }),
-      )).toEqual([true, true]);
-      expect(await page.evaluate(() => Array.from(document.images).filter(
-        (img) => !img.complete || !img.naturalWidth,
-      ).map((img) => img.src))).toEqual([]);
+      expect(initialResources.filter((path) => path.startsWith('/media/reels/'))).toEqual([]);
+      expect(initialResources).not.toContain('/media/editorial/domicilio-cali.webp');
+      const cover = page.locator('#inicio img:visible');
+      await expect(cover).toHaveCount(vp.isMobile ? 1 : 3);
+      expect(await cover.evaluateAll(images =>
+        images.every(img => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0),
+      )).toBe(true);
       if (vp.hasTouch) {
         expect(initialResources.some((path) => /\/lenis-.*\.js$/.test(path))).toBe(false);
       }
@@ -411,12 +409,22 @@ for (const vp of VIEWPORTS) {
       }
       await scrollThrough(page);
 
+      await expect.poll(() => page.locator('#galeria video').evaluateAll(videos =>
+        videos.map(video => video instanceof HTMLVideoElement &&
+          video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA),
+      )).toEqual([true, true]);
+
       const overflow = await page.evaluate(() => ({
         sw: document.documentElement.scrollWidth,
         iw: window.innerWidth,
       }));
       expect(overflow.sw, 'horizontal overflow').toBeLessThanOrEqual(overflow.iw);
 
+      // Exercise even the hidden responsive variants and the far end of the carousel.
+      await page.evaluate(() => Promise.allSettled(Array.from(document.images, img => {
+        img.loading = 'eager';
+        return img.decode();
+      })).then(() => undefined));
       const bad = await page.evaluate(() =>
         Array.from(document.querySelectorAll('img'))
           .filter((i) => !i.closest('dialog'))
