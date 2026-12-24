@@ -471,7 +471,7 @@ for (const vp of VIEWPORTS) {
       expect(boxC1 && boxC2 && Math.abs(boxC1.y - boxC2.y) <= 2, 'service categories on single row').toBe(true);
 
       // Verify #probador-3d is a pure interactive 3D simulator (no booking CTA or modality),
-      // Ángulo de luz is first above Pose de la mano, Extralargo exists, and Acabado & Color swatches stay on 1 single scrollable row
+      // Keep the mobile swatch strip and expose the whole palette on desktop.
       const studioSec = page.locator('#probador-3d');
       await expect(studioSec.getByText(/Reservar esta combinación/i)).toHaveCount(0);
       await expect(studioSec.getByText(/Modalidad/i)).toHaveCount(0);
@@ -482,12 +482,11 @@ for (const vp of VIEWPORTS) {
       await expect(studioSec.getByRole('button', { name: 'Extralargo', exact: true })).toBeVisible();
       const colorGroup = studioSec.getByRole('group', { name: 'Color del gel' });
       const colorButtons = colorGroup.getByRole('button');
-      expect(await colorButtons.count(), '16 gel color swatches').toBeGreaterThanOrEqual(14);
-      const [boxCol1, boxColLast] = await Promise.all([
-        colorButtons.first().boundingBox(),
-        colorButtons.last().boundingBox(),
-      ]);
-      expect(boxCol1 && boxColLast && Math.abs(boxCol1.y - boxColLast.y) <= 2, 'gel colors on single horizontal row').toBe(true);
+      await expect(colorButtons).toHaveCount(16);
+      const rows = await colorButtons.evaluateAll((buttons) =>
+        new Set(buttons.map(button => button.getBoundingClientRect().top)).size,
+      );
+      expect(rows).toBe(vp.isMobile ? 1 : 2);
       const firstFinish = studioSec.getByRole('button', { name: 'Ojo de Gato', exact: true });
       const lastFinish = studioSec.getByRole('button', { name: 'Vino Espejo', exact: true });
       const [boxF1, boxF2] = await Promise.all([firstFinish.boundingBox(), lastFinish.boundingBox()]);
@@ -718,12 +717,6 @@ for (const vp of VIEWPORTS) {
       await expect(modal.locator('#galeria-lightbox-heading')).toHaveText((await cards.first().getAttribute('aria-label'))!);
       await page.keyboard.press('Escape');
       await expect(modal).toBeHidden();
-      const cta = page.locator('#mesa-creativa').getByRole('button', { name: 'Cotizar mi diseño por WhatsApp' });
-      expect(await cta.evaluate(el => {
-        const block = el.parentElement!.getBoundingClientRect();
-        const button = el.getBoundingClientRect();
-        return Math.abs(button.left + button.width / 2 - (block.left + block.width / 2));
-      })).toBeLessThan(1);
       expect(errors).toEqual([]);
     });
 
@@ -839,6 +832,37 @@ for (const vp of VIEWPORTS) {
       await page.keyboard.press('Escape');
       await expect(dlg).toBeHidden();
       expect(errors).toEqual([]);
+    });
+
+    test('Mesa creativa aligns its actions with the desktop grid and keeps the mobile quote centered', async ({ page }) => {
+      await gotoClean(page);
+      const table = page.locator('#mesa-creativa');
+      const quote = table.getByRole('button', { name: 'Cotizar mi diseño por WhatsApp' });
+      await table.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      if (vp.isMobile) {
+        const box = (await quote.boundingBox())!;
+        expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(1);
+        return;
+      }
+
+      for (const width of [1024, 1366, 1920, 2560, 3440]) {
+        await page.setViewportSize({ width, height: vp.height });
+        const left = (await table.boundingBox())!.x;
+        const edges = await page.locator(
+          '#carta-heading, #galeria-heading, #coleccion, #mesa-heading, #mesa-creativa p, #probador-3d h2, #ubicacion',
+        ).evaluateAll(elements => elements.map(element => element.getBoundingClientRect().left));
+        const reset = table.getByRole('button', { name: 'Reordenar fotos' });
+        edges.push((await reset.boundingBox())!.x, (await quote.boundingBox())!.x);
+        for (const x of edges) expect(Math.abs(x - left), `left edge at ${width}px`).toBeLessThan(1);
+        const track = page.getByTestId('lookbook-grid');
+        const fourth = (await track.getByRole('button').nth(3).boundingBox())!;
+        expect(Math.abs(fourth.x + fourth.width - (width - left))).toBeLessThan(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        const controls = page.locator('#probador-3d fieldset > div');
+        expect(await controls.evaluateAll(groups => groups.every(group => group.scrollWidth <= group.clientWidth))).toBe(true);
+      }
+      await quote.click();
+      await expect(page.locator('#booking-drawer-title')).toBeVisible();
     });
 
     test('Mesa creativa keeps the tilted photo inside the table during drag, release and resize', async ({ page }) => {

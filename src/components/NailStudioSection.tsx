@@ -105,7 +105,7 @@ function ChoiceGroup<Id extends string>({
     <fieldset className="min-w-0">
       <legend className={fieldLabelClass}>{legend}</legend>
 
-      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:gap-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(Object.keys(labels) as Id[]).map((id) => {
           const selected = value === id;
 
@@ -124,7 +124,7 @@ function ChoiceGroup<Id extends string>({
 
                 if (!selected) onChange(id);
               }}
-              className={`min-h-11 min-w-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm lg:min-h-9 lg:px-3 lg:py-1 lg:text-xs ${optionFocusClass} ${
+              className={`min-h-11 min-w-[44px] shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 sm:text-sm lg:min-h-9 lg:px-2 lg:py-1 lg:text-xs ${optionFocusClass} ${
                 selected
                   ? 'border-[#FAE5ED] bg-[#FAE5ED] text-[#2A0E1B] focus-visible:outline-[#2A0E1B]'
                   : 'border-[#E7A9BA]/55 bg-[#24101B] text-[#F7E4E9] hover:border-[#E7A9BA]/75 hover:bg-[#341626]'
@@ -206,7 +206,7 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
       aria-label="Probador de uñas 3D"
       className="relative isolate w-full scroll-mt-20 border-y border-[#E7A9BA]/20 bg-[#140810] bg-[radial-gradient(ellipse_at_30%_35%,#3A1728_0%,#1A0A14_55%,#12070E_100%)] text-[#FFF4F7]"
     >
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:max-lg:py-20 lg:px-10 lg:py-18">
+      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:max-lg:py-20 lg:max-w-[76rem] lg:py-18">
         <header className="mb-9 grid gap-4 sm:max-lg:mb-12 lg:mb-8">
           <MaskedSplitText
             as="h2"
@@ -220,8 +220,8 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
           </p>
         </header>
 
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-8">
-          <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-7">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_31rem] lg:items-start">
+          <div className="min-w-0 lg:sticky lg:top-24">
             <div
               ref={stageRef}
               data-lenis-prevent=""
@@ -329,7 +329,7 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
             </div>
           </div>
 
-          <div className="grid min-w-0 gap-5 border-t border-[#E7A9BA]/20 pt-5 lg:col-span-5 lg:gap-3.5 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
+          <div className="grid min-w-0 gap-5 border-t border-[#E7A9BA]/20 pt-5 lg:gap-3.5 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
             <div className="min-w-0">
               <div className="flex items-baseline justify-between gap-4">
                 <label
@@ -401,7 +401,7 @@ export const NailStudioSection = React.memo(function NailStudioSection({ onPrepa
               <div
                 role="group"
                 aria-label="Color del gel"
-                className="flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain snap-x snap-proximity p-1.5 -m-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain snap-x snap-proximity p-1.5 -m-1.5 lg:grid lg:grid-cols-8 lg:justify-items-center lg:gap-1 lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {NAIL_COLORS.map((color) => {
                   const selected = color.id === activeColor.id;

@@ -163,7 +163,7 @@ export const FinalCtaFooter = memo(function FinalCtaFooter({
         className="px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-16"
       >
         <motion.div
-          className="relative isolate mx-auto flex min-h-[20rem] max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[32px] border border-[#B9768D]/60 bg-[#411B2D] px-5 py-14 text-center shadow-2xl shadow-[#12060B]/50 sm:px-10 lg:min-h-[18.5rem] lg:py-14 xl:max-w-6xl"
+          className="relative isolate mx-auto flex min-h-[20rem] max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[32px] border border-[#B9768D]/60 bg-[#411B2D] px-5 py-14 text-center shadow-2xl shadow-[#12060B]/50 sm:px-10 lg:min-h-[18.5rem] lg:py-14 lg:max-w-6xl"
           style={
             reduceMotion
               ? undefined

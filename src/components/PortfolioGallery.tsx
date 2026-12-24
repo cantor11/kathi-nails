@@ -121,7 +121,7 @@ const Filmstrip = memo(function Filmstrip({
   return (
     <div
       ref={ref}
-      className="grid gap-3 overflow-clip py-2 sm:gap-5 lg:mx-auto lg:max-w-6xl lg:gap-4"
+      className="grid gap-3 overflow-clip py-2 sm:gap-5 lg:mx-auto lg:w-[calc(100%-4rem)] lg:max-w-6xl lg:gap-4"
     >
       {FILM_ROWS.map((row, rowIndex) => (
         <motion.div
@@ -130,7 +130,7 @@ const Filmstrip = memo(function Filmstrip({
           className={`flex gap-3 sm:gap-5 lg:gap-4 ${
             reducedMotion
               ? 'w-full flex-wrap justify-center px-4'
-              : 'relative -left-[6%] w-[148%] lg:-left-[4%] lg:w-max'
+              : 'relative -left-[6%] w-[148%] lg:-left-[5%] lg:w-[134%]'
           }`}
         >
           {row.map((item) => (
@@ -144,12 +144,12 @@ const Filmstrip = memo(function Filmstrip({
               className={`group aspect-[4/5] min-h-11 min-w-11 cursor-pointer overflow-hidden rounded-xl bg-[#EBC1D0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2D40] lg:aspect-auto lg:h-52 ${
                 reducedMotion
                   ? 'w-[28%] sm:w-[14%] lg:w-[min(13.5rem,calc((100%-5rem)/6))]'
-                  : 'flex-1 lg:w-[13.5rem] lg:flex-none'
+                  : 'flex-1'
               }`}
             >
               <Photo
                 item={item}
-                sizes="(min-width: 1024px) 13.5rem, (max-width: 640px) 32vw, 25vw"
+                sizes="(min-width: 1024px) 15.25rem, (max-width: 640px) 32vw, 25vw"
                 className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
             </button>
@@ -232,7 +232,7 @@ function ReelPreview({
   return (
     <figure
       data-reveal=""
-      className={`min-w-0 lg:max-w-[230px] ${index === 1 ? 'pt-8 sm:pt-12 lg:pt-7' : ''}`}
+      className={`min-w-0 ${index === 1 ? 'pt-8 sm:pt-12 lg:pt-7' : ''}`}
     >
       <div className="relative aspect-[9/14] overflow-hidden rounded-2xl bg-[#542D40] shadow-[0_18px_38px_-22px_rgba(56,26,39,0.34)] lg:aspect-[2/3]">
         <video
@@ -292,7 +292,7 @@ const CreativeTable = memo(function CreativeTable({
     <section
       id="mesa-creativa"
       aria-labelledby="mesa-heading"
-      className="mx-auto grid max-w-5xl min-w-0 scroll-mt-24 gap-5 border-t border-[#D7A9BC] pt-10 md:grid-cols-2 md:items-center md:gap-x-10 lg:gap-x-16"
+      className="mx-auto grid max-w-5xl min-w-0 scroll-mt-24 gap-5 border-t border-[#D7A9BC] pt-10 md:grid-cols-2 md:items-center md:gap-x-10 lg:max-w-none lg:gap-x-16 lg:gap-y-9"
     >
       <div data-reveal="" className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-start md:self-end">
         <div>
@@ -316,7 +316,7 @@ const CreativeTable = memo(function CreativeTable({
         </button>
       </div>
 
-      <DraggableCardContainer className="mx-auto grid w-full max-w-[28rem] min-w-0 grid-cols-2 md:col-start-2 md:row-span-2 md:row-start-1 gap-x-5 gap-y-6 p-[3.25%] sm:gap-x-8 sm:gap-y-9 lg:gap-x-6 lg:gap-y-6 lg:p-4">
+      <DraggableCardContainer className="mx-auto grid w-full max-w-[28rem] min-w-0 grid-cols-2 md:col-start-2 md:row-span-2 md:row-start-1 gap-x-5 gap-y-6 p-[3.25%] sm:gap-x-8 sm:gap-y-9 lg:mr-0 lg:max-w-[30rem] lg:gap-x-6 lg:gap-y-6 lg:p-4">
         {TABLE_PHOTOS.map((item, index) => (
           <DraggableCardBody
             key={item.id}
@@ -336,7 +336,7 @@ const CreativeTable = memo(function CreativeTable({
                 sizes="(max-width: 767px) 44vw, 230px"
                 className="pointer-events-none aspect-square w-full rounded-lg object-cover"
               />
-              <span className="mt-2 block truncate px-1 text-center font-display text-sm italic text-[#381A27]">
+              <span className="mt-2 block truncate px-1 text-center font-display text-sm italic text-[#381A27] lg:whitespace-normal lg:text-balance lg:leading-tight">
                 {item.title}
               </span>
             </button>
@@ -344,7 +344,7 @@ const CreativeTable = memo(function CreativeTable({
         ))}
       </DraggableCardContainer>
 
-      <div data-reveal="" className="flex flex-col items-center text-center md:self-start">
+      <div data-reveal="" className="flex flex-col items-center text-center md:self-start lg:items-start lg:text-left">
         <p className="font-display text-2xl font-medium leading-tight sm:text-3xl">¿Ya tienes una referencia?</p>
         <button
           type="button"
@@ -504,7 +504,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
       aria-labelledby="galeria-heading"
       className="relative isolate scroll-mt-24 overflow-x-clip bg-[#F6E2EA] pt-10 pb-14 text-[#381A27] sm:pt-14 sm:pb-16"
     >
-      <header data-reveal="" className="mx-auto mb-6 max-w-6xl px-4 sm:mb-9 sm:px-8">
+      <header data-reveal="" className="mx-auto mb-6 max-w-6xl px-4 sm:mb-9 sm:px-8 lg:max-w-[76rem]">
         <div id="galeria-heading">
           <p className="studio-kicker mb-2 text-xs font-semibold tracking-wide text-[#6E2D40]">Trabajos reales</p>
           <MaskedSplitText
@@ -519,7 +519,7 @@ export const PortfolioGallery = memo(function PortfolioGallery({
 
       <Filmstrip onSelectPhoto={(index) => openLightbox(PHOTOS, index)} />
 
-      <div className="mx-auto max-w-6xl space-y-12 px-4 pt-12 sm:space-y-16 sm:px-8 sm:pt-16">
+      <div className="mx-auto max-w-6xl space-y-12 px-4 pt-12 sm:space-y-16 sm:px-8 sm:pt-16 lg:max-w-[76rem]">
         <section
           aria-labelledby="galeria-signature-heading"
           className="min-w-0"
@@ -622,8 +622,8 @@ export const PortfolioGallery = memo(function PortfolioGallery({
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-5xl items-start gap-12 border-t border-[#D7A9BC] pt-10 md:grid-cols-2 md:gap-10 lg:gap-16">
-          <section aria-labelledby="galeria-reels-heading" className="mx-auto w-full max-w-[480px] min-w-0">
+        <div className="mx-auto grid max-w-5xl items-start gap-12 border-t border-[#D7A9BC] pt-10 md:grid-cols-2 md:gap-10 lg:max-w-none lg:gap-16">
+          <section aria-labelledby="galeria-reels-heading" className="mx-auto w-full max-w-[480px] min-w-0 lg:max-w-none">
             <header data-reveal="" className="mb-5 min-h-[4.25rem] space-y-1">
               <h3
                 id="galeria-reels-heading"

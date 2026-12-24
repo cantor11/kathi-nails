@@ -263,7 +263,7 @@ export function LookbookCarousel({
                 }
               }}
               onClick={() => onSelectItem(index)}
-              className={`group w-[78vw] max-w-[300px] shrink-0 text-left first:ml-[max(0px,calc(50%_-_min(39vw,150px)))] last:mr-[max(0px,calc(50%_-_min(39vw,150px)))] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] sm:w-[310px] sm:max-w-none sm:first:ml-[max(0px,calc(50%_-_155px))] sm:last:mr-[max(0px,calc(50%_-_155px))] md:w-[270px] md:first:ml-0 md:last:mr-0 lg:w-[290px] xl:w-[305px] ${
+              className={`group w-[78vw] max-w-[300px] shrink-0 text-left first:ml-[max(0px,calc(50%_-_min(39vw,150px)))] last:mr-[max(0px,calc(50%_-_min(39vw,150px)))] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#823B5D] sm:w-[310px] sm:max-w-none sm:first:ml-[max(0px,calc(50%_-_155px))] sm:last:mr-[max(0px,calc(50%_-_155px))] md:w-[270px] md:first:ml-0 md:last:mr-0 lg:w-[calc((100%-5.25rem)/4)] ${
                 isDragging ? 'cursor-grabbing' : 'cursor-zoom-in'
               }`}
             >
@@ -297,7 +297,7 @@ export function LookbookCarousel({
                 </span>
 
                 <span className="mt-4 block space-y-1 px-0.5 sm:mt-4">
-                  <span className="font-display block text-xl leading-tight font-medium text-[#381A27] sm:text-xl lg:text-[1.2rem]">
+                  <span className="font-display block text-xl leading-tight font-medium text-[#381A27] sm:text-xl lg:min-h-[2lh] lg:text-[1.2rem]">
                     {item.title}
                   </span>
                   <span className="block text-xs font-medium text-[#753B57]">
@@ -311,7 +311,7 @@ export function LookbookCarousel({
       </div>
 
       {count > 0 && (
-        <div className="mx-auto mt-5 flex max-w-5xl items-center justify-between gap-5 px-1 sm:mt-8 sm:gap-10">
+        <div className="mx-auto mt-5 flex max-w-5xl items-center justify-between gap-5 px-1 sm:mt-8 sm:gap-10 lg:max-w-none lg:px-0">
           <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-6">
             <p
               aria-live="polite"

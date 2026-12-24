@@ -142,7 +142,7 @@ export function ServicesShowcase({
       aria-labelledby="carta-heading"
       className="service-paper relative scroll-mt-24 pt-12 pb-6 text-[#381A27] sm:pt-16 sm:pb-10"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:max-w-[76rem] lg:px-8">
         <header
           data-reveal=""
           className="floral-heading relative mb-6 border-b border-[#C7899A]/65 pb-5 sm:mb-8"
@@ -169,7 +169,7 @@ export function ServicesShowcase({
               layoutScroll
               role="group"
               aria-label="Categorías de servicios"
-              className="mb-4 flex flex-nowrap gap-2 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="mb-4 flex flex-nowrap gap-2 overflow-x-auto lg:flex-wrap pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {FILTERS.map(({ id, label }) => {
                 const selected = id === category;
@@ -363,7 +363,7 @@ export function ServicesShowcase({
           </div>
 
           <div className="hidden min-w-0 gap-4 lg:sticky lg:top-24 lg:col-span-5 lg:grid">
-            <figure data-reveal="" className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/4.2] lg:max-h-[460px]">
+            <figure data-reveal="" className="relative isolate aspect-[16/10] overflow-hidden rounded-2xl bg-[#F4D5E1] sm:aspect-[16/9] lg:aspect-[4/4.2] lg:w-full lg:max-h-[460px]">
               <AnimatePresence initial={false}>
                 <motion.img
                   key={previewService.image}

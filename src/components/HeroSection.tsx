@@ -402,7 +402,7 @@ export const HeroSection = memo(function HeroSection({
 
           {/* Editorial Cover Masthead & Primary Actions */}
           <motion.div
-            className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-20 px-5 text-[#FFF1EB] sm:px-8 lg:bottom-[clamp(2rem,6svh,4rem)] xl:px-12"
+            className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-20 px-5 text-[#FFF1EB] sm:px-8 lg:bottom-[clamp(2rem,6svh,4rem)] lg:mx-auto lg:max-w-[76rem]"
             style={
               reduceMotion
                 ? undefined
@@ -464,7 +464,7 @@ export const HeroSection = memo(function HeroSection({
             <>
               <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-5 z-20 hidden items-center gap-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-[#FFF1EB] sm:flex lg:bottom-24 lg:right-9"
+                className="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-5 z-20 hidden items-center gap-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-[#FFF1EB] sm:flex lg:bottom-24 lg:right-8"
                 style={{ opacity: indicatorOpacity }}
               >
                 Desliza para revelar

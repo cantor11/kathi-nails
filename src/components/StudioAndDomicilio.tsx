@@ -75,7 +75,7 @@ export const StudioAndDomicilio = memo(function StudioAndDomicilio({
       aria-labelledby="estudio-heading"
       className="relative scroll-mt-24 overflow-x-clip bg-gradient-to-b from-[#301320] via-[#260E19] to-[#1D0A13] px-5 pt-14 pb-8 text-[#FFF2F6] sm:px-8 sm:pt-20 sm:pb-12"
     >
-      <div className="mx-auto max-w-5xl xl:max-w-6xl">
+      <div className="mx-auto max-w-5xl lg:max-w-6xl">
         <div className="grid items-center gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
           <div
             data-reveal=""

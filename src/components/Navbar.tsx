@@ -168,7 +168,7 @@ export const Navbar = memo(function Navbar({
   return (
     <>
       <ScrollProgressBar />
-      <header className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 px-3 sm:px-6">
+      <header className="pointer-events-none fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-50 px-3 sm:px-6 lg:px-8">
         <div className="liquid-glass-pill pointer-events-auto mx-auto flex w-full max-w-6xl items-center justify-between gap-2 border border-white/70 px-3 py-1.5 text-[#381A27] sm:px-4">
           <a
             href="#inicio"

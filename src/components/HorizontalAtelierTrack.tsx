@@ -330,7 +330,7 @@ export const HorizontalAtelierTrack = memo(function HorizontalAtelierTrack() {
       aria-labelledby="historia-heading"
       className="atelier-paper relative isolate scroll-mt-24 px-4 pb-10 pt-10 text-[#381A27] sm:px-8 sm:py-12"
     >
-      <div className="mx-auto max-w-5xl xl:max-w-6xl">
+      <div className="mx-auto max-w-5xl lg:max-w-6xl">
         <header
           data-reveal=""
           className="mb-6 grid gap-3 sm:mb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-end md:gap-8"

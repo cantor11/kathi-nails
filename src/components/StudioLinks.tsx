@@ -297,7 +297,7 @@ export function InstagramPanel({ onPreview }: InstagramPanelProps) {
       ref={ref}
       id="instagram"
       aria-labelledby="instagram-heading"
-      className="mx-auto w-full max-w-[460px] min-w-0 scroll-mt-24"
+      className="mx-auto w-full max-w-[460px] min-w-0 scroll-mt-24 lg:mr-0 lg:max-w-[30rem]"
     >
       <InstagramContent canEmbed={canEmbed} onPreview={onPreview} />
     </section>
