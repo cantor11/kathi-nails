@@ -50,8 +50,13 @@ export function PrivacyPage() {
           <p className="mt-2">
             El formulario web prepara un mensaje directo hacia WhatsApp (
             {BRAND.whatsappDisplay}) con tu nombre, servicio de interés,
-            modalidad y preferencia horaria. No vendemos ni cedemos tus datos a
-            terceros.
+            modalidad, preferencia horaria y las notas que decidas incluir.
+            No vendemos ni cedemos tus datos a terceros.
+          </p>
+          <p className="mt-2">
+            Al abrir WhatsApp, el texto se incluye en el enlace y puede quedar
+            en el historial de tu navegador. Tú decides si envías el mensaje.
+            Evita incluir contraseñas, códigos de verificación o datos de pago.
           </p>
         </section>
 
@@ -66,6 +71,11 @@ export function PrivacyPage() {
             pueden recibir tu dirección IP y usar cookies. Si eliges «Cómo
             llegar», Google Maps se abre en otra pestaña y allí puedes elegir
             tu punto de partida.
+          </p>
+          <p className="mt-2">
+            Para limitar consultas repetidas a la galería, el servidor puede
+            generar un identificador temporal a partir de tu dirección IP.
+            El contador se reinicia cada minuto y no guarda la dirección original.
           </p>
         </section>
 

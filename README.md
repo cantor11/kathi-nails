@@ -68,6 +68,15 @@ Para mostrar las publicaciones recientes en la cuadrícula propia, usa una cuent
 
 Ejecuta `node --test tests/instagram.test.js` para probar la función con respuestas simuladas. Para ejecutar la función en local usa `vercel dev`. La vista previa de Vite solo sirve el frontend.
 
+## Seguridad y mantenimiento
+
+- Antes de publicar, ejecuta `npm audit`, `node --test tests/instagram.test.js` y `npm run build`. La compilación comprueba los archivos públicos, busca patrones de credenciales y valida la huella del script de inicio. Si cambia ese script, revisa el cambio y actualiza su huella en `vercel.json`. La vista previa aplica las mismas cabeceras generales que producción.
+- Guarda las credenciales solo en el servidor. Si se filtra una clave, revócala en el proveedor, reemplázala en los entornos afectados, vuelve a desplegar y revisa el uso reciente. Borrar la clave del repositorio por sí solo deja la credencial activa.
+- El formulario abre un enlace a WhatsApp. No existe una cuenta de cliente ni un servicio de envío automático. El filtro local reduce envíos accidentales. El número comercial sigue siendo público y puede recibir mensajes directos.
+- La función de Instagram comparte consultas a Meta y aplica un límite por instancia de 30 solicitudes por minuto por IP cuando Vercel proporciona la dirección. Las respuestas de la caché de Vercel no pasan por ese contador. Las instancias nuevas empiezan con contadores vacíos.
+- En cada proyecto de Vercel revisa los eventos del firewall, la [mitigación de DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation) y los [límites de solicitudes](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) para `/api/instagram`. Revisa las tarifas antes de activar reglas. Reserva el modo de ataque para incidentes en curso porque también afecta a visitas legítimas.
+- Activa la verificación en dos pasos en GitHub, Vercel, las cuentas sociales y el correo de recuperación. Revisa accesos de colaboradores, aplicaciones y dispositivos vinculados. No compartas códigos de recuperación.
+
 ## Derechos de autor
 
 Todos los derechos reservados sobre el contenido original del proyecto. Las dependencias y los recursos de terceros conservan sus licencias y condiciones. [Aviso completo](LICENSE)

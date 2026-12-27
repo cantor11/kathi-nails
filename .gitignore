@@ -1,8 +1,13 @@
 ﻿node_modules/
 dist/
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
+.vercel/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
 playwright-report/
 test-results/
 *.log

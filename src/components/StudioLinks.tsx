@@ -4,6 +4,7 @@ import { useInView } from 'motion/react';
 import { BRAND } from '@/config/brand';
 import { PORTFOLIO_ITEMS } from '@/data/portfolio';
 import { saveData } from '@/lib/pageMedia';
+import { readInstagramPost } from '@/lib/instagramPost.js';
 import type { PortfolioItem } from '@/types/kathi';
 
 const instagram = BRAND.socials.instagram;
@@ -148,7 +149,12 @@ function useInstagramFeed(active: boolean) {
         });
         if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
           const data = await response.json();
-          if (Array.isArray(data.posts)) posts = data.posts;
+          if (Array.isArray(data?.posts)) {
+            for (const item of data.posts.slice(0, 6)) {
+              const post = readInstagramPost(item);
+              if (post) posts.push(post);
+            }
+          }
         }
       } catch {
         // The public embed and the saved selection do not need an access token.

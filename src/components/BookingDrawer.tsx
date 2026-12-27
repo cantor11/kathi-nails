@@ -10,6 +10,8 @@ import {
   buildWhatsAppUrl,
   getRemainingCooldownMs,
   markSubmitCooldown,
+  NAME_LIMIT,
+  NOTES_LIMIT,
 } from '../lib/whatsapp';
 import type { BookingPreset } from '../types/kathi';
 
@@ -249,6 +251,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               </label>
               <input
                 id="booking-nombre"
+                maxLength={NAME_LIMIT}
                 type="text"
                 required
                 value={nombre}
@@ -388,6 +391,7 @@ export function BookingDrawer({ open, preset, onClose }: BookingDrawerProps) {
               </label>
               <textarea
                 id="booking-notas"
+                maxLength={NOTES_LIMIT}
                 rows={preset?.notes ? 4 : 2}
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}

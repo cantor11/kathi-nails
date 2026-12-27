@@ -1,9 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import vercel from './vercel.json';
+
+const siteHeaders = vercel.headers.find(({ source }) => source === '/(.*)')!.headers;
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  preview: {
+    headers: Object.fromEntries(siteHeaders.map(({ key, value }) => [key, value])),
+  },
   resolve: {
     alias: {
       '@': '/src',

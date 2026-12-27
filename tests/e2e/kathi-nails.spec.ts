@@ -62,6 +62,11 @@ for (const vp of VIEWPORTS) {
     });
 
     test.beforeEach(async ({ page }) => {
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          if (window.top === window) console.error('CSP', event.effectiveDirective, event.blockedURI);
+        });
+      });
       // Keep the suite independent of the external providers' scripts and network availability.
       await page.route('**/api/instagram', (route) => route.fulfill({ json: { posts: [] } }));
       await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({
@@ -217,10 +222,13 @@ for (const vp of VIEWPORTS) {
 
     test('fresh posts replace the previous feed without a page reload', async ({ page }) => {
       let revision = 0;
+      await page.route('https://images.cdninstagram.com/**', (route) => route.fulfill({
+        path: 'public/media/portfolio/encaje-negro-ojo-de-gato-rosa-480.webp',
+      }));
       await page.route('**/api/instagram', (route) => route.fulfill({
         json: { posts: Array.from({ length: 6 }, (_, i) => ({
           url: `https://www.instagram.com/p/test${revision}_${i}/`,
-          image: '/media/portfolio/encaje-negro-ojo-de-gato-rosa-480.webp',
+          image: 'https://images.cdninstagram.com/preview.webp',
         })) },
       }));
       await gotoClean(page);
@@ -657,6 +665,8 @@ for (const vp of VIEWPORTS) {
       expect(await page.evaluate(() => (window as unknown as { __opened: unknown[] }).__opened.length)).toBe(0);
 
       // honeypot
+      await expect(dlg.locator('#booking-nombre')).toHaveAttribute('maxlength', '80');
+      await expect(dlg.locator('#booking-notas')).toHaveAttribute('maxlength', '400');
       await dlg.locator('#booking-nombre').fill('Camila Torres');
       await dlg.locator('input[name="website"]').evaluate((el: HTMLInputElement) => {
         const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -668,6 +678,7 @@ for (const vp of VIEWPORTS) {
       await expect(dlg).toBeVisible();
 
       // valid
+      await dlg.locator('#booking-notas').fill('Rosa 💅\n& referencia\u202e');
       await dlg.locator('input[name="website"]').evaluate((el: HTMLInputElement) => {
         const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
         set.call(el, '');
@@ -681,6 +692,9 @@ for (const vp of VIEWPORTS) {
       expect(url.startsWith('https://wa.me/573043546295?text=')).toBe(true);
       const text = decodeURIComponent(url.split('?text=')[1]);
       expect(text).toContain('Hola, Kathi Nails. Soy Camila Torres.');
+      expect(text).toContain('Notas: Rosa 💅 & referencia');
+      expect(text).not.toContain('\u202e');
+      expect([...new URL(url).searchParams.keys()]).toEqual(['text']);
       expect(text).toContain('Builder gel');
       expect(opened[0][2]).toContain('noopener');
       expect(errors).toEqual([]);

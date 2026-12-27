@@ -1,32 +1,28 @@
 import { z } from 'zod';
 import { BRAND } from '../config/brand';
 
+// Avoid dynamic code generation under the site's script policy.
+z.config({ jitless: true });
+
 const COOLDOWN_KEY = 'kathi_wa_last_submit';
 const COOLDOWN_MS = 5000;
+export const NAME_LIMIT = 80;
+export const NOTES_LIMIT = 400;
+
+const bookingText = z.string().transform(sanitizeText);
 
 export const bookingFormSchema = z.object({
-  nombre: z
-    .string()
-    .trim()
+  nombre: bookingText.pipe(z.string()
     .min(2, 'Ingresa tu nombre para personalizar la cotización.')
-    .max(80, 'El nombre es demasiado largo.'),
+    .max(NAME_LIMIT, 'El nombre es demasiado largo.')),
   servicio: z.enum(BRAND.servicesList, {
-    errorMap: () => ({ message: 'Selecciona un servicio válido.' }),
+    error: 'Selecciona un servicio válido.',
   }),
   modalidad: z.enum(BRAND.modalities, {
-    errorMap: () => ({ message: 'Selecciona una modalidad.' }),
+    error: 'Selecciona una modalidad.',
   }),
-  horario: z
-    .string()
-    .trim()
-    .min(2, 'Indica una preferencia de horario.')
-    .max(60, 'El horario es demasiado largo.'),
-  notas: z
-    .string()
-    .trim()
-    .max(400, 'Las notas no pueden superar 400 caracteres.')
-    .optional()
-    .default(''),
+  horario: z.enum(BRAND.scheduleHints, { error: 'Selecciona un horario válido.' }),
+  notas: bookingText.pipe(z.string().max(NOTES_LIMIT, 'Las notas no pueden superar 400 caracteres.')).default(''),
   website: z
     .string()
     .max(0, 'Solicitud no válida.')
@@ -39,7 +35,9 @@ export type BookingSchemaOutput = z.output<typeof bookingFormSchema>;
 
 export function sanitizeText(value: string): string {
   return value
-    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
+    .replace(/[\u061C\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -66,11 +64,7 @@ export function markSubmitCooldown(): void {
 }
 
 export function buildWhatsAppUrl(data: BookingSchemaOutput): string {
-  const nombre = sanitizeText(data.nombre);
-  const servicio = sanitizeText(data.servicio);
-  const modalidad = sanitizeText(data.modalidad);
-  const horario = sanitizeText(data.horario);
-  const notas = data.notas ? sanitizeText(data.notas) : '';
+  const { nombre, servicio, modalidad, horario, notas } = data;
 
   const lines = [
     `Hola, ${BRAND.name}. Soy ${nombre}.`,

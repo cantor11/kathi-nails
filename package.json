@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/check-public-build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "optimize-media": "node scripts/optimize-media.mjs"
@@ -24,10 +24,9 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.0",
-    "react-use-measure": "^2.1.7",
     "tailwind-merge": "^3.7.3",
     "three": "^0.187.0",
-    "zod": "^3.25.20"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
@@ -36,7 +35,7 @@
     "@types/react": "^19.1.5",
     "@types/react-dom": "^19.1.5",
     "@vitejs/plugin-react": "^4.4.1",
-    "sharp": "^0.34.2",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.7",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
