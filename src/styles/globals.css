@@ -34,6 +34,23 @@
   background: linear-gradient(90deg, currentColor, #b9768d80);
 }
 
+.style-accordion {
+  transition: grid-template-rows 500ms cubic-bezier(.4, 0, .2, 1),
+              grid-template-columns 500ms cubic-bezier(.4, 0, .2, 1);
+}
+
+[data-motion="off"] .style-accordion,
+[data-motion="off"] .style-accordion * {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .style-accordion,
+  .style-accordion * {
+    transition: none;
+  }
+}
+
 .floral-heading::after {
   content: "";
   position: absolute;

@@ -700,6 +700,47 @@ for (const vp of VIEWPORTS) {
       expect(errors).toEqual([]);
     });
 
+    test('signature cards share the transition and can change direction mid-animation', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await gotoClean(page);
+      const styles = page.getByTestId('style-accordion');
+      const cards = styles.getByRole('button');
+      await styles.scrollIntoViewIfNeeded();
+      const sizes = await styles.evaluate(async (grid, mobile) => {
+        const panels = grid.querySelectorAll('button');
+        const size = (el: Element) => mobile ? el.clientHeight : el.clientWidth;
+        const expanded = size(panels[0]);
+        const collapsed = size(panels[1]);
+        const initial = size(grid);
+        panels[1].click();
+        await new Promise(requestAnimationFrame);
+        const transition = grid.getAnimations()[0];
+        transition.pause();
+        transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
+        const closing = size(panels[0]);
+        const opening = size(panels[1]);
+        const middle = size(grid);
+        panels[4].click();
+        return { expanded, collapsed, initial, closing, opening, middle };
+      }, vp.isMobile);
+      expect(sizes.closing).toBeGreaterThan(sizes.collapsed);
+      expect(sizes.closing).toBeLessThan(sizes.expanded);
+      expect(sizes.opening).toBeGreaterThan(sizes.collapsed);
+      expect(sizes.opening).toBeLessThan(sizes.expanded);
+      expect(sizes.middle).toBe(sizes.initial);
+      await expect(cards.last()).toHaveAttribute('aria-expanded', 'true');
+      await expect.poll(() => styles.evaluate(grid => grid.getAnimations().length)).toBe(0);
+      const finalSize = await cards.last().evaluate(
+        (el, mobile) => mobile ? el.clientHeight : el.clientWidth, vp.isMobile,
+      );
+      expect(Math.abs(finalSize - sizes.expanded)).toBeLessThanOrEqual(1);
+      await expect(page.locator('#galeria dialog')).toBeHidden();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await cards.first().click();
+      expect(await styles.evaluate(grid => grid.getAnimations().length)).toBe(0);
+      await expect(cards.first()).toHaveAttribute('aria-expanded', 'true');
+    });
+
     test('a collapsed signature card expands first and opens its design only on the next activation', async ({ page }) => {
       const errors = await gotoClean(page);
       const styles = page.getByTestId('style-accordion');
