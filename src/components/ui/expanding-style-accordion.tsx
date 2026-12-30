@@ -18,9 +18,12 @@ export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
 
   if (styles.length === 0) return null;
 
+  const collapsedCount = styles.length - 1;
+  const openShare = 4.2 / (4.2 + 0.85 * collapsedCount);
   const tracks = {
     '--style-rows': styles.map((_, i) => i === currentIndex ? '310px' : '76px').join(' '),
     '--style-columns': styles.map((_, i) => i === currentIndex ? '4.2fr' : '0.85fr').join(' '),
+    '--style-open-width': `calc((100cqw - ${collapsedCount * 0.625}rem) * ${openShare})`,
   } as CSSProperties;
 
   function renderPanel(item: PortfolioItem, index: number) {
@@ -66,8 +69,8 @@ export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
           loading="lazy"
           decoding="async"
           className={[
-            'pointer-events-none absolute inset-0 h-full w-full object-cover object-center',
-            'transition-transform duration-500 ease-in-out',
+            'pointer-events-none absolute top-1/2 left-1/2 h-[310px] w-full max-w-none -translate-1/2 object-cover md:h-full md:w-(--style-open-width)',
+            'transition-transform duration-(--style-duration) ease-(--style-ease)',
             isActive ? 'scale-100' : 'scale-[1.04]',
           ].join(' ')}
         />
@@ -76,7 +79,7 @@ export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
           aria-hidden="true"
           className={[
             'pointer-events-none absolute inset-0 bg-[#1B0812]/62',
-            'transition-opacity duration-500 ease-in-out',
+            'transition-opacity duration-(--style-duration) ease-(--style-ease)',
             isActive ? 'opacity-0' : 'opacity-100',
           ].join(' ')}
         />
@@ -85,7 +88,7 @@ export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
           aria-hidden="true"
           className={[
             'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1B0812]/92 via-[#1B0812]/48 to-transparent',
-            'transition-opacity duration-500 ease-in-out',
+            'transition-opacity duration-(--style-duration) ease-(--style-ease)',
             isActive ? 'opacity-100' : 'opacity-0',
           ].join(' ')}
         />
@@ -97,7 +100,7 @@ export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
               'font-display italic leading-tight tracking-tight',
               'transition-opacity max-md:line-clamp-2 max-md:min-w-0 max-md:break-words text-xl',
               'md:rotate-180 md:whitespace-nowrap md:[writing-mode:vertical-rl]',
-              isActive ? 'opacity-0 duration-150' : 'opacity-100 delay-250 duration-200',
+              isActive ? 'opacity-0 duration-300' : 'opacity-100 delay-[430ms] duration-[400ms]',
             ].join(' ')}
           >
             {item.title}
@@ -108,10 +111,10 @@ export const ExpandingStyleAccordion = memo(function ExpandingStyleAccordion({
           aria-hidden={!isActive}
           className={[
             'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex min-w-0 flex-col items-start text-white',
-            'transition-[opacity,translate] ease-out p-5 md:w-[51cqw] md:p-6 lg:p-8',
+            'transition-[opacity,translate] ease-in-out p-5 md:w-(--style-open-width) md:p-6 lg:p-8',
             isActive
-              ? 'translate-y-0 opacity-100 delay-250 duration-250'
-              : 'translate-y-2 opacity-0 duration-150',
+              ? 'translate-y-0 opacity-100 delay-[430ms] duration-[430ms]'
+              : 'translate-y-2 opacity-0 duration-300',
           ].join(' ')}
         >
           <span className="mb-1.5 max-w-full text-xs font-medium tracking-wide text-white/90">
